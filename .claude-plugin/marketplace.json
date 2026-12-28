@@ -1,0 +1,14 @@
+{
+  "name": "pixel-office-for-ai-agents",
+  "description": "Pixel Office for AI Agents",
+  "owner": {
+    "name": "Quentin Drucker"
+  },
+  "plugins": [
+    {
+      "name": "pixel-office",
+      "source": "./",
+      "description": "See the subagents of your Claude Code chat as pixel-art people in an office. Click one to read its work, message, reassign, stop or fire it."
+    }
+  ]
+}

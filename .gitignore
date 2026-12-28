@@ -1,0 +1,4 @@
+__pycache__/
+_site/
+.playwright-cli/
+.env

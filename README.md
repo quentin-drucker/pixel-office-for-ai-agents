@@ -1,0 +1,65 @@
+# Pixel Office for AI Agents
+
+When Claude Code splits a job between several AI agents, you mostly see a list of names. This shows them as people in a
+small office: who is working, on what, and who is done. Click one to read its work, send it a message, or let it go.
+
+**[Try the live demo](https://quentin-drucker.github.io/pixel-office-for-ai-agents/)** (made-up agents, nothing to install)
+
+[![A pixel-art office: Claude at a big desk in front, and below it a row of cubicles, each with a person, a name plate and a speech bubble saying what they are doing](docs/office.png)](https://quentin-drucker.github.io/pixel-office-for-ai-agents/)
+
+## What you can do
+
+| | |
+|---|---|
+| **Watch** | Every agent has a desk, a name and a speech bubble with its latest step. Screens, poses and plates follow what it is really doing. |
+| **Read** | Click someone for a short summary, the full report, the latest steps and the instructions they were given. |
+| **Steer** | Message, reassign, stop or fire an agent, or hire a new one. |
+| **Talk to Claude** | Click the big desk. It is the same conversation as your chat. |
+| **See every chat** | *All offices* shows all open offices on one street, and the earlier ones below, to look back at. |
+
+![The side panel of a finished agent, with a one-sentence result, the full report, quick questions and a message box](docs/panel.png)
+
+## Install
+
+You need [Claude Code](https://code.claude.com) and Python 3.8 or later. In Claude Code:
+
+```
+/plugin marketplace add quentin-drucker/pixel-office-for-ai-agents
+```
+
+```
+/plugin install pixel-office@pixel-office-for-ai-agents
+```
+
+Start a new session. The office opens when Claude brings in agents. To open it yourself, type
+`/pixel-office:agent-office`. To stop it from opening by itself, type `/pixel-office:agent-office off`.
+
+## How it works
+
+Claude Code writes a log for every agent. A small Python server on your computer reads those logs and serves one web page.
+There are no dependencies and no build step, and the artwork is drawn in code.
+
+- **A click is a request to Claude.** The page cannot control agents itself. It leaves a note, a waiting script wakes
+  Claude, and Claude sends the message or stops the agent. That uses a little of your Claude plan; watching uses none.
+- **It stays on your computer.** The server listens on `127.0.0.1` only, and every call needs a random key. Before a key
+  goes to another office, that office has to prove it already knows it. Agent text is shown as plain text.
+- **A click is never permission.** Anything risky, such as deleting or publishing, still needs your yes in the chat.
+
+## Limits
+
+- An office shows only the agents of its own chat, and that chat has to stay open.
+- Claude sees a request between two steps, so an answer can take a while when it is busy.
+- A running agent's role, model and effort cannot change. *Reassign* starts a replacement that carries on.
+- The logs and the desktop app's chat list are not documented formats, so an update to Claude Code can break parts of this.
+- It was built and used on Windows. The automatic tests also run on macOS and Linux, but the page itself has not been looked at there yet.
+
+## Work on it
+
+```sh
+python skills/agent-office/tests/test_office.py   # a made-up session, the real server, real requests
+python site/build.py                              # the live demo, in _site
+```
+
+`skills/agent-office/` is what gets installed. `site/` adds the demo's made-up agents.
+
+Designed and directed by Quentin Drucker, built with Claude Code. Not affiliated with Anthropic.

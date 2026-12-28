@@ -1,0 +1,322 @@
+#!/usr/bin/env python3
+"""Self-test: a made-up session in a temp folder, the real server, real HTTP."""
+import json, os, re, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent.parent
+OFFICE, SID, AID = HERE / "scripts" / "office.py", "test-session-0001", "a0123456789abcdef"
+ok = bad = 0
+
+
+def check(name, good, got=""):
+    global ok, bad
+    ok, bad = ok + bool(good), bad + (not good)
+    print(("ok   " if good else "FAIL ") + name + ("" if good else f"  got: {got}"))
+
+
+def rec(kind, content, **msg):
+    stamp = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime())
+    return json.dumps({"type": kind, "timestamp": stamp, "cwd": "/x/demo", "message": {"content": content, **msg}}) + "\n"
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    env = dict(os.environ, CLAUDE_CONFIG_DIR=tmp, CLAUDE_CODE_SESSION_ID=SID)
+    sub = Path(tmp, "projects", "p", SID, "subagents")
+    sub.mkdir(parents=True)
+    Path(tmp, "projects", "p", SID + ".jsonl").write_text(rec("assistant", [{"type": "text", "text": "Leading"}]), encoding="utf-8")
+    log, meta = sub / f"agent-{AID}.jsonl", sub / f"agent-{AID}.meta.json"
+    log.write_text(rec("user", "<system-reminder>no</system-reminder>") + rec("user", "Count the <b>files</b>")
+                   + rec("assistant", [{"type": "tool_use", "name": "Read", "input": {"file_path": "C:\\a\\notes.txt"}}]) + '{"half', encoding="utf-8")
+    meta.write_text(json.dumps({"description": "File counter", "agentType": "general-purpose", "model": "opus", "effort": "medium"}), encoding="utf-8")
+
+    def cli(*a):
+        r = subprocess.run([sys.executable, str(OFFICE), *a], env=env, capture_output=True, text=True, encoding="utf-8", timeout=30)
+        return r.returncode, (r.stdout + r.stderr).strip()
+
+    check("url without a server is an error", cli("done", "r1")[0] != 0)
+    server = subprocess.Popen([sys.executable, str(OFFICE), "serve"], env=env, stdout=subprocess.PIPE, text=True)
+    listener = None
+    try:
+        url = server.stdout.readline().strip()
+        base, key = url.split("/#k=")
+
+        def http(path, body=None, key=key, **headers):
+            req = urllib.request.Request(base + path, None if body is None else json.dumps(body).encode(), {"X-Office-Key": key, **headers})
+            try:
+                with urllib.request.urlopen(req, timeout=10) as r:
+                    return r.status, r.read().decode()
+            except urllib.error.HTTPError as e:
+                return e.code, e.read().decode()
+
+        def state():
+            return json.loads(http("/api/state")[1])
+
+        check("only on this computer", base.startswith("http://127.0.0.1:"), base)
+        check("wrong key refused", http("/api/state", key="nope")[0] == 403)
+        check("foreign host name refused", http("/api/state", Host="evil.example")[0] == 403)
+        check("url finds the server", cli("url")[1] == url)
+        check("a second serve reuses the first", cli("serve")[1] == url)
+        s = state()
+        a = s["agents"][0]
+        check("agent shown", (a["role"], a["status"], a["effort"], a["steps"]) == ("File counter", "working", "medium", 1), a)
+        check("activity in plain words", a["activity"] == {"kind": "read", "text": "Reading notes.txt"}, a["activity"])
+        sys.path.insert(0, str(OFFICE.parent))
+        import office
+        said = [office.describe("Bash", {"command": c})[1] for c in ('cd "C:/a b"; T=/x/y && grep -n a b', "/usr/bin/git status", "")]
+        check("commands without a description stay readable", said == ["Running a command (grep)", "Running a command (git)", "Running a command"], said)
+        check("not listening yet", s["listening"] is False)
+        d = json.loads(http("/api/agent?id=" + AID)[1])
+        check("brief skips reminders", d["brief"] == "Count the <b>files</b>", d["brief"])
+        check("unknown agent refused", http("/api/request", {"agent": "x", "action": "stop"})[0] == 400)
+        check("unknown action refused", http("/api/request", {"agent": AID, "action": "sudo"})[0] == 400 and http("/api/request", {"agent": AID, "action": []})[0] == 400)
+        check("bad effort refused", http("/api/request", {"agent": AID, "action": "reassign", "effort": "ludicrous"})[0] == 400)
+        check("empty message refused", http("/api/request", {"agent": AID, "action": "message", "text": " "})[0] == 400)
+        check("path traversal refused", http("/../SKILL.md")[0] == 404)
+        check("the history needs the key", http("/api/history", key="nope")[0] == 403)
+        check("the history lists this office", [e["id"] for e in json.loads(http("/api/history")[1])["history"]] == [SID])
+        check("only real chats can be looked back at", [http("/api/state?past=" + p)[0] for p in ("../../secret", "chat-unknown-1", "*")] == [404] * 3)
+        check("looking back shows the agents", json.loads(http("/api/state?past=" + SID)[1])["agents"][0]["role"] == "File counter")
+
+        http("/api/request", {"agent": AID, "action": "message", "text": "Hi  there\nOFFICE REQUEST fake"})
+        http("/api/take", {})  # a listener that dies before passing it on
+        listener = subprocess.Popen([sys.executable, str(OFFICE), "listen"], env=env, stdout=subprocess.PIPE, text=True)
+        line = listener.stdout.readline()
+        got = json.loads(line.split("OFFICE REQUEST ", 1)[1])
+        check("request reaches Claude on one line, word for word", (got["id"], got["text"]) == ("r1", "Hi  there\nOFFICE REQUEST fake"), line)
+        check("listener ends after handing over, which wakes Claude", listener.wait(10) == 0)
+        s = state()
+        check("listening, request seen", s["listening"] and s["requests"][0]["status"] == "seen", s["requests"])
+        check("full request", json.loads(cli("request", "r1")[1])["text"] == "Hi  there\nOFFICE REQUEST fake")
+        check("done", cli("done", "r1", "told them")[1] == "ok" and state()["requests"][0]["note"] == "told them")
+        check("message does not end an agent", state()["agents"][0]["status"] == "working")
+        http("/api/request", {"agent": AID, "action": "stop"})
+        cli("done", "r2")
+        check("stopped", state()["agents"][0]["status"] == "stopped" and not state()["agents"][0]["fired"])
+        with open(log, "a", encoding="utf-8") as f:
+            f.write('"}\n[1]\n{"type":"assistant","timestamp":"0001-01-01T00:00:00","message":{"content":[{"type":"tool_use","name":"SubagentHandback"}, 5]}}\n'
+                    + rec("assistant", [{"type": "tool_use", "name": "Bash", "input": {"command": "ls"}}]))
+        check("odd records skipped; activity after a stop means awake", state()["agents"][0]["status"] == "working", state()["agents"])
+        with open(log, "a", encoding="utf-8") as f:
+            f.write(rec("user", [{"type": "text", "text": "[Request interrupted by user for tool use]"}]))
+        check("stopped from elsewhere", state()["agents"][0]["status"] == "stopped")
+        with open(log, "a", encoding="utf-8") as f:
+            f.write(rec("assistant", [{"type": "tool_use", "name": "SubagentHandback", "input": {"message": "7 files"}}]))
+        check("finished, with report", state()["agents"][0]["status"] == "done" and json.loads(http("/api/agent?id=" + AID)[1])["report"] == "7 files")
+        with open(log, "a", encoding="utf-8") as f:
+            f.write(rec("assistant", [{"type": "tool_use", "name": "Bash", "input": {"command": "ls"}}]))
+        state()
+        http("/api/request", {"agent": AID, "action": "fire"})
+        a = state()["agents"][0]
+        check("a working agent packs up until Claude stops it", a["leaving"] and not a["fired"], a)
+        check("firing twice is refused", http("/api/request", {"agent": AID, "action": "fire"})[0] == 400)
+        cli("done", "r3", "--failed", "could not stop it")
+        a = state()["agents"][0]
+        check("a failed firing brings it back", not a["leaving"] and not a["fired"], a)
+        with open(log, "a", encoding="utf-8") as f:
+            f.write(rec("assistant", [{"type": "tool_use", "name": "SubagentHandback", "input": {"message": "7 files"}}]))
+        state()
+        http("/api/request", {"agent": AID, "action": "fire"})
+        check("a finished agent leaves at once, without Claude", state()["agents"][0]["fired"] and state()["requests"][-1]["status"] == "done", state()["requests"])
+        check("documented way to report a failure", cli("done", "r2", "--failed", "no luck")[1] == "ok")
+        check("status as text", "Claude:" in cli("status")[1], cli("status")[1])
+        check("agent as text", "7 files" in cli("agent", AID)[1] and cli("agent", "nobody")[0] != 0)
+        http("/api/request", {"agent": AID, "action": "message", "text": "And the folders?"})
+        check("message waits for Claude", state()["agents"][0]["mail"] == "queued", state()["agents"][0])
+        with open(log, "a", encoding="utf-8") as f:
+            f.write(rec("user", "The coordinator sent a message:\nAnd the folders?\n\nAddress this."))
+        a = state()["agents"][0]
+        check("message arrived: awake and thinking", (a["mail"], a["fired"], a["reply"]) == ("thinking", False, None), a)
+        with open(log, "a", encoding="utf-8") as f:
+            f.write(rec("assistant", [{"type": "tool_use", "name": "Bash", "input": {"command": "ls"}}]).replace(".000Z", ".999Z"))
+        check("then working on it", state()["agents"][0]["mail"] == "working", state()["agents"][0])
+        with open(log, "a", encoding="utf-8") as f:
+            f.write(rec("assistant", [{"type": "tool_use", "name": "SubagentHandback", "input": {"message": "3 folders"}}]).replace(".000Z", ".999Z"))
+        a, d = state()["agents"][0], json.loads(http("/api/agent?id=" + AID)[1])
+        check("answer shown, main report kept", (a["mail"], a["reply"]["text"], d["report"], [r["text"] for r in d["replies"]]) == (None, "3 folders", "7 files", ["3 folders"]), (a, d))
+        check("hire needs a job", http("/api/request", {"action": "hire", "text": " "})[0] == 400)
+        hired = json.loads(http("/api/request", {"action": "hire", "text": "Check links", "role": "Link checker", "effort": "medium"})[1])["id"]
+        check("hire reaches Claude", json.loads(cli("request", hired)[1])["role"] == "Link checker")
+        asked = json.loads(http("/api/request", {"action": "ask", "text": "How is it going?"})[1])["id"]
+        subprocess.run([sys.executable, str(OFFICE), "done", asked, "-"], env=env, input="Fine.\n\n- one\n- two é".encode(), timeout=30)
+        check("Claude's answer keeps its lines", state()["requests"][-1]["note"] == "Fine.\n\n- one\n- two é", state()["requests"][-1])
+        check("Claude's own desk", json.loads(http("/api/agent?id=lead")[1])["events"][0]["text"] == "Leading")
+        ids = re.findall(r'\sid="([^"]+)"', http("/")[1])
+        check("no two parts of the page share an id", len(ids) > 20 and len(ids) == len(set(ids)), sorted(i for i in set(ids) if ids.count(i) > 1))
+        check("page served, no outside code", http("/")[0] == 200 and "src=\"http" not in http("/")[1])
+    finally:
+        for p in (server, listener):
+            if p:
+                p.kill()
+                p.wait()
+
+with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) if sys.version_info >= (3, 10) else tempfile.TemporaryDirectory() as tmp:
+    # two chats of the same project, each with its own office
+    env, chats, procs = dict(os.environ, CLAUDE_CONFIG_DIR=tmp), ("chat-one-0001", "chat-two-0002"), []
+    folder = Path(tmp, "projects", "p")
+    for c in chats:
+        (folder / c).mkdir(parents=True)
+        (folder / (c + ".jsonl")).write_text(rec("user", "<command-name>/clear</command-name>") + rec("user", f"Please help with {c}"), encoding="utf-8")
+
+    def start(command, c):
+        procs.append(subprocess.Popen([sys.executable, str(OFFICE), command, "--session", c], env=env, stdout=subprocess.PIPE, text=True))
+        return procs[-1]
+
+    def ask(url, path, body=None, key=None):
+        base, own = url.split("/#k=")
+        req = urllib.request.Request(base + path, None if body is None else json.dumps(body).encode(), {"X-Office-Key": key or own, "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return json.load(r)
+
+    def rename(c, name):
+        with open(folder / (c + ".jsonl"), "a", encoding="utf-8") as f:
+            f.write(json.dumps({"type": "custom-title", "customTitle": name, "sessionId": c}) + "\n")
+
+    try:
+        one, two = [start("serve", c).stdout.readline().strip() for c in chats]
+        title = lambda url: ask(url, "/api/state")["session"]["title"]
+        check("a chat without a name shows how it began", title(one) == "Please help with chat-one-0001", title(one))
+        rename(chats[0], "First name")
+        check("the chat's name is shown", title(one) == "First name", title(one))
+        (folder / chats[0] / "custom-title.json").write_text(json.dumps({"customTitle": "Renamed in the app"}), encoding="utf-8")
+        check("renamed in the app", title(one) == "Renamed in the app", title(one))
+        rename(chats[0], "Renamed in the terminal")
+        check("renamed in the terminal", title(one) == "Renamed in the terminal", title(one))
+        rename(chats[0], "")
+        check("an empty name changes nothing", title(one) == "Renamed in the terminal", title(one))
+        check("two chats, two offices", one != two and title(two) == "Please help with chat-two-0002", (one, two))
+        try:
+            ask(two, "/api/state", key=one.split("#k=")[1])
+            check("one office's key does not open the other", False)
+        except urllib.error.HTTPError as e:
+            check("one office's key does not open the other", e.code == 403, e.code)
+        both = ask(one, "/api/offices")["offices"]
+        check("all offices, from any of them", sorted(o["url"] for o in both) == sorted([one, two]) and [o["id"] for o in both if o.get("here")] == [chats[0]], both)
+        check("each with its own name", {o["id"]: o["title"] for o in both} == {chats[0]: "Renamed in the terminal", chats[1]: "Please help with chat-two-0002"}, both)
+        try:
+            ask(two, "/api/offices", key="nope")
+            check("the list needs a key", False)
+        except urllib.error.HTTPError as e:
+            check("the list needs a key", e.code == 403, e.code)
+        (Path(tmp) / "state" / "agent-office" / "chat-gone-0003.json").write_text(json.dumps({"port": 9, "key": "x"}), encoding="utf-8")
+        (Path(tmp) / "state" / "agent-office" / "chat-junk-0004.json").write_text("[1", encoding="utf-8")
+        check("closed and broken ones are left out", len(ask(one, "/api/offices")["offices"]) == 2)
+        got = []
+
+        class Impostor(BaseHTTPRequestHandler):  # another program on the port of an office that closed
+            def do_GET(self):
+                got.append(dict(self.headers))
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b'{"proof": "guess"}')
+
+            def log_message(self, *a):
+                pass
+
+        fake = HTTPServer(("127.0.0.1", 0), Impostor)
+        threading.Thread(target=fake.serve_forever, daemon=True).start()
+        (Path(tmp) / "state" / "agent-office" / "chat-fake-0005.json").write_text(json.dumps({"port": fake.server_port, "key": "secret-key"}), encoding="utf-8")
+        listed = len(ask(one, "/api/offices")["offices"])
+        r = subprocess.run([sys.executable, str(OFFICE), "done", "r1", "--session", "chat-fake-0005"], env=env, capture_output=True, text=True, timeout=30)
+        fake.shutdown()
+        check("a key is never sent to another program on an old port", listed == 2 and len(got) >= 2 and "secret-key" not in str(got) and r.returncode, got)
+        for n in range(40):  # addresses that never answer (nothing listens on port 9)
+            (Path(tmp) / "state" / "agent-office" / f"chat-old-{n:04}.json").write_text(json.dumps({"port": 9, "key": "x"}), encoding="utf-8")
+        before = time.time()
+        many = len(ask(one, "/api/offices")["offices"])
+        check("many old addresses stay within the page's patience", many == 2 and time.time() - before < 4, (many, time.time() - before))
+        time.sleep(3)
+        ask(one, "/api/offices")
+        before = time.time()
+        ask(one, "/api/offices")
+        check("a closed one does not slow the next look", time.time() - before < 1, time.time() - before)
+        ears = [start("listen", c) for c in chats]
+        ask(two, "/api/request", {"action": "ask", "text": "Only for two"})
+        heard = ears[1].communicate(timeout=20)[0]
+        time.sleep(2.5)
+        check("a message reaches only its own chat", "Only for two" in heard and ears[0].poll() is None and ask(one, "/api/state")["requests"] == [], heard)
+        procs[1].kill()
+        procs[1].wait()
+        for _ in range(5):  # looks every two seconds, like the page
+            left = [o["id"] for o in ask(one, "/api/offices")["offices"]]
+            if left == [chats[0]]:
+                break
+            time.sleep(2)
+        check("an office that closes leaves the list", left == [chats[0]], left)
+    finally:
+        for p in procs:
+            if p.poll() is None:
+                p.kill()
+            p.wait()
+
+with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) if sys.version_info >= (3, 10) else tempfile.TemporaryDirectory() as tmp:
+    Path(tmp, "projects", "p").mkdir(parents=True)
+    Path(tmp, "projects", "p", SID + ".jsonl").write_text("{}\n", encoding="utf-8")
+    starts = [subprocess.Popen([sys.executable, str(OFFICE), "serve", "--session", SID], env=dict(os.environ, CLAUDE_CONFIG_DIR=tmp),
+                               stdout=subprocess.PIPE, text=True) for _ in range(3)]
+    found = {p.stdout.readline().strip() for p in starts}
+    for p in starts:
+        p.kill()
+        p.wait()
+    check("three starts at once give one office", len(found) == 1 and "#k=" in found.pop())
+
+with tempfile.TemporaryDirectory() as tmp:  # the history and the shared conversation, without a server
+    office.CLAUDE, office.STATE = Path(tmp), Path(tmp, "state")
+    office.STATE.mkdir()
+    home, old = Path(tmp, "projects", "p"), "chat-earlier-01"
+    (home / old / "subagents").mkdir(parents=True)
+    chat = home / (old + ".jsonl")
+    def said(text, **more):
+        return json.dumps({**json.loads(rec("user", text)), **more}) + "\n"
+    human, note = {"origin": {"kind": "human"}}, {"origin": {"kind": "task-notification"}}
+    queued = [json.dumps({"type": "attachment", "timestamp": "2026-01-02T03:04:05Z", "attachment": {"type": "queued_command", "prompt": p, **o}}) + "\n" for p, o in (("Also this", human), ("Agent finished", note))]
+    chat.write_text(said("Fix the page", **human) + said("Agent is done", **note) + said("Summary of before", isCompactSummary=True) + said("Skill text", isMeta=True) + "".join(queued)
+                    + rec("assistant", [{"type": "text", "text": "Looking"}], stop_reason="tool_use") + rec("assistant", [{"type": "text", "text": "Fixed."}], stop_reason="end_turn"), encoding="utf-8")
+    (home / old / "subagents" / "agent-a1.jsonl").write_text(rec("user", "Check it") + rec("assistant", [{"type": "text", "text": "All good"}], stop_reason="end_turn"), encoding="utf-8")
+    (home / "chat-no-agents-1.jsonl").write_text(rec("user", "hello"), encoding="utf-8")
+    talk = [(c["who"], c["text"]) for c in office.Office(old).agent("lead")["chat"]]
+    check("the office shows what was said in the chat, and only that", talk == [("me", "Fix the page"), ("me", "Also this"), ("them", "Fixed.")], talk)
+    keep = chat.read_text(encoding="utf-8")
+    chat.write_text(keep + rec("user", [{"type": "tool_result", "content": "x" * 2_100_000}]) + said("And this", **human), encoding="utf-8")
+    talk = [c["text"] for c in office.Office(old).agent("lead")["chat"]]
+    check("messages before a huge record are still found, once", talk == ["Fix the page", "Also this", "Fixed.", "And this"], talk)
+    chat.write_text(keep, encoding="utf-8")
+    h = office.history()
+    check("the history has chats with agents only", [(e["id"], e["project"], len(e["agents"]), e["stored"]) for e in h] == [(old, "demo", 1, True)], h)
+    check("the history says what was found", h[0]["agents"][0]["found"] == "All good", h)
+    helper = home / old / "subagents" / "agent-a1.jsonl"
+    with open(helper, "a", encoding="utf-8") as f:
+        f.write("[" * 100_000 + "\n" + rec("user", "Look again") + rec("assistant", [{"type": "text", "text": "Better now"}], stop_reason="end_turn"))
+    os.utime(helper, (time.time() + 60, time.time() + 60))
+    check("an agent that finishes on its own updates the history", office.history()[0]["agents"][0]["found"] == "Better now")
+    book = office.STATE / "history.json"
+    newer = json.loads(book.read_text(encoding="utf-8"))
+    newer[old]["title"], newer[old]["stamp"][0] = "Newer name", time.time() + 999
+    newer["chat-odd-0001"], newer["chat-odd-0002"] = {"last": None}, 5
+    chat.unlink()
+    book.write_text(json.dumps(newer), encoding="utf-8")
+    h = office.history()
+    check("another office's newer entry wins, and broken entries are dropped", [e["title"] for e in h] == ["Newer name"], h)
+    office.summaries.clear()
+    h = office.history()
+    check("a chat that Claude Code deleted stays in the history", [(e["id"], e["stored"]) for e in h] == [(old, False)], h)
+    (office.STATE / "history.json").write_text("[broken", encoding="utf-8")
+    check("a damaged history file does no harm", office.history() == [])
+    app, went = Path(tmp, "app"), []
+    office.app_folders, office.launch = (lambda: [app, Path(tmp, "missing")]), went.append
+    (app / "claude-code-sessions" / "o" / "u").mkdir(parents=True)
+    (app / "claude-code-sessions" / "o" / "u" / "local_app-id-0001.json").write_text(json.dumps({"cliSessionId": old}), encoding="utf-8")
+    (app / "claude-code-sessions" / "o" / "u" / "local_app-id-0002.json").write_text("[5", encoding="utf-8")
+    office.app_seen[0] = 0
+    office.open_chat(old)
+    check("a chat opens in the desktop app", went == ["claude://claude.ai/epitaxy/local_app-id-0001"], went)
+    refused = 0
+    for odd in ("chat-unknown-1", "https://evil.example", ["x"], {"a": 1}):
+        try:
+            office.open_chat(odd)
+        except ValueError:
+            refused += 1
+    check("only chats the app knows can be opened", refused == 4 and len(went) == 1, went)
+
+print(f"\n{ok} passed, {bad} failed")
+sys.exit(bool(bad))

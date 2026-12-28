@@ -1,0 +1,10 @@
+{
+  "name": "pixel-office",
+  "version": "1.0.0",
+  "description": "See the subagents of your Claude Code chat as pixel-art people in an office. Click one to read its work, message, reassign, stop or fire it.",
+  "author": {
+    "name": "Quentin Drucker"
+  },
+  "homepage": "https://quentin-drucker.github.io/pixel-office-for-ai-agents/",
+  "repository": "https://github.com/quentin-drucker/pixel-office-for-ai-agents"
+}
