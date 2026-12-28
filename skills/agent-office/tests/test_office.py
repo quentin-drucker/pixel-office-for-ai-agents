@@ -160,8 +160,54 @@ with tempfile.TemporaryDirectory() as tmp:
         key = album.update()[0]["key"]
         swapped.write_text(shot("image/svg+xml", "PHN2Zy8+PHN2Zy8+"), encoding="utf-8")
         check("a record that became something else is refused", album.one(key) is None)
+        sheet = Path(tmp, "sales 2026.xlsx")
+        sheet.write_text("x", encoding="utf-8")
+        there = str(Path(tmp, "a.py"))
+        done = lambda call, result: json.dumps({"type": "user", "timestamp": "2026-01-01T10:00:00Z", "cwd": tmp, "message": {"content": [{"type": "tool_result", "tool_use_id": call, "content": "ok"}]}, "toolUseResult": result}) + "\n"
+        with open(log, "a", encoding="utf-8") as f:
+            f.write(done("t3", {"filePath": there, "structuredPatch": [{"oldStart": 4, "newStart": 4, "lines": [" a", "-b", "+c", "+d"]}]})
+                    + done("t4", {"stdout": "", "bashEditDiff": {"files": [{"filePath": there, "hunks": [{"oldStart": 9, "newStart": 10, "lines": ["+<b>e</b>"]}]}], "changedFiles": [there, str(Path(tmp, "b.md"))]}})
+                    + done("t5", {"type": "create", "filePath": str(Path(tmp, "run.exe")), "structuredPatch": [], "content": "one\ntwo"})
+                    + rec("assistant", [{"type": "tool_use", "id": "t6", "name": "Bash", "input": {"command": f'python x.py "{sheet}" missing.pdf //evil/share/a.pdf'}}]))
+        files = {f["name"]: f for f in json.loads(http("/api/pictures")[1])["files"]}
+        check("files are listed with what happened to them", {n: (f["how"], f["plus"], f["minus"]) for n, f in files.items()} == {"a.py": ("changed", 3, 1), "b.md": ("changed", 0, 0), "run.exe": ("new", 2, 0), "sales 2026.xlsx": ("read", 0, 0), "page.png": ("read", 0, 0), "notes.txt": ("read", 0, 0)} or os.name != "nt" and "a.py" in files, files)
+        diff = json.loads(http(f"/api/changes?agent={AID}&key={files['a.py']['key']}")[1])
+        check("a file shows its changes, newest first", [p["lines"] for c in diff["changes"] for p in c["parts"]] == [["+<b>e</b>"], [" a", "-b", "+c", "+d"]] and files["a.py"]["calls"][-2:] == ["t3", "t4"], diff)
+        check("files need the key", http(f"/api/changes?agent={AID}&key=0", key="nope")[0] == 403 and http("/api/file", {"agent": AID, "key": "0"}, key="nope")[0] == 403)
+        check("only listed files can be opened", [http("/api/file", b)[0] for b in ({"agent": AID, "key": "999"}, {"agent": AID, "key": there}, {"agent": ["x"], "key": "0"}, {"path": there}, {"agent": AID, "key": files["a.py"]["key"]})] == [400] * 5)
+        check("network addresses are never touched", [office.local(p, tmp) for p in ("//evil/share/a.docx", "\\\\evil\\share\\a.docx", "", "a\0b")] == [""] * 4 or os.name != "nt")
+        ran, real = [], (office.subprocess.Popen, office.launch)
+        office.subprocess.Popen, office.launch = lambda a, **k: ran.append(("start", a)), lambda p: ran.append(("app", p))
+        try:
+            for n in ("t.py", "t.bat", "t.exe", "t.lnk", "t.docm", "t", "t.txt", "t.exe.", "t.html", "t.svg", "t.xls", "a, b & %PATH%.exe"):
+                try:
+                    Path(tmp, n).write_text("x", encoding="utf-8")
+                    ran.append((n, office.open_file(str(Path(tmp, n)))["how"]))
+                except ValueError:
+                    ran.append((n, "refused"))
+            office.open_file(str(sheet))
+        finally:
+            office.subprocess.Popen, office.launch = real
+        check("only documents go to their own app, programs are never started", [Path(p).name for k, p in ran if k == "app"] == ["t.txt", "sales 2026.xlsx"], ran)
+        album, use = office.Pictures("none"), lambda **i: {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "p", "name": "mcp__ccd_turn__update_plan", "input": i}]}}
+        said = lambda text: {"type": "assistant", "message": {"content": [{"type": "text", "text": text}]}}
+        marks = lambda: "".join({"completed": "x", "in_progress": ">", "pending": "."}[x["status"]] for x in album.plan["items"])
+        album.add(use(advance=True), 0)
+        got = [album.plan]
+        for step in (use(intro="Go", items=[{"content": c, "status": s} for c, s in zip("abcd", ("in_progress", "pending", "pending", "pending"))]), use(advance=True), use(done=[2, 3], start=4),
+                     said("Plan:\n- [ ] Read the **files**\n- [ ] Fix it\n- [ ] Test"), said("Done.\n- [x] Read the files"), said("- [x] Something else entirely"), said("* [X] Fix it\n- [x] Test")):
+            album.add(step, 0)
+            got.append(marks())
+        check("checklists follow the app's tool and an agent's own ticks", got == [None, ">...", "x>..", "xxx>", ">..", "x>.", "x>.", "xxx"], got)
+        used = [a if isinstance(a, str) else a[0] for k, a in ran if k == "start"]
+        check("Windows programs are started by their full path", os.name != "nt" or used and all(re.match(r'"?[A-Za-z]:\\', a) for a in used), used)
+        big = office.Pictures("none")
+        big.add(json.loads(done("t9", {"type": "create", "filePath": there, "structuredPatch": [], "content": "x\n" * 9000})), 0)
+        check("a huge new file is counted but not kept", [(f["plus"], len(list(office.edits(json.loads(done("t9", {"type": "create", "filePath": there, "structuredPatch": [], "content": "x\n" * 9000})))) [0][1][0]["lines"])) for f in big.files.values()] == [(9000, 3001)])
+        check("a suggestion reaches Claude's desk", cli("suggest", "Show me  the draft")[1] == "ok" and json.loads(http("/api/agent?id=lead")[1])["suggest"]["text"] == "Show me the draft")
+        check("a suggestion is one short sentence", cli("suggest", "x" * 161)[0] != 0 and cli("suggest", " ")[0] != 0)
         steps = json.loads(http("/api/agent?id=" + AID)[1])["events"]
-        check("an edit shows its size", (steps[-1]["plus"], steps[-1]["minus"], steps[-1]["call"]) == (2, 1, "t3"), steps[-1])
+        check("an edit shows its size", [(s["plus"], s["minus"]) for s in steps if s.get("call") == "t3"] == [(2, 1)], steps[-3:])
         ids = re.findall(r'\sid="([^"]+)"', http("/")[1])
         check("no two parts of the page share an id", len(ids) > 20 and len(ids) == len(set(ids)), sorted(i for i in set(ids) if ids.count(i) > 1))
         check("page served, no outside code", http("/")[0] == 200 and "src=\"http" not in http("/")[1])

@@ -15,7 +15,7 @@ Options: --session ID (default: the current Claude Code session)
 Reads the transcripts Claude Code writes; never changes them. The page only listens on this computer (127.0.0.1)
 and every call needs the key in its address. Standard library, Python 3.8+.
 """
-import argparse, base64, binascii, collections, hashlib, hmac, http.client, json, os, random, re, secrets, socketserver, subprocess, sys, tempfile, threading, time
+import argparse, base64, binascii, collections, hashlib, hmac, http.client, json, os, random, re, secrets, shutil, socketserver, subprocess, sys, tempfile, threading, time
 from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -102,12 +102,73 @@ def images(e):
                     yield b.get("tool_use_id") or "", x.get("source") or {}
 
 
+# What a click may open. Everything else could be a program, so it is never started: the user picks an app, or sees it in its folder.
+# Web pages, SVG and old Office files are left out on purpose: they can hold code.
+DOCUMENTS = set(".pdf .docx .xlsx .ods .odt .odp .pptx .csv .tsv .txt .md .log .json .jsonl .yml .yaml .toml .ini .xml .css .png .jpg .jpeg .gif .webp .bmp .mp3 .wav .ogg .m4a .mp4 .webm .mov".split())
+CODE = set(".py .js .mjs .cjs .ts .tsx .jsx .mdx .astro .vue .svelte .sh .ps1 .psm1 .bat .cmd .rb .go .rs .c .h .cpp .hpp .cs .java .kt .swift .php .lua .r .sql .gd .tscn .tres .glsl .mmd .tex .bib .cfg .conf .ipynb".split())
+IN_COMMAND = re.compile(r'"([^"\n]{1,300}\.(?:%s))"|([^\s"\'|<>;=()]{1,300}\.(?:%s))(?![\w.])' % (("pdf|docx?|xlsx?|ods|odt|odp|pptx?|csv|tsv",) * 2), re.I)
+
+
+def local(path, cwd=""):
+    """A full path on this computer, or "". Never a network address: just looking at one would contact that computer."""
+    p = str(path or "")
+    if not p:
+        return ""
+    if os.name == "nt":
+        p = re.sub(r"^/([a-zA-Z])/", r"\1:/", p)
+    p = os.path.expanduser(p) if p.startswith("~/") else p
+    p = p if os.path.isabs(p) else os.path.join(str(cwd or ""), p)
+    p = os.path.normpath(p) if p and "\0" not in p else ""
+    return p if os.path.isabs(p) and not p.startswith(("\\\\", "//")) and (os.name != "nt" or re.match(r"[A-Za-z]:\\", p)) else ""
+
+
+def nearby(path):
+    """The path if looking at it stays on this computer, else "": Windows drives and links can lead to another one."""
+    if path and os.name == "nt":
+        import ctypes
+        if ctypes.windll.kernel32.GetDriveTypeW(path[:3]) == 4:  # a network drive
+            return ""
+        parts = Path(path)
+        if any(os.path.islink(p) for p in [*list(parts.parents)[::-1], parts]):  # from the root, so no link is followed
+            return ""
+    return path
+
+
+def windows(name):
+    """A Windows program by its full path, so that a file of the same name in a project is never run instead."""
+    root = os.environ.get("SystemRoot") or r"C:\Windows"
+    return os.path.join(root, name) if name == "explorer.exe" else os.path.join(root, "System32", name)
+
+
+def edits(e):
+    """The files one record says were changed: (path, changed parts, "new" / "gone" / "")."""
+    r = e.get("toolUseResult") if e.get("type") == "user" else None
+    if not isinstance(r, dict):
+        return
+    if isinstance(r.get("structuredPatch"), list) and r.get("filePath"):
+        if r.get("type") == "create":
+            yield r["filePath"], [{"oldStart": 0, "newStart": 1, "total": len(str(r.get("content") or "").splitlines()), "lines": ["+" + x for x in str(r.get("content") or "").split("\n", 3001)[:3001]]}], "new"
+        else:
+            yield r["filePath"], r["structuredPatch"], ""
+    diff = r.get("bashEditDiff")
+    if isinstance(diff, dict):
+        told = set()
+        for f in diff.get("files") or []:
+            told.add(f["filePath"])
+            yield f["filePath"], f.get("hunks") or [], "new" if f.get("created") else "gone" if f.get("deleted") else ""
+        for path in diff.get("changedFiles") or []:
+            if isinstance(path, str) and path not in told:
+                yield path, [], ""
+
+
 class Pictures:
-    """The pictures an agent looked at, or the user sent. The transcript keeps each one as it was at that moment, so no other file is ever read."""
+    """The pictures an agent looked at, or the user sent. The transcript keeps each one as it was at that moment, so no other file is ever read.
+    Also the files it read or changed, with the changes as the transcript recorded them,
+    and its checklist."""
     KINDS = ("image/png", "image/jpeg", "image/gif", "image/webp")
 
     def __init__(self, path):
-        self.path, self.pos, self.list, self.names = path, 0, [], {}
+        self.path, self.pos, self.list, self.names, self.files, self.plan = path, 0, [], {}, {}, None
 
     def update(self):
         try:
@@ -119,7 +180,7 @@ class Pictures:
                     if not line.endswith(b"\n"):
                         break
                     at, self.pos = self.pos, self.pos + len(line)
-                    if b'"tool_use"' in line or b'"type":"image"' in line or b'"type": "image"' in line:
+                    if b'"tool_use"' in line or b'"structuredPatch"' in line or b'"bashEditDiff"' in line or b"[ ] " in line or b"[x] " in line or b"[X] " in line or b'"type":"image"' in line or b'"type": "image"' in line:
                         try:
                             self.add(json.loads(line), at)
                         except ODD:
@@ -134,9 +195,107 @@ class Pictures:
             if b.get("type") == "tool_use":
                 file = (b.get("input") or {}).get("file_path") if b.get("name") == "Read" else None
                 self.names[b.get("id")] = Path(str(file).replace("\\", "/")).name if file else "Screenshot"
+                self.asked(b, e)
+                if str(b.get("name")).endswith("__update_plan"):
+                    self.planned(b.get("input") or {}, e)
+            elif b.get("type") == "text":
+                self.ticked(str(b.get("text") or ""), e)
+        for n, (path, hunks, how) in enumerate(edits(e)):
+            f = self.file(local(path, e.get("cwd")), e, next((b.get("tool_use_id") for b in content if isinstance(b, dict) and b.get("tool_use_id")), "") if isinstance(content, list) else "")
+            if f:
+                lines = [x[:1] for h in hunks if "total" not in h for x in h["lines"]]
+                f["plus"] += sum(h.get("total", 0) for h in hunks)
+                f["plus"], f["minus"], f["how"] = f["plus"] + lines.count("+"), f["minus"] + lines.count("-"), "gone" if how == "gone" else "new" if "new" in (how, f["how"]) else "changed"
+                f["at"].append((at, n))
         for n, (call, source) in enumerate(images(e)):
             if source.get("type") == "base64" and source.get("media_type") in self.KINDS:
                 self.list.append({"key": f"{at}-{n}", "t": epoch(e.get("timestamp")) or 0, "call": call, "name": self.names.get(call, "Picture") if call else "Sent by you"})
+
+    def planned(self, i, e):
+        """The desktop app's checklist: the whole list, or what changed in it."""
+        if isinstance(i.get("items"), list):
+            self.plan = {"intro": str(i.get("intro") or "")[:300], "items": [{"text": str(x.get("content") or "")[:200], "status": x.get("status")} for x in i["items"][:20]]}
+        elif self.plan:
+            items = self.plan["items"]
+            now = [x for x in items if x["status"] == "in_progress"]
+            if i.get("advance"):
+                following = [x for x in items if x["status"] == "pending"][:1]
+                for x in now:
+                    x["status"] = "completed"
+                for x in following:
+                    x["status"] = "in_progress"
+            for n in i.get("done") or []:
+                items[n - 1]["status"] = "completed"
+            if i.get("start"):
+                items[i["start"] - 1]["status"] = "in_progress"
+        if self.plan:
+            self.plan["t"] = epoch(e.get("timestamp")) or 0
+
+    def ticked(self, text, e):
+        """An agent's checklist, written as "- [ ] step" and "- [x] step" lines: a list with open steps is a new one, unless its steps are known."""
+        found = re.findall(r"^\s*[-*] \[([ xX])\] +(.{1,300})$", text, re.M)[:20]
+        if not found:
+            return
+        key = lambda s: re.sub(r"\W+", " ", s).strip().lower()
+        items = {key(x["text"]): x for x in (self.plan or {"items": []})["items"]}
+        if not any(key(s) in items for _, s in found):
+            if all(mark != " " for mark, _ in found):
+                return  # a report with ticks in it, not a plan
+            self.plan = {"intro": "", "items": [{"text": s.strip()[:200], "status": "pending"} for _, s in found]}
+            items = {key(x["text"]): x for x in self.plan["items"]}
+        for mark, s in found:
+            if key(s) in items:
+                items[key(s)]["status"] = "pending" if mark == " " else "completed"
+        for x in self.plan["items"]:
+            x["status"] = "completed" if x["status"] == "completed" else "pending"
+        for x in [x for x in self.plan["items"] if x["status"] == "pending"][:1]:
+            x["status"] = "in_progress"
+        self.plan["t"] = epoch(e.get("timestamp")) or 0
+
+    def asked(self, b, e):
+        """Files a tool call reads, and documents a command names."""
+        i, name = b.get("input") or {}, b.get("name")
+        if name == "Read":
+            self.file(local(i.get("file_path"), e.get("cwd")), e, b.get("id"))
+        elif name in ("Bash", "PowerShell"):
+            for m in list(IN_COMMAND.finditer(str(i.get("command") or "")[:20000]))[:8]:
+                path = nearby(local(m[1] or m[2], e.get("cwd")))
+                if path and os.path.isfile(path):
+                    self.file(path, e, b.get("id"))
+
+    def file(self, path, e, call):
+        if not path:
+            return None
+        f = self.files.setdefault(os.path.normcase(path), {"key": hashlib.sha256(os.path.normcase(path).encode("utf-8", "replace")).hexdigest()[:16], "path": path, "name": os.path.basename(path), "how": "read", "plus": 0, "minus": 0, "calls": [], "at": []})
+        f["t"] = epoch(e.get("timestamp")) or 0
+        f["calls"] = [c for c in f["calls"] if c != call][-39:] + [call or ""]
+        return f
+
+    def changes(self, key):
+        """Every recorded change to a file on the list, newest first."""
+        f = next((f for f in self.files.values() if f["key"] == key), None)
+        if not f:
+            return None
+        out, room = [], 3000
+        try:
+            with open(self.path, "rb") as log:
+                for at, n in reversed(f["at"]):
+                    if room <= 0:
+                        break
+                    log.seek(at)
+                    e = json.loads(log.readline())
+                    _, hunks, how = list(edits(e))[n]
+                    parts = []
+                    for h in hunks:
+                        if room <= 0:
+                            room = -1
+                            break
+                        parts.append({"old": h.get("oldStart") or 0, "new": h.get("newStart") or 0, "lines": [str(x)[:400] for x in h["lines"][:max(0, room)]]})
+                        room -= len(h["lines"])
+                    out.append({"t": epoch(e.get("timestamp")) or 0, "how": how, "parts": parts})
+        except (OSError, IndexError, *ODD):
+            pass
+        return {"path": f["path"], "changes": out, "more": len(f["at"]) - len(out), "cut": room < 0}
 
     def one(self, key):
         """(kind, bytes) of a picture from the list; None for anything else."""
@@ -167,7 +326,7 @@ def typed(e):
     return "\n\n".join(p.strip() for p in parts if p.strip() and not p.lstrip().startswith(("<", "[Request interrupted", "[Image:")))
 
 
-ODD = (ValueError, AttributeError, TypeError, KeyError, RecursionError)  # what a record of an unknown shape can cause
+ODD = (ValueError, AttributeError, TypeError, LookupError, RecursionError)  # what a record of an unknown shape can cause
 
 
 class Transcript:
@@ -381,20 +540,48 @@ class Office:
         with self.lock:
             if aid == "lead":
                 t = self.lead.update()
-                return {"id": aid, "brief": "", "report": t.report, "replies": [], "chat": self.talked(), "events": t.events}
+                return {"id": aid, "brief": "", "report": t.report, "replies": [], "chat": self.talked(), "events": t.events,
+                        "plan": self.album(aid, self.main).plan, "suggest": read_json(STATE / f"{self.session}.suggest.json", None)}
             t = dict(self.look()).get(aid)
             if not t:
                 return None
             replies = self.answers(aid, t)
-            return {"id": aid, "brief": t.brief or "", "events": t.events, "replies": [r for r in replies if r["answer"]][-20:],
+            return {"id": aid, "plan": self.album(aid, t.path).plan, "brief": t.brief or "", "events": t.events, "replies": [r for r in replies if r["answer"]][-20:],
                     "report": next((r["text"] for r in reversed(replies) if not r["answer"]), t.report)}
+
+    def album(self, aid, path):
+        album = self.albums.setdefault(aid, Pictures(path))
+        album.update()
+        return album
 
     def pictures(self):
         """Every picture of this chat, oldest first."""
         with self.lock:
             for aid, path in [("lead", self.main), *((i, t.path) for i, t in self.look())]:
-                self.albums.setdefault(aid, Pictures(path)).update()
+                self.album(aid, path)
             return sorted(({"agent": aid, **p} for aid, album in self.albums.items() for p in album.list), key=lambda p: p["t"])
+
+    def files(self):
+        """Every file an agent read or changed, latest first. Call pictures() before."""
+        with self.lock:
+            return sorted(({"agent": aid, **{k: v for k, v in f.items() if k != "at"}} for aid, album in self.albums.items() for f in album.files.values()), key=lambda f: -f["t"])
+
+    def changes(self, aid, key):
+        with self.lock:
+            if aid not in self.albums:
+                self.pictures()
+            return self.albums[aid].changes(key) if aid in self.albums else None
+
+    def open_file(self, b):
+        """Opens a file from the list, by its number: the page can never name a path itself."""
+        with self.lock:
+            if b.get("agent") not in list(self.albums):
+                self.pictures()
+            album = next((a for aid, a in self.albums.items() if aid == b.get("agent")), None)
+            path = next((f["path"] for f in album.files.values() if f["key"] == b.get("key")), "") if album else ""
+        if not path:
+            raise ValueError("The office does not know this file.")
+        return open_file(path, bool(b.get("show")))
 
     def picture(self, aid, key):
         with self.lock:
@@ -508,7 +695,7 @@ def handler(office, key, used):
             path, _, query = self.path.partition("?")
             if path == "/":
                 return self.reply(200, PAGE.read_bytes(), "text/html")
-            if path not in ("/api/state", "/api/agent", "/api/offices", "/api/history", "/api/pictures", "/api/picture"):
+            if path not in ("/api/state", "/api/agent", "/api/offices", "/api/history", "/api/pictures", "/api/picture", "/api/changes"):
                 return self.reply(404, {"error": "Not found."})
             asked = {k: v[0] for k, v in parse_qs(query).items()}
             try:
@@ -522,7 +709,10 @@ def handler(office, key, used):
             if path == "/api/offices":
                 return self.reply(200, {"offices": all_offices(office, {"port": self.server.server_address[1], "key": key}), "page": int(PAGE.stat().st_mtime)})
             if path == "/api/pictures":
-                return self.reply(200, {"pictures": room.pictures()})
+                return self.reply(200, {"pictures": room.pictures(), "files": room.files()})
+            if path == "/api/changes":
+                found = room.changes(asked.get("agent", ""), asked.get("key", ""))
+                return self.reply(200, found) if found else self.reply(404, {"error": "No such file."})
             if path == "/api/picture":
                 found = room.picture(asked.get("agent", ""), asked.get("key", ""))
                 return self.reply(200, found[1], found[0]) if found else self.reply(404, {"error": "No such picture."})
@@ -541,7 +731,8 @@ def handler(office, key, used):
                 if not isinstance(body, dict):
                     raise ValueError("Not a request.")
                 act = {"/api/request": office.ask, "/api/take": lambda b: office.take(),
-                       "/api/seen": office.seen, "/api/done": office.close, "/api/open": lambda b: open_chat(b.get("past") or office.session)}.get(self.path)
+                       "/api/seen": office.seen, "/api/done": office.close, "/api/open": lambda b: open_chat(b.get("past") or office.session),
+                       "/api/file": lambda b: (look_back(b["past"]) if isinstance(b.get("past"), str) else office).open_file(b)}.get(self.path)
                 self.reply(200, act(body)) if act else self.reply(404, {"error": "Not found."})
             except ValueError as e:
                 self.reply(400, {"error": str(e)})
@@ -685,6 +876,46 @@ def launch(link):
         os.startfile(link)
     else:
         subprocess.run(["open" if sys.platform == "darwin" else "xdg-open", link], check=True, timeout=10, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def editor():
+    """A code editor that is installed, for files that the computer would run instead of show."""
+    for name, shown in (("code", "Microsoft VS Code/Code.exe"), ("cursor", "cursor/Cursor.exe")):
+        if os.name == "nt":
+            for base in (os.environ.get("LOCALAPPDATA", "") + "/Programs", os.environ.get("ProgramFiles", "")):
+                if os.path.isabs(base) and Path(base, shown).is_file():
+                    return [str(Path(base, shown))]
+        elif shutil.which(name):
+            return [shutil.which(name)]
+    return [windows("notepad.exe")] if os.name == "nt" else ["open", "-t"] if sys.platform == "darwin" else []
+
+
+def open_file(path, show=False):
+    """Documents open in the user's own app, code in an editor. Nothing is ever run."""
+    real = nearby(local(path)) if os.name == "nt" else local(os.path.realpath(path))
+    if not real or not os.path.isfile(real):
+        raise ValueError("This file is no longer there, or it is on another computer.")
+    kind, start = os.path.splitext(real)[1].lower(), lambda *a: subprocess.Popen(a[0] if len(a) == 1 else a, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        if show or kind not in DOCUMENTS | CODE or kind in CODE and not editor():
+            if os.name == "nt":  # both take the rest of the line as it is; a Windows file name cannot hold a quote
+                start(f'"{windows("explorer.exe")}" /select,"{real}"' if show else f'"{windows("rundll32.exe")}" shell32.dll,OpenAs_RunDLL {real}')
+            else:
+                start("open", "-R", real) if sys.platform == "darwin" else start("xdg-open", os.path.dirname(real))
+            return {"ok": True, "how": "folder" if show or os.name != "nt" else "ask"}
+        if kind in CODE:
+            start(*editor(), real)
+            return {"ok": True, "how": "editor"}
+        try:
+            launch(real)
+        except OSError:  # no app is set for this kind
+            if os.name != "nt":
+                raise
+            start(f'"{windows("rundll32.exe")}" shell32.dll,OpenAs_RunDLL {real}')
+            return {"ok": True, "how": "ask"}
+        return {"ok": True, "how": "app"}
+    except (OSError, subprocess.SubprocessError):
+        raise ValueError("The file could not be opened.")
 
 
 def open_chat(session):
@@ -870,7 +1101,7 @@ def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices="serve url listen status agent request done on off".split())
+    ap.add_argument("command", choices="serve url listen status agent request done suggest on off".split())
     ap.add_argument("args", nargs="*")
     ap.add_argument("--session", default=os.environ.get("CLAUDE_CODE_SESSION_ID", ""))
     ap.add_argument("--failed", action="store_true")
@@ -886,6 +1117,15 @@ def main():
         return serve(a.session)
     if a.command == "listen":
         return listen(a.session)
+    if a.command == "suggest":  # what the user may want to say next, shown in gray at Claude's desk
+        text = " ".join(" ".join(a.args).split())
+        if not text or len(text) > 160:
+            raise SystemExit("error: one short sentence, at most 160 characters")
+        STATE.mkdir(parents=True, exist_ok=True)
+        tmp = STATE / f"{a.session}.suggest.tmp"
+        tmp.write_text(json.dumps({"text": text, "t": time.time()}), encoding="utf-8")
+        os.replace(tmp, STATE / f"{a.session}.suggest.json")
+        return print("ok")
     if a.command == "status":
         return status(a.session)
     if a.command == "agent":
