@@ -1524,7 +1524,7 @@ let said = 0, busy = '', news = false; // for the title of a conversation that i
 function sendSays(more) { put($('send-say'), more); $('send').setAttribute('aria-label', more ? 'Send and wake up' : 'Send'); }
 function chatTitle() { put($('h-chat'), (openId === 'hire' ? 'Your hires' : 'Conversation') + ` (${said})` + ($('s-chat').open ? '' : busy ? ' · ' + busy : news ? ' · New reply' : '')); }
 // Every section starts folded, except those in SHUT (they note that it was folded). What you open or fold at a desk stays that way for that desk in this chat; what the office opens to show you something does not count.
-const SHUT = { 's-plan': 'plan-shut', 's-log': 'log-shut' };
+const SHUT = { 's-plan': 'list-shut', 's-log': 'log-shut' };
 const folding = () => $('panel').querySelectorAll('details'), deskKey = id => state.session.id + '/' + id;
 let folds = {}; try { folds = JSON.parse(localStorage.officeFolds || '{}'); } catch {}
 $('panel').addEventListener('click', e => {
