@@ -3,7 +3,9 @@
 When Claude Code splits a job between several AI agents, you mostly see a list of names. This shows them as people in a
 small office: who is working, on what, and who is done. Click one to read its work, send it a message, or let it go.
 
-**[Try the live demo](https://quentin-drucker.github.io/pixel-office-for-ai-agents/)** (made-up agents, nothing to install)
+**[Try the live demo](https://quentin-drucker.github.io/pixel-office-for-ai-agents/)** (made-up agents, nothing to install) · **[Watch the trailer](https://quentin-drucker.github.io/pixel-office-for-ai-agents/trailer.mp4)** (75 seconds, with sound)
+
+[![Two agents at neighboring desks: "Hey Pickle, still on for movie night?" "What are we watching?" "The progress bar."](docs/trailer.webp)](https://quentin-drucker.github.io/pixel-office-for-ai-agents/trailer.mp4)
 
 [![A pixel-art office: Claude at a big desk in front, and below it a row of cubicles, each with a person, a name plate and a lit board saying what they are doing](docs/office.png)](https://quentin-drucker.github.io/pixel-office-for-ai-agents/)
 
@@ -19,10 +21,13 @@ small office: who is working, on what, and who is done. Click one to read its wo
 | **Notice** | An exclamation mark and an envelope appear when there is an answer you have not seen. |
 | **Time** | How long everyone has worked, per step, and how much of it was thinking or running tools. |
 | **Talk** | Ctrl+D turns on voice typing. The browser does it, on your computer where it can. |
+| **Listen** | Quiet office sounds for clicks, messages, arrivals and new answers. The **Sound** button in the top bar turns them off (or press M) and has a volume slider. |
+| **Plan ahead** | A battery shows what is left of your Claude plan, when the desktop app reports it. Hover for each limit and its reset time. |
 | **Look** | Screenshots an agent worked with appear beside its steps. Click one to enlarge it and page through all of them. Color codes get a swatch. |
 | **Steer** | Message, reassign, stop or fire an agent, or hire a new one. |
 | **Talk to Claude** | Click the big desk. It is the same conversation as your chat. |
 | **See every chat** | *All offices* shows all open offices on one street, and the earlier ones below, to look back at. |
+| **Go to the chat** | *Open this chat* brings up the chat in the Claude desktop app. Links and commands that only work there carry a purple tag that does the same. |
 
 ![The side panel of a finished agent, with a one-sentence result, the full report, quick questions and a message box](docs/panel.png)
 
@@ -68,5 +73,17 @@ python site/build.py                              # the live demo, in _site
 ```
 
 `skills/agent-office/` is what gets installed. `site/` adds the demo's made-up agents.
+
+## Sounds
+
+The effects are short edits of free recordings and a few tones made in code, stored inside the page:
+
+- Clicks, steps, paper and box: [Kenney](https://kenney.nl), CC0.
+- Door and sliding panel: [Sliding wooden door](https://archive.org/details/SSE_Library_DOORS), USC Cinema sound library, CC0.
+- Paper: [Sheet of Paper Movement](https://archive.org/details/Red_Library_Foley_Props_2), USC Cinema sound library, CC0.
+- Typing: [Typewriter](https://commons.wikimedia.org/wiki/File:WWS_Typewriter.ogg) recorded by Konrad Gutkowski for Work With Sounds, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), edited.
+- Coffee machine: [Water bubbles chortling](https://commons.wikimedia.org/wiki/File:Water_bubbles_chortling.ogg) by stephan, public domain.
+
+The trailer adds original music made for it, and a street scene from public-domain recordings, among them passing cars by Flavien Gillié.
 
 Designed and directed by Quentin Drucker, built with Claude Code. Not affiliated with Anthropic.

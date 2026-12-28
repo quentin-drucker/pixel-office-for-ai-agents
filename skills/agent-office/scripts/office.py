@@ -30,6 +30,7 @@ ACTIONS, MODELS, EFFORTS = {"message", "stop", "fire", "reassign", "hire", "ask"
 NAMES = """Juniper Biscuit Pixel Mango Olive Rocket Waffles Clover Ziggy Pepper Marble Noodle Hazel Turbo Poppy Gizmo
 Maple Dumpling Comet Basil Sprout Bingo Willow Pickle Cosmo Ginger Domino Peaches Orbit Figgy Tango Mochi Banjo
 Saffron Doodle Echo Truffle Pogo Nimbus Kiwi""".split()
+STEP = re.compile(r"^\s*step (\d{1,2}) ?(?:/|of) ?(\d{1,2})\s*[:.,-]?\s*", re.I)  # "Step 3/8: ..."
 CSP = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data: blob:; "
        "base-uri 'none'; form-action 'none'")
 
@@ -64,7 +65,7 @@ def describe(name, i):
         bare = re.sub(r"^\s*(?:(?:cd\s+(?:\"[^\"]*\"|\S+)|\$?\w+\s*=\s*(?:\"[^\"]*\"|[^\s;&]+))\s*(?:;|&&|\n|\s)\s*)+", "", str(i.get("command") or ""))
         word = re.match(r"[\w./\\-]+", bare)
         tool = f" ({re.split(r'[/' + chr(92) * 2 + ']', word.group())[-1]})" if word else ""
-        return "run", short(i.get("description") or "Running a command" + tool)
+        return "run", short(STEP.sub("", str(i.get("description") or "")) or "Running a command" + tool)
     if name in ("Grep", "Glob"):
         return "read", short(f"Searching for {i.get('pattern', '')}")
     if name in ("WebFetch", "WebSearch"):
@@ -201,6 +202,8 @@ class Pictures:
                 self.asked(b, e)
                 if str(b.get("name")).endswith("__update_plan"):
                     self.planned(b.get("input") or {}, e)
+                elif isinstance(b.get("input"), dict):
+                    self.reached(b, e)
             elif b.get("type") == "text":
                 self.ticked(str(b.get("text") or ""), e)
         for n, (path, hunks, how) in enumerate(edits(e)):
@@ -263,15 +266,25 @@ class Pictures:
         if self.plan:
             self.plan["t"] = epoch(e.get("timestamp")) or 0
 
-    def ticked(self, text, e):
+    def reached(self, b, e):
+        """An agent says where it is in a command's description ("Step 3/8: run the tests"), and ticks what it did in its final report."""
+        at, items = STEP.match(str(b["input"].get("description") or "")), (self.plan or {"items": []})["items"]
+        if b.get("name") == "SubagentHandback":
+            self.ticked(str(b["input"].get("message") or ""), e, True)
+        elif at and int(at[2]) == len(items) and 1 <= int(at[1]) <= len(items):
+            for n, x in enumerate(items, 1):
+                x["status"] = "completed" if n < int(at[1]) else "in_progress" if n == int(at[1]) else "pending"
+            self.plan["t"] = epoch(e.get("timestamp")) or 0
+
+    def ticked(self, text, e, final=False):
         """An agent's checklist, written as "- [ ] step" and "- [x] step" lines: a list with open steps is a new one, unless its steps are known."""
         found = re.findall(r"^\s*[-*] \[([ xX])\] +(.{1,300})$", text, re.M)[:20]
         if not found:
             return
         key = lambda s: re.sub(r"\W+", " ", s).strip().lower()
         items = {key(x["text"]): x for x in (self.plan or {"items": []})["items"]}
-        if not any(key(s) in items for _, s in found):
-            if all(mark != " " for mark, _ in found):
+        if not (all if final else any)(key(s) in items for _, s in found):  # a final report often words its steps anew: its own list is then the one to show
+            if not final and all(mark != " " for mark, _ in found):
                 return  # a report with ticks in it, not a plan
             self.plan = {"intro": "", "items": [{"text": s.strip()[:200], "status": "pending"} for _, s in found]}
             items = {key(x["text"]): x for x in self.plan["items"]}
@@ -568,7 +581,7 @@ class Office:
         with self.lock:
             self.lead.update()
             return {"session": {"id": self.session, "project": Path(self.lead.cwd or "").name, "title": self.chat_name(), "opened": opened(saved(self.session)), "app": bool(app_link(self.session))},
-                    "listening": time.time() - self.heard < 5, "now": time.time(), "page": int(PAGE.stat().st_mtime),
+                    "listening": time.time() - self.heard < 5, "now": time.time(), "usage": read_json(STATE / "usage.json", None), "page": int(PAGE.stat().st_mtime),
                     "lead": {"activity": self.lead.activity(), "last": self.lead.last, "resting": self.lead.end is not None, "said": self.said(), "clock": self.album("lead", self.main).clock},
                     "agents": self.people(), "requests": [r for n, r in enumerate(self.requests, 1)
                                                           if r["status"] in ("queued", "seen") or n > len(self.requests) - 40]}
@@ -1138,7 +1151,7 @@ def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices="serve url listen status agent request done suggest on off".split())
+    ap.add_argument("command", choices="serve url listen status agent request done suggest usage on off".split())
     ap.add_argument("args", nargs="*")
     ap.add_argument("--session", default=os.environ.get("CLAUDE_CODE_SESSION_ID", ""))
     ap.add_argument("--failed", action="store_true")
@@ -1162,6 +1175,15 @@ def main():
         tmp = STATE / f"{a.session}.suggest.tmp"
         tmp.write_text(json.dumps({"text": text, "t": time.time()}), encoding="utf-8")
         os.replace(tmp, STATE / f"{a.session}.suggest.json")
+        return print("ok")
+    if a.command == "usage":  # how full the plan's limits are, for the battery; the same for every office
+        found = [re.fullmatch(r"\s*(.{1,60}?)\s*=\s*(\d{1,3}(?:\.\d+)?)%?\s*(?:@\s*(\S+))?\s*", x) for x in a.args]
+        if not found or not all(found) or any(float(m[2]) > 100 or m[3] and not epoch(m[3]) for m in found):
+            raise SystemExit('error: give each limit as "NAME=PERCENT USED@RESET TIME", such as "5-hour limit=51@2026-01-01T22:10:00Z"')
+        STATE.mkdir(parents=True, exist_ok=True)
+        tmp = STATE / f"usage.{os.getpid()}.tmp"
+        tmp.write_text(json.dumps({"t": time.time(), "limits": [{"name": m[1], "used": float(m[2]), "resets": epoch(m[3]) if m[3] else None} for m in found[:6]]}), encoding="utf-8")
+        os.replace(tmp, STATE / "usage.json")
         return print("ok")
     if a.command == "status":
         return status(a.session)

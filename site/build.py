@@ -30,6 +30,6 @@ for old in ("<title>Agent Office</title>", '<link rel="icon" href="data:,">'):
 page = page.replace('<link rel="icon" href="data:,">', "").replace("<title>Agent Office</title>", HEAD)
 OUT.mkdir(parents=True, exist_ok=True)
 (OUT / "index.html").write_text(page, encoding="utf-8")
-for name in ("demo.js", "icon.svg", "preview.jpg"):
+for name in ("demo.js", "icon.svg", "preview.jpg", "trailer.mp4"):
     shutil.copy(ROOT / "site" / name, OUT / name)
 print(f"Built {OUT}")

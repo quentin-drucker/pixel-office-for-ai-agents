@@ -191,7 +191,7 @@ with tempfile.TemporaryDirectory() as tmp:
         check("only documents go to their own app, programs are never started", [Path(p).name for k, p in ran if k == "app"] == ["t.txt", "sales 2026.xlsx"], ran)
         album, use = office.Pictures("none"), lambda **i: {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "p", "name": "mcp__ccd_turn__update_plan", "input": i}]}}
         said = lambda text: {"type": "assistant", "message": {"content": [{"type": "text", "text": text}]}}
-        marks = lambda: "".join({"completed": "x", "in_progress": ">", "pending": "."}[x["status"]] for x in album.plan["items"])
+        marks = lambda: "".join({"completed": "x", "in_progress": ">", "pending": "."}[x["status"]] for x in (album.plan or {"items": []})["items"])
         album.add(use(advance=True), 0)
         got = [album.plan]
         for step in (use(intro="Go", items=[{"content": c, "status": s} for c, s in zip("abcd", ("in_progress", "pending", "pending", "pending"))]), use(advance=True), use(done=[2, 3], start=4),
@@ -199,6 +199,12 @@ with tempfile.TemporaryDirectory() as tmp:
             album.add(step, 0)
             got.append(marks())
         check("checklists follow the app's tool and an agent's own ticks", got == [None, ">...", "x>..", "xxx>", ">..", "x>.", "x>.", "xxx"], got)
+        album, got = office.Pictures(str(swapped)), []
+        call = lambda name, **i: {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t", "name": name, "input": i}]}, "timestamp": "2026-01-01T00:00:00Z"}
+        for step in (call("Bash", description="Step 2/3: too early"), said("- [ ] Read\n- [ ] Fix\n- [ ] Test"), call("Bash", description="Step 2/3: fix it"), call("Bash", description="Step 2 of 9: another list"), call("Bash", description="Look around"), call("Bash", description="step 3 of 3 - test"), call("SubagentHandback", message="Done.\n- [x] Read it all\n- [x] Fixed and tested")):
+            album.add(step, 0)
+            got.append(marks())
+        check("steps named in commands and ticks in the final report count", got == ["", ">..", "x>.", "x>.", "x>.", "xx>", "xx"], got)
         class Desk:
             lead = office.Transcript(Path(tmp) / "none.jsonl")
         seen, me, claude = [], {"type": "user", "origin": {"kind": "human"}, "message": {"content": "Hi"}}, lambda text, stop: {"type": "assistant", "message": {"content": [{"type": "text", "text": text}], "stop_reason": stop}}

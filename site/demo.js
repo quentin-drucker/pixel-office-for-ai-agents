@@ -95,7 +95,7 @@ window.OFFICE_DEMO = (() => {
     if (path === '/api/history') return { history: old };
     const past = PAST && old.find(e => e.id === PAST);
     if (path === '/api/state') return past ? { session: { id: past.id, project: past.project, title: past.title }, listening: false, now, past: true, lead: { activity: null, last: past.last, resting: true }, agents: past.agents, requests: [] }
-      : { session: { id: 'demo-' + ROOM, project: room.project, title: room.title }, listening: true, now, lead: { ...lead(room, now), clock: clock(260 + t, now) }, agents: all().filter(a => a.from < t).map(a => live(a, a.id, t, now)), requests: asks };
+      : { session: { id: 'demo-' + ROOM, project: room.project, title: room.title }, listening: true, now, usage: { t: now - 20, limits: [{ name: '5-hour limit', used: 38, resets: T0 + 9400 }, { name: 'Weekly, all models', used: 21, resets: T0 + 300000 }] }, lead: { ...lead(room, now), clock: clock(260 + t, now) }, agents: all().filter(a => a.from < t).map(a => live(a, a.id, t, now)), requests: asks };
     if (path === '/api/pictures') return { pictures: past ? [] : pictures(t), files: past ? [] : files(t) };
     if (path.startsWith('/api/changes')) return { more: 0, changes: [{ t: T0 - 90, how: '', parts: [{ old: 12, new: 12, lines: [' <section id="menu">', '-  <h2>Our Products</h2>', '+  <h2>Fresh today</h2>', '+  <p>Baked every morning from 5 o\'clock.</p>', '   <ul class="cakes">'] }] }] };
     if (path.startsWith('/api/picture?')) return { url: sketch(+path.match(/key=(\d+)/)[1]) };
