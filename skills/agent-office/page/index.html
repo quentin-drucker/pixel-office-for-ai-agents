@@ -32,6 +32,8 @@ header h1 { margin: 0; font-size: 20px; line-height: 1.25; color: #ffd56b; text-
 #mail { position: relative; display: flex; align-items: center; gap: 8px; flex: none; border: 0; height: 46px; padding: 0 12px 2px; background: linear-gradient(#d5efff 0 4px, #9bd6fb 4px calc(100% - 5px), #5d9cc6 0); color: var(--ink); font-weight: 700; font-size: 16px; cursor: var(--c-hand, pointer); box-shadow: 0 -3px var(--ink), 0 3px var(--ink), -3px 0 var(--ink), 3px 0 var(--ink); transition: transform .15s; animation: arrive .3s; }
 #mail[hidden] { display: none; } @media (max-width: 1000px) { #counts { display: none; } } #mail:hover { transform: translateY(-2px); filter: brightness(1.05); } #mail b:empty { display: none; } @keyframes arrive { from { opacity: 0; transform: translateY(-10px); } }
 #bang { position: absolute; left: calc(43 * var(--px)); top: calc(24 * var(--px)); width: calc(7 * var(--px)); height: calc(14 * var(--px)); z-index: 2; animation: hop .9s steps(4) infinite alternate; } #bang[hidden] { display: none; } @keyframes hop { to { transform: translateY(calc(-3 * var(--px))); } } @media (prefers-reduced-motion: reduce) { #bang, #mail { animation: none; } }
+#codex-top { display: flex; align-items: center; gap: 8px; flex: none; border: 0; height: 46px; padding: 0 14px 2px 8px; background: linear-gradient(#5d8f96 0 4px, #2f5a62 4px calc(100% - 5px), #1f4047 0); color: #f3fbf6; font-weight: 700; font-size: 16px; white-space: nowrap; cursor: var(--c-hand, pointer); box-shadow: 0 -3px var(--ink), 0 3px var(--ink), -3px 0 var(--ink), 3px 0 var(--ink); transition: transform .15s; }
+#codex-top:hover { transform: translateY(-2px); filter: brightness(1.12); } #codex-top:active { transform: translateY(2px); } #codex-top canvas { width: 39px; height: 39px; image-rendering: pixelated; } #codex-top .lamp { margin: 0; } #codex-top:disabled { opacity: .7; }
 #hire-top canvas { width: 40px; height: 40px; image-rendering: pixelated; }
 #copy-id { flex: none; min-width: 92px; border: 0; background: #5f4f6e; color: #fbf6ec; font-size: 13px; padding: 4px 9px 5px; min-height: 32px; cursor: var(--c-hand, pointer); box-shadow: 0 -2px #8d7f9c, 0 2px #241a2d, -2px 0 #8d7f9c, 2px 0 #241a2d; } #copy-id:hover { background: #75638a; } #copy-id:active { transform: translateY(1px); }
 /* The speaker: click for on or off, point at it for the slider. */
@@ -111,7 +113,7 @@ aside:not([data-mode=lead]) .l-only, .past #f-msg, .past .end, .past #d-re, .pas
 #hall-hint { width: fit-content; max-width: 100%; text-align: center; margin: 18px auto 0; padding: 4px 12px; background: #3d2f47e0; color: #fff7e6; font-size: 13px; }
 .card:focus-visible, .was:focus-visible { outline: 3px solid #fff; outline-offset: 4px; box-shadow: 0 0 0 4px var(--ink); }
 #hall.closed canvas { filter: grayscale(.7) brightness(.6); }
-body.hall #work, body.hall #copy-id, body.hall #project, body.hall #hire-top, body.hall #mail { display: none; }
+body.hall #work, body.hall #copy-id, body.hall #project, body.hall #hire-top, body.hall #codex-top, body.hall #mail { display: none; }
 #notice { background: #e4dcf0; padding: 24px 14px 8px; font-size: 13px; }
 
 #work { flex: 1; min-height: 0; display: flex; overflow: hidden; }
@@ -253,16 +255,16 @@ details[open] > summary { box-shadow: 0 -14px var(--paper); } details[open] > su
 #more, #older { border: 0; min-height: 28px; cursor: var(--c-hand, pointer); } #more:hover, #older:hover { background: var(--go); } #older { display: block; margin: 10px auto 2px 16px; padding: 4px 12px; background: #cfe0f3; }
 .end { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
 #sure { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-@media (max-width: 1100px) { .wide { display: none; } }
-@media (max-width: 1270px) { body:not(.hall) #counts { display: none; } }
-@media (max-width: 900px) { #fuel small { display: none; } }
+@media (max-width: 1100px) { .wide, #codex-top span { display: none; } #codex-top { padding: 0 6px 2px; } } @media (min-width: 761px) and (max-width: 1100px) { #bar-r { gap: 9px; } #mute span, #fuel small, #hire-top canvas { display: none; } #hire-top { padding: 0 12px 2px; } }
+@media (max-width: 1680px) { body:not(.hall) #counts { display: none; } }
+@media (min-width: 761px) and (max-width: 900px) { #bar-r { gap: 6px; } #fuel-b { gap: 5px; padding: 0; font-size: 13px; } #cell { width: 28px; } #mute { width: 44px; padding-inline: 4px; } #hire-top { padding: 0 8px 2px; } }
 @media (max-width: 760px) {
   #work { flex-direction: column; }
   #fuel { position: absolute; left: 12px; top: calc(100% + 8px); } #fuel-b { height: 34px; padding: 0 10px 0 7px; background: var(--ink); } #fuel small { display: none; } #gauge { right: auto; left: 0; max-width: calc(100vw - 52px); }
   #sound { grid-area: 1 / 3; justify-self: end; } #mute { width: 46px; height: 36px; font-size: 10px; } #mute svg { width: 26px; height: 17px; } header #copy-id { margin-right: 56px; }
   #edge { display: none; } header { padding: 6px 12px 9px; } header h1 { font-size: 17px; } #bar-l { display: contents; } #title { grid-area: 1 / 1 / 2 / 4; max-width: calc(100vw - 186px); } #copy-id { grid-area: 1 / 3; justify-self: end; } #open-app { grid-area: 2 / 1; justify-self: start; font-size: 13px; } #open-app span { padding: 5px 20px 6px 9px; }
   header { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; padding-bottom: 6px; } #all-wrap { margin: 11px 0 -32px; grid-area: 2 / 2; } #bar-r { display: contents; } #counts { display: none; }
-  header { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); } #hire-top { justify-self: end; grid-area: 2 / 3; height: 34px; padding: 0 12px 2px; } #hire-top canvas { display: none; } #mail { position: absolute; right: 12px; top: calc(100% + 10px); z-index: 6; height: 38px; } #all-top span::before, #all-top span::after { height: 12px; } body.hall #counts { display: none; }
+  header { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); } #hire-top { justify-self: end; grid-area: 2 / 3; height: 34px; padding: 0 12px 2px; } #hire-top canvas { display: none; } #codex-top { position: absolute; left: 12px; top: calc(100% + 54px); z-index: 4; height: 38px; } #codex-top canvas { width: 26px; height: 26px; } #mail { position: absolute; right: 12px; top: calc(100% + 10px); z-index: 6; height: 38px; } #all-top span::before, #all-top span::after { height: 12px; } body.hall #counts { display: none; }
   .win { width: 100vw; height: 100dvh; } .v-top { flex-wrap: wrap; } .v-top div { flex: 1 0 70%; } .win .v-close { order: -1; margin-left: auto; } .v-top div { order: -2; flex: 1 0 calc(100% - 60px); } .v-mid { padding: 0 4px; gap: 4px; } .v-mid > button { width: 34px; }
   aside { width: auto; min-width: 0; max-width: none; height: 74%; border-top: 3px solid var(--ink); }
 }
@@ -272,7 +274,7 @@ details[open] > summary { box-shadow: 0 -14px var(--paper); } details[open] > su
 </head>
 <body>
 <div id="intro" role="status"><div><canvas id="intro-art" width="200" height="104" aria-hidden="true"></canvas><p id="intro-say">Opening the office</p><div id="intro-bar"><i></i></div><button type="button" id="skip">Skip</button></div></div>
-<header><div id="bar-l"><div id="title"><p id="where"><span>Agent Office</span><span id="project"></span></p><h1 id="chat-name">this chat</h1></div><button type="button" id="copy-id" title="Copy this chat's ID">⧉ Copy ID</button><button type="button" id="open-app" title="Opens this chat in the Claude desktop app" hidden><span>Open this chat</span></button></div><div id="all-wrap"><button type="button" id="all-top"><span>All offices</span></button><a id="done-top" hidden><b></b><span></span></a></div><div id="bar-r"><span id="counts"></span><button type="button" id="mail" hidden><svg viewBox="0 0 16 12" width="32" height="24" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2b2033" d="M0 0h16v12H0z"/><path fill="#fffdf8" d="M1 1h14v10H1z"/><path fill="#8a6f9c" d="M1 2h1v1h1v1h1v1h1v1h2v1h2V6h2V5h1V4h1V3h1V2h1v1h-1v1h-1v1h-1v1h-1v1H9v1H7V7H5V6H4V5H3V4H2V3H1z"/></svg><b></b></button><div id="fuel" hidden><button type="button" id="fuel-b"><span id="cell"><i></i></span><span id="fuel-say"></span></button><div id="gauge"><div id="limits"></div><p id="fuel-age"></p><button type="button" class="btn" id="fuel-now">↻ Check now</button></div></div><div id="sound"><button type="button" id="mute" aria-pressed="true" data-level="2"><svg viewBox="0 0 17 11" width="34" height="22" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2b2033" d="M0 3h3V2h1V1h1V0h2v11H5v-1H4V9H3V8H0z"/><path fill="#fffdf8" d="M1 4h3V3h1V2h1v7H5V8H4V7H1z"/><path class="on" fill="#2b2033" d="M8 4h1v3H8z"/><path class="on w2" fill="#2b2033" d="M10 2h1v1h1v5h-1v1h-1V8h1V3h-1z"/><path class="on w3" fill="#2b2033" d="M13 0h1v1h1v2h1v5h-1v2h-1v1h-1v-1h1V8h1V3h-1V1h-1z"/><path class="off" fill="#a5342f" d="M9 3h2v1h1v1h1V4h1V3h2v1h-1v1h-1v1h1v1h1v1h-2V7h-1V6h-1v1h-1v1H9V7h1V6h1V5h-1V4H9z"/></svg><span>Sound</span></button><div id="dial"><label><span>Volume</span><output id="loud"></output><input type="range" id="vol" min="0" max="100" step="5" aria-label="Sound volume"></label></div></div><button type="button" id="hire-top"><canvas width="20" height="20" aria-hidden="true"></canvas><span>+ Hire<span class="wide"> an agent</span></span></button></div></header>
+<header><div id="bar-l"><div id="title"><p id="where"><span>Agent Office</span><span id="project"></span></p><h1 id="chat-name">this chat</h1></div><button type="button" id="copy-id" title="Copy this chat's ID">⧉ Copy ID</button><button type="button" id="open-app" title="Opens this chat in the Claude desktop app" hidden><span>Open this chat</span></button></div><div id="all-wrap"><button type="button" id="all-top"><span>All offices</span></button><a id="done-top" hidden><b></b><span></span></a></div><div id="bar-r"><span id="counts"></span><button type="button" id="mail" hidden><svg viewBox="0 0 16 12" width="32" height="24" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2b2033" d="M0 0h16v12H0z"/><path fill="#fffdf8" d="M1 1h14v10H1z"/><path fill="#8a6f9c" d="M1 2h1v1h1v1h1v1h1v1h2v1h2V6h2V5h1V4h1V3h1V2h1v1h-1v1h-1v1h-1v1h-1v1H9v1H7V7H5V6H4V5H3V4H2V3H1z"/></svg><b></b></button><div id="fuel" hidden><button type="button" id="fuel-b"><span id="cell"><i></i></span><span id="fuel-say"></span></button><div id="gauge"><div id="limits"></div><p id="fuel-age"></p><button type="button" class="btn" id="fuel-now">↻ Check now</button></div></div><div id="sound"><button type="button" id="mute" aria-pressed="true" data-level="2"><svg viewBox="0 0 17 11" width="34" height="22" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2b2033" d="M0 3h3V2h1V1h1V0h2v11H5v-1H4V9H3V8H0z"/><path fill="#fffdf8" d="M1 4h3V3h1V2h1v7H5V8H4V7H1z"/><path class="on" fill="#2b2033" d="M8 4h1v3H8z"/><path class="on w2" fill="#2b2033" d="M10 2h1v1h1v5h-1v1h-1V8h1V3h-1z"/><path class="on w3" fill="#2b2033" d="M13 0h1v1h1v2h1v5h-1v2h-1v1h-1v-1h1V8h1V3h-1V1h-1z"/><path class="off" fill="#a5342f" d="M9 3h2v1h1v1h1V4h1V3h2v1h-1v1h-1v1h1v1h1v1h-2V7h-1V6h-1v1h-1v1H9V7h1V6h1V5h-1V4H9z"/></svg><span>Sound</span></button><div id="dial"><label><span>Volume</span><output id="loud"></output><input type="range" id="vol" min="0" max="100" step="5" aria-label="Sound volume"></label></div></div><button type="button" id="codex-top" hidden><canvas width="26" height="26" aria-hidden="true"></canvas><span>Codex<span class="wide"> Wing</span></span><i class="lamp" data-s="working" hidden></i></button><button type="button" id="hire-top"><canvas width="20" height="20" aria-hidden="true"></canvas><span>+ Hire<span class="wide"> an agent</span></span></button></div></header>
 <div id="notice" role="status" hidden></div>
 <p class="sr" id="say" aria-live="polite"></p>
 <div id="hall" hidden><canvas id="street" aria-hidden="true"></canvas><div id="hall-in"><h2 class="shelf-title">Open now</h2><div id="cards"></div><p id="hall-hint">Click an office to walk in. A chat gets one when it brings in agents, or when you type /agent-office in it.</p>
@@ -665,7 +667,7 @@ const people = new Map(); // id -> { a, look, enter, leave, el }
 let aim = { cell: 81, cw: 60, w: 0, h: 0, rail: 0 }, rail = 0; // rail: room kept free for the scrollbar
 const spot = i => { const row = Math.floor(i / cols), inRow = Math.min(cols, seats() - row * cols); return { x: (i % cols - (inRow - 1) / 2) * aim.cw, y: TOP + row * aim.cell }; };
 const leftOf = q => Math.round((W >> 1) + q.x - cw / 2);
-const hireDesk = { el: $('hire') }, codexDesk = { el: $('codex') }, wing = () => !!(state && state.codex && (!PAST || state.codex.jobs)), desks = () => [...people.values(), ...(wing() ? [codexDesk] : []), ...(PAST ? [] : [hireDesk])], seats = () => Math.max(1, desks().length); // each keeps its place now (x, y) and where it is going (tx, ty)
+const hireDesk = { el: $('hire') }, codexDesk = { el: $('codex') }, wing = () => !!(state && state.codex && (!PAST || state.codex.jobs)), desks = () => [...(wing() ? [codexDesk] : []), ...people.values(), ...(PAST ? [] : [hireDesk])], seats = () => Math.max(1, desks().length); // each keeps its place now (x, y) and where it is going (tx, ty)
 
 function sky(h) { return h < 6 || h >= 20 ? ['#262a52', '#39407a', ''] : h < 8 ? ['#8fa6cf', '#f4c3a0', '#ffd9a0'] : h < 17 ? ['#86bfe0', '#c4e2ea', '#fff0b8'] : ['#7b6da8', '#f0a07a', '#ffb070']; }
 function windowAt(x, h) {
@@ -1263,9 +1265,9 @@ function show(s) {
   led($('lead'), PAST ? 'stopped' : s.lead && s.lead.resting ? 'done' : 'working', word); bubble($('lead'), told || quip, L.mail, fresh);
   put($('lead').querySelector('.plate s'), !PAST && s.lead && !s.lead.resting && leadTime() ? leadTime() : 'Team lead'); $('lead').setAttribute('aria-label', 'Claude, team lead. ' + (told || word));
   bubble($('hire'), out ? 'Finding someone' : '', out);
-  if ($('codex').hidden === wing()) { $('codex').hidden = !wing(); dirty = true; }
+  if ($('codex').hidden === wing()) { $('codex').hidden = $('codex-top').hidden = !wing(); dirty = true; }
   if (wing()) { const { jobs, running: now } = s.codex, n = PAST ? 0 : now.length, all = `${jobs} job${jobs === 1 ? '' : 's'} from this chat`; led($('codex'), n ? 'working' : 'done', n > 1 ? `${n} jobs running` : n ? now[0] : jobs ? 'Ready for a job' : 'No jobs yet');
-    put($('codex').querySelector('.plate u'), jobs ? all : 'Claude’s second opinion'); $('codex').title = 'Codex is OpenAI’s agent. Claude hands it jobs, such as a second opinion.\nClick to see what it did for this chat.'; $('codex').setAttribute('aria-label', `Codex Wing. ${n ? 'Working on: ' + now.join(', ') : 'Nothing running'}. ${all}. Click to go there.`); }
+    put($('codex').querySelector('.plate u'), jobs ? all : 'Claude’s second opinion'); $('codex').title = 'Codex is OpenAI’s agent. Claude hands it jobs, such as a second opinion.\nClick to see what it did for this chat.'; $('codex-top').title = $('codex').title; $('codex-top').lastChild.hidden = !n; $('codex-top').setAttribute('aria-label', `Codex Wing. ${n ? n + ' working' : 'Nothing running'}. Click to go there.`); $('codex').setAttribute('aria-label', `Codex Wing. ${n ? 'Working on: ' + now.join(', ') : 'Nothing running'}. ${all}. Click to go there.`); }
   for (const [id, p] of people) {
     p.el.dataset.status = p.a.status; const a = p.a, q = s.requests.filter(r => r.agent === id).pop(), fresh = q && q.action !== 'message' && (pending(q) || s.now - q.at < 120), note = p.el.querySelector('.note');
     const waits = q && pending(q) && { stop: 'Stopping', reassign: 'Handing over' }[q.action], answered = !p.leave && !a.leaving && !a.mail && unread(a); news += answered;
@@ -1378,7 +1380,7 @@ function openPanel(id, bell = waiting.has(id) || id === 'lead' && openId === id 
   const p = people.get(id), el = deskOf(id); if (!el || !state || p && p.leave) return;
   if (openId !== id) {
     if (openId) drafts[openId] = $('msg').value; $('msg').value = drafts[id] || '';
-    $('f-re').reset(); $('log').replaceChildren(); steps = []; replies = []; talk = []; allTalk = false; lastSaid = 0; flop = null; logKey = chatKey = ''; news = false; allSteps = false; $('more').hidden = true; report = job = ''; $('s-report').hidden = true; for (const d of folding()) d.open = (folds[deskKey(id)] || []).includes(d.id); sure(false);
+    $('f-re').reset(); $('log').replaceChildren(); steps = []; replies = []; talk = []; allTalk = false; lastSaid = 0; flop = null; logKey = chatKey = ''; news = false; allSteps = false; $('more').hidden = true; report = job = ''; $('s-report').hidden = true; for (const d of folding()) d.open = (folds[deskKey(id)] || []).includes(d.id === 's-plan' ? 'plan-shut' : d.id) !== (d.id === 's-plan'); sure(false);
     $('quick').replaceChildren(...(id === 'lead' ? ['How is the project going?', 'What is left to do?', 'What do you need from me?'] : ['Explain that more simply', 'What is left?', 'Wrap up now']).map(q => { const b = mk('button', q); b.type = 'button'; b.onclick = () => { $('msg').value = [$('msg').value.trim(), q].filter(Boolean).join('\n'); $('msg').focus(); showGuess(); }; return b; }));
   }
   const wasOpen = !!openId, other = openId !== id; if (other) { openedAt = Date.now(); play('open'); }
@@ -1464,12 +1466,12 @@ function waitingFor(a) { // what is happening to the latest request, in words
 }
 let said = 0, busy = '', news = false; // for the title of a conversation that is folded up
 function chatTitle() { put($('h-chat'), (openId === 'hire' ? 'Your hires' : 'Conversation') + ` (${said})` + ($('s-chat').open ? '' : busy ? ' · ' + busy : news ? ' · New reply' : '')); }
-// Every section starts folded. What you open or fold at a desk stays that way for that desk in this chat; what the office opens to show you something does not count.
+// Every section starts folded, except the checklist ('plan-shut' notes that it was folded). What you open or fold at a desk stays that way for that desk in this chat; what the office opens to show you something does not count.
 const folding = () => $('panel').querySelectorAll('details'), deskKey = id => state.session.id + '/' + id;
 let folds = {}; try { folds = JSON.parse(localStorage.officeFolds || '{}'); } catch {}
 $('panel').addEventListener('click', e => {
   const d = e.target.closest('summary') && e.target.closest('details'); if (!d || !openId) return;
-  setTimeout(() => { const k = deskKey(openId), open = new Set(folds[k]); open[d.open ? 'add' : 'delete'](d.id); delete folds[k]; if (open.size) folds[k] = [...open]; folds = Object.fromEntries(Object.entries(folds).slice(-300)); try { localStorage.officeFolds = JSON.stringify(folds); } catch {} });
+  setTimeout(() => { const k = deskKey(openId), open = new Set(folds[k]); if (d.id === 's-plan') open[d.open ? 'delete' : 'add']('plan-shut'); else open[d.open ? 'add' : 'delete'](d.id); delete folds[k]; if (open.size) folds[k] = [...open]; folds = Object.fromEntries(Object.entries(folds).slice(-300)); try { localStorage.officeFolds = JSON.stringify(folds); } catch {} });
 });
 $('s-chat').ontoggle = () => { const o = $('s-chat').open; if (o) news = false; else if (allTalk) { allTalk = false; chatKey = ''; } chatTitle(); };
 let allTalk = false, lastSaid = 0, flop = null, talk = []; // flop: why the latest request could not be sent; // what was said in the chat itself
@@ -1683,10 +1685,11 @@ $('copy-id').onclick = async () => {
 };
 let copied = 0;
 { g = $('hire-top').firstChild.getContext('2d'); head(lookOf(905), 2, 7, 'happy'); }
-$('codex').onclick = async () => {
-  bubble($('codex'), 'Opening the door', true); try { location.href = (await api('/api/codex', PAST ? { past: PAST } : {})).url; } catch (e) { bubble($('codex'), e.message); put($('say'), e.message); }
+{ g = $('codex-top').firstChild.getContext('2d'); robot(4, 34, 'happy', .2); }
+$('codex').onclick = $('codex-top').onclick = async () => {
+  $('codex-top').disabled = true; bubble($('codex'), 'Opening the door', true); try { location.href = (await api('/api/codex', PAST ? { past: PAST } : {})).url; } catch (e) { bubble($('codex'), e.message); put($('say'), e.message); $('codex-top').disabled = false; }
 };
-addEventListener('pageshow', () => bubble($('codex'), '')); // back from the wing
+addEventListener('pageshow', () => { bubble($('codex'), ''); $('codex-top').disabled = false; }); // back from the wing
 $('lead').onclick = () => openPanel('lead'); $('hire').onclick = $('hire-top').onclick = () => openPanel('hire');
 $('f-re').onsubmit = async e => {
   e.preventDefault(); const id = openId, more = {}; for (const k of ['role', 'text', 'effort', 'model']) { const v = $('re-' + k).value.trim(); if (v) more[k] = v; }
