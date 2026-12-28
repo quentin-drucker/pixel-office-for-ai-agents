@@ -40,7 +40,7 @@ CSP = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline
 def read_json(path, default):
     try:
         return json.loads(Path(path).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return default
 
 
@@ -855,8 +855,8 @@ def running(session):
         pass
 
 
-def saved(session):
-    info = read_json(STATE / f"{session}.json", None)
+def saved(session, folder=None):
+    info = read_json((folder or STATE) / f"{session}.json", None)
     good = isinstance(info, dict) and isinstance(info.get("key"), str) and isinstance(info.get("port"), int) and 0 < info["port"] < 65536
     return info if good else None
 
@@ -932,17 +932,19 @@ def open_wing(session):
     """The address of the Codex Wing, at this chat's jobs. It is opened if it is closed."""
     if not CODEX.exists() or not isinstance(session, str) or not re.fullmatch(r"[\w-]{8,64}", session):
         raise ValueError("There is no Codex Wing on this computer.")
-    started = None
-    for _ in range(40):
-        info = read_json(JOBS / "codex-view.json", None)
+    started, until = None, time.time() + 20  # the page waits 30 seconds
+    while time.time() < until:
+        info = saved("codex-view", JOBS)
         try:
-            call(info, "/api/hello?" + "0" * 32, timeout=3)
+            call(info, "/api/state", timeout=5)  # a real call, so a wing that was about to close for lack of use stays open
             return {"url": f"{address(info)}&chat={session}"}
         except (OSError, ValueError, KeyError, TypeError, http.client.HTTPException):
             pass
         if not started:
             started = subprocess.Popen([sys.executable, str(CODEX), "view"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), start_new_session=os.name != "nt")
+        elif started.poll():  # it ended with an error
+            break
         time.sleep(0.25)
     raise ValueError("The Codex Wing did not open. Try again.")
 

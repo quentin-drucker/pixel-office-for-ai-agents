@@ -50,10 +50,9 @@ header h1 { margin: 0; font-size: 20px; line-height: 1.25; color: #ffd56b; text-
 #dial input { grid-column: 1 / -1; appearance: none; width: 100%; height: 26px; margin: 0; background: linear-gradient(90deg, #3f8f7c var(--at, 60%), #d8ccb4 0) center / 100% 10px no-repeat; cursor: var(--c-hand, pointer); }
 #dial input::-webkit-slider-thumb { appearance: none; width: 14px; height: 26px; background: var(--go); box-shadow: inset 0 0 0 3px var(--ink); } #dial input::-moz-range-thumb { width: 14px; height: 26px; border: 3px solid var(--ink); border-radius: 0; background: var(--go); box-sizing: border-box; }
 /* A street sign that points out of the office, to the chat itself. */
-:is(#open-app, #chat-app) { flex: none; border: 0; padding: 0; background: none; font-weight: 700; font-size: 14px; color: #fff; cursor: var(--c-hand, pointer); filter: drop-shadow(0 3px 0 #241a2d); transition: transform .2s ease-out; }
-:is(#open-app, #chat-app) span { display: block; padding: 7px 26px 8px 13px; white-space: nowrap; background: linear-gradient(#7d97c8 0 3px, #4d6496 3px calc(100% - 4px), #394b75 0); clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%); }
-:is(#open-app, #chat-app):hover { transform: translateX(4px); } :is(#open-app, #chat-app):hover span { filter: brightness(1.15); } body.hall #open-app { display: none; }
-#chat-app { float: right; margin: 10px 0 6px 10px; }
+#open-app { flex: none; border: 0; padding: 0; background: none; font-weight: 700; font-size: 14px; color: #fff; cursor: var(--c-hand, pointer); filter: drop-shadow(0 3px 0 #241a2d); transition: transform .2s ease-out; }
+#open-app span { display: block; padding: 7px 26px 8px 13px; white-space: nowrap; background: linear-gradient(#7d97c8 0 3px, #4d6496 3px calc(100% - 4px), #394b75 0); clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%); }
+#open-app:hover { transform: translateX(4px); } #open-app:hover span { filter: brightness(1.15); } body.hall #open-app { display: none; }
 /* A wooden sign that hangs from the top bar into the room. */
 header { position: relative; z-index: 3; }
 #all-wrap { position: relative; align-self: start; margin: 32px 0 -34px; transition: transform .3s ease-out; } #all-top { display: block; padding: 0; border: 0; background: none; cursor: var(--c-hand, pointer); }
@@ -98,7 +97,7 @@ a.was:hover { background: #fff; transform: translateX(3px); } .was canvas { flex
 .part { font: 13px/1.5 Consolas, 'Cascadia Mono', monospace; padding: 6px 0; border-bottom: 2px dashed #54465f; width: max-content; min-width: 100%; } .part div { display: grid; grid-template-columns: 52px 20px 1fr; white-space: pre; } .part div::before { content: attr(data-n); text-align: right; padding-right: 8px; color: #b3a7bd; } .part .added { background: #22492f; } .part .taken { background: #5a2830; }
 #d-say { padding: 0 16px; font-size: 13.5px; color: #ffd56b; } #d-say:not(:empty) { padding-bottom: 8px; }
 #story { list-style: none; margin: 0; } #story li { display: flex; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; } #story time { flex: none; width: 66px; font-size: 12px; color: var(--soft); } #story .day { font-weight: 700; border: 0; padding-top: 10px; }
-aside:not([data-mode=lead]) .l-only, .past #f-msg, .past .end, .past #d-re, .past #hire-top, .past #mail, .past #hire, .past #copy-id { display: none; }
+aside:not([data-mode=lead]) .l-only, .past #f-msg, .past #quick, .past .end, .past #d-re, .past #hire-top, .past #mail, .past #hire, .past #copy-id { display: none; }
 #intro { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: var(--bar); color: #fbf6ec; text-align: center; } #intro.short > div { visibility: hidden; }
 #intro-art { display: block; width: min(600px, 92vw); image-rendering: pixelated; box-shadow: 0 -3px var(--ink), 0 3px var(--ink), -3px 0 var(--ink), 3px 0 var(--ink); } #intro p { margin: 18px 0 8px; font-size: 17px; font-weight: 700; }
 #intro-bar { height: 14px; padding: 2px; background: var(--ink); } #intro-bar i { display: block; height: 100%; width: 0; background: var(--go); } #skip { margin-top: 14px; padding: 6px 20px; border: 1px solid #8d7f9c; background: none; cursor: var(--c-hand, pointer); opacity: 0; transition: opacity .2s; } #skip.on { opacity: 1; } #skip:hover { background: #54465f; }
@@ -203,19 +202,36 @@ form .btn { margin-top: 9px; }
 #use { border: 0; padding: 4px 6px; background: none; font-size: 13px; cursor: var(--c-hand, pointer); } #use:hover { background: #fbe6b4; } #use kbd { font: inherit; font-weight: 700; padding: 1px 7px; background: #fff; box-shadow: 0 0 0 2px var(--ink); margin-right: 4px; } .mic { display: inline-flex; align-items: center; gap: 7px; vertical-align: middle; border: 0; padding: 8px 12px; background: #dfe9f7; color: var(--ink); font: inherit; font-size: 14px; box-shadow: 0 3px 0 #9db9dd; cursor: var(--c-hand, pointer); }
 .mic:hover { background: #cfdff4; } .mic kbd { font: inherit; font-size: 12px; opacity: .75; } .mic[aria-pressed=true] { background: #2f6f4a; color: #fff; box-shadow: 0 3px 0 #1c4730; } .mic[aria-pressed=true] svg { animation: hear 1s steps(2) infinite; } @keyframes hear { 50% { transform: translateY(-2px); } } @media (prefers-reduced-motion: reduce) { .mic[aria-pressed=true] svg { animation: none; } }
 #heard { margin: 9px 0 0; padding: 8px 11px; background: #fff; border-left: 4px solid #2f6f4a; font-size: 14px; line-height: 1.45; } #heard:empty { display: none; }
-#msg::placeholder { color: #756b7c; opacity: 1; }
 ol { list-style: none; margin: 0; padding: 0; }
 #log li { display: grid; grid-template-columns: 62px 27px 1fr auto; align-items: center; gap: 8px; padding: 4px 0; font-size: 13px; overflow-wrap: anywhere; }
 #log li + li { border-top: 1px solid #eee6d8; }
 #log time { color: var(--soft); } #log canvas { width: 27px; height: 18px; image-rendering: pixelated; } .size { margin-left: 8px; font-weight: 700; white-space: nowrap; color: #2f6b45; } .size + .size { margin-left: 5px; color: #8a4a2a; }
-#chat > li { width: fit-content; max-width: 88%; margin-top: 8px; padding: 7px 11px 8px; background: #fff; overflow-wrap: anywhere; }
-#chat .me { margin-left: auto; background: #d3e3ef; white-space: pre-wrap; }
-#chat .sys, #chat .wait { max-width: none; background: none; padding: 0; font-size: 13px; color: var(--soft); }
-#chat .wait { color: var(--ink); font-weight: 700; }
-#chat time { display: block; font-size: 12px; color: var(--soft); }
-#chat .doc > :first-child { margin-top: 0; }
-#quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-#quick button { border: 0; border-bottom: 3px solid #8fb4ea; background: #dbe7f7; padding: 6px 11px 5px; font-size: 13px; cursor: var(--c-hand, pointer); } #quick button:hover { background: #c5d9f3; }
+/* The conversation and its message box look like the Claude desktop app in dark mode. Its own typeface is not free to copy, so a computer without it shows Segoe UI or the system's. */
+#s-chat, #quick, #f-msg { --d-bg: #191919; --d-up: #1f1f1f; --d-text: #ffffffed; --d-soft: #ffffff91; --d-line: #ffffff1a; --d-wash: #ffffff0d; --d-blue: #84b9f3; margin: 0 -16px; background: var(--d-bg); color: var(--d-text); font: 14px/20px "Anthropic Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color-scheme: dark; }
+#s-chat { margin-top: 18px; } #s-chat:not([hidden]) + #quick { margin-top: 0; } #s-chat[hidden] + #quick { margin-top: 18px; } #s-chat, #quick, #f-msg { flex: none; }
+:is(#s-chat, #quick, #f-msg) :focus-visible { outline: 2px solid var(--d-blue); outline-offset: 2px; box-shadow: none; }
+#s-chat > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 12px 9px 16px; border: 0; border-bottom: 1px solid var(--d-line); background: var(--d-bg); color: var(--d-text); font-size: 14px; font-weight: 600; box-shadow: none; } #s-chat > summary:hover { background: var(--d-up); }
+#s-chat > summary::after, #older { flex: none; margin: 0; padding: 3px 10px 4px; border: 1px solid var(--d-line); border-radius: 8px; background: none; color: var(--d-soft); font-size: 13px; font-weight: 500; } #s-chat > summary:hover::after, #older:hover { background: var(--d-wash); color: var(--d-text); }
+#s-chat > #older:not([hidden]) { display: block; margin: 14px auto 0; cursor: var(--c-hand, pointer); }
+#s-chat > #chat { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 14px 16px 18px; border: 0; list-style: none; }
+#chat > li { max-width: 100%; overflow-wrap: anywhere; } #chat .me { align-self: flex-end; max-width: 85%; padding: 8px 12px; border-radius: 12px; background: var(--d-wash); white-space: pre-wrap; }
+#chat time { display: block; margin-bottom: 2px; font-size: 12px; line-height: 16px; color: var(--d-soft); } #chat .sys { font-size: 13px; color: var(--d-soft); } #chat .wait { color: var(--d-soft); } #chat .wait::before { content: "✻"; margin-right: 8px; color: #d97757; }
+#chat .doc { line-height: 22px; } #chat .doc > :first-child { margin-top: 0; } #chat .doc h4 { font-size: 15px; font-weight: 600; } #chat .doc li > i { color: var(--d-soft); } #chat .doc :is(td, th) { border-color: var(--d-line); }
+#chat :is(code, pre) { background: #ffffff14; border-radius: 5px; font-family: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; } #chat pre { padding: 10px 12px; border-radius: 8px; } #chat a { color: inherit; text-underline-offset: 3px; }
+#chat :is(.there, .ref) { background: #257de01f; color: var(--d-blue); border-radius: 6px; box-shadow: none; } #chat button:is(.there, .ref):hover { background: #257de040; } #chat .there small { background: #ffffff1a; color: var(--d-text); border-radius: 4px; } #chat .pic { box-shadow: 0 0 0 1px var(--d-line); border-radius: 4px; }
+#quick { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 16px 4px; } #quick:empty { display: none; } #quick button { border: 1px solid var(--d-line); border-radius: 999px; padding: 4px 12px 5px; background: none; color: var(--d-soft); font-size: 13px; cursor: var(--c-hand, pointer); } #quick button:hover { background: var(--d-wash); color: var(--d-text); }
+#f-msg { container-type: inline-size; position: sticky; bottom: 0; z-index: 2; margin-top: auto; padding: 8px 12px 12px; }
+#composer { border: 1px solid var(--d-line); border-radius: 14px; background: var(--d-up); } #composer:focus-within { border-color: #ffffff40; }
+#msg { min-height: 42px; padding: 11px 14px 4px; border: 0; background: none; color: var(--d-text); } #msg:not([style*=height]) { max-height: min(30vh, 260px); } #msg:focus-visible { outline: none; } #msg::placeholder { color: #ffffff91; opacity: 1; }
+#tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 4px 8px 8px; } #go { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+#f-msg :is(.mic, #use, #chat-app) { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 9px; border: 0; border-radius: 8px; background: none; color: var(--d-soft); font-size: 13px; font-weight: 500; line-height: 1; white-space: nowrap; box-shadow: none; cursor: var(--c-hand, pointer); } #f-msg :is(.mic, #use):hover { background: var(--d-wash); color: var(--d-text); }
+#f-msg #tools .mic[aria-pressed=true] { background: #d977572e; color: #f0a78d; } #f-msg .mic svg { width: 13px; height: 16px; } #f-msg kbd { margin: 0; padding: 0 5px; border-radius: 4px; background: #ffffff14; color: inherit; font-size: 11px; line-height: 18px; box-shadow: none; }
+#f-msg #chat-app { background: #257de01f; color: var(--d-blue); } #f-msg #chat-app:hover { background: #257de040; } #f-msg [hidden] { display: none !important; }
+#send { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; height: 32px; padding: 0 7px; border: 0; border-radius: 8px; background: #d97757; color: #191919; font-size: 13px; font-weight: 600; cursor: var(--c-hand, pointer); } #send:hover { background: #e58a6c; } #send:disabled { opacity: .5; } #send-say:empty { display: none; }
+#f-msg #heard { order: 9; flex: 1 0 100%; margin: 4px 0 0; background: #ffffff0d; color: var(--d-text); border-left: 0; border-radius: 8px; font-size: 13px; }
+#panel { display: flex; flex-direction: column; padding-bottom: 0; scroll-padding: 118px 0 calc(var(--dock, 0px) + 12px); } #panel > * { flex: none; } #panel[data-mode=hire]::after, .past #panel::after { content: ""; flex: none; height: 22px; }
+#panel:not([data-mode=lead]) #chat-app { display: none; }
+@container (max-width: 540px) { #f-msg #tools :is(#use, .mic kbd) { display: none; } }
 aside:not([data-mode=agent]) .a-only, aside[data-mode=hire] .no-hire, aside:not([data-mode=hire]) .h-only { display: none !important; }
 .glance { margin-top: 14px; padding: 11px 14px 13px; background: #fff; border-left: 6px solid #6b7fa8; }
 .glance.done { border-color: #4f8a63; } .glance.stopped { border-color: #8d8093; }
@@ -246,13 +262,13 @@ details[open]::details-content { height: auto; }
 /* Every section you can open looks like a cubicle wall, with a tab in its own color. */
 summary { list-style: none; font-size: 15px; font-weight: 700; background: #3f626c; color: #fdf8ec; border-left: 9px solid var(--tab, #6f9aa1); }
 summary { cursor: var(--c-hand, pointer); padding: 10px 10px 11px 13px; } summary:hover { background: #4e7681; } summary::-webkit-details-marker { display: none; }
-#s-chat { --tab: #8fb4ea; } #s-log { --tab: #f2b632; } #s-pics { --tab: #ef9ab8; } #s-report { --tab: #86d69b; } #d-story { --tab: #d3a0cd; } #d-brief { --tab: #ecd9b0; } #d-re { --tab: #ec9a68; }
-summary::after, #more, #older { padding: 1px 9px 2px; background: #fdf3da; color: var(--ink); font-size: 13px; font-weight: 700; } summary::after { content: "▼ Open"; float: right; margin-left: 10px; } summary:hover::after { background: var(--go); }
+#s-log { --tab: #f2b632; } #s-pics { --tab: #ef9ab8; } #s-report { --tab: #86d69b; } #d-story { --tab: #d3a0cd; } #d-brief { --tab: #ecd9b0; } #d-re { --tab: #ec9a68; }
+summary::after, #more { padding: 1px 9px 2px; background: #fdf3da; color: var(--ink); font-size: 13px; font-weight: 700; } summary::after { content: "▼ Open"; float: right; margin-left: 10px; } summary:hover::after { background: var(--go); }
 details > :is(.doc, ol, form) { border-left: 3px solid var(--tab); padding: 2px 0 6px 13px; }
 /* The title of an open section stays in view while you scroll through it, so it can always be folded up. */
 details[open] > summary { position: sticky; top: 68px; z-index: 1; }
 details[open] > summary { box-shadow: 0 -14px var(--paper); } details[open] > summary::after { content: "▲ Collapse"; }
-#more, #older { border: 0; min-height: 28px; cursor: var(--c-hand, pointer); } #more:hover, #older:hover { background: var(--go); } :is(#more, #older):not([hidden]) { display: block; margin: 10px auto 2px 16px; padding: 4px 12px; } #older { background: #cfe0f3; } #more { background: #fae3a8; }
+#more { border: 0; min-height: 28px; cursor: var(--c-hand, pointer); } #more:hover { background: var(--go); } #more:not([hidden]) { display: block; margin: 10px auto 2px 16px; padding: 4px 12px; background: #fae3a8; }
 .end { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
 #sure { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 @media (max-width: 1100px) { .wide, #codex-top span { display: none; } #codex-top { padding: 0 6px 2px; } } @media (min-width: 761px) and (max-width: 1100px) { #bar-r { gap: 9px; } #mute span, #fuel small, #hire-top canvas { display: none; } #hire-top { padding: 0 12px 2px; } }
@@ -304,9 +320,6 @@ details[open] > summary { box-shadow: 0 -14px var(--paper); } details[open] > su
       <label for="hi-effort">Effort</label><select id="hi-effort"><option value="medium">Medium (usual)</option><option value="high">High (slower, uses more)</option></select>
       <label for="hi-model">Model</label><select id="hi-model"><option value="opus">Opus (usual)</option><option value="sonnet">Sonnet</option><option value="haiku">Haiku</option></select>
       <button class="btn go">Hire</button> <button type="button" class="mic" aria-pressed="false" title="Voice typing: Ctrl+D, or T when you are not in a text box"><svg viewBox="0 0 11 14" width="17" height="21" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h3v1h1v6h-1v1h-3v-1h-1v-6h1zM1 5h1v4h1v1h5v-1h1v-4h1v5h-1v1h-3v2h2v1h-5v-1h2v-2h-3v-1h-1z"/></svg><span>Talk</span> <kbd>Ctrl+D</kbd></button><p class="hint" style="margin-top:9px">Claude adds the project background they need, then they walk in and start.</p></form>
-    <details id="s-chat" hidden><summary id="h-chat">Conversation</summary><button type="button" id="older" hidden></button><ol id="chat" aria-labelledby="h-chat" aria-live="polite"></ol></details>
-    <form id="f-msg" class="no-hire"><div id="quick"></div><label for="msg" id="l-msg">Send a message</label><textarea id="msg" required maxlength="4000"></textarea>
-      <button class="btn go" id="send">Send</button> <button type="button" class="mic" aria-pressed="false" title="Voice typing: Ctrl+D, or T when you are not in a text box"><svg viewBox="0 0 11 14" width="17" height="21" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h3v1h1v6h-1v1h-3v-1h-1v-6h1zM1 5h1v4h1v1h5v-1h1v-4h1v5h-1v1h-3v2h2v1h-5v-1h2v-2h-3v-1h-1z"/></svg><span>Talk</span> <kbd>Ctrl+D</kbd></button> <button type="button" id="chat-app" class="l-only" title="Opens this chat in the Claude desktop app" hidden><span>Open this chat</span></button> <button type="button" id="use" hidden><kbd>Tab</kbd> <span id="use-say">fills in the gray suggestion</span></button> <span class="hint" id="cost">Enter sends. Shift+Enter starts a new line.</span></form>
     <details id="s-pics" class="no-hire" hidden><summary id="h-pics">Pictures</summary><div id="pics"></div></details>
     <details id="s-files" class="no-hire" hidden><summary id="h-files">Files</summary><ul id="files"></ul></details>
     <dl class="a-only"><div><dt>Steps</dt><dd id="p-steps"></dd></div><div><dt>Model</dt><dd id="p-model"></dd></div><div><dt>Effort</dt><dd id="p-effort"></dd></div></dl>
@@ -324,6 +337,11 @@ details[open] > summary { box-shadow: 0 -14px var(--paper); } details[open] > su
       <button class="btn no" id="fire">Fire</button><p class="hint" id="fire-hint">Stops them for good and clears the desk.</p>
       <div id="sure" hidden><b id="sure-q"></b><button class="btn no" id="yes">Yes, fire</button><button class="btn" id="keep">Keep</button></div>
     </div>
+    <details id="s-chat" hidden><summary id="h-chat">Conversation</summary><button type="button" id="older" hidden></button><ol id="chat" aria-labelledby="h-chat" aria-live="polite"></ol></details>
+    <div id="quick" class="no-hire"></div>
+    <form id="f-msg" class="no-hire"><label for="msg" id="l-msg" class="sr">Send a message</label><div id="composer"><textarea id="msg" rows="1" required maxlength="4000"></textarea>
+      <div id="tools"><button type="button" class="mic" aria-pressed="false" title="Voice typing: Ctrl+D, or T when you are not in a text box"><svg viewBox="0 0 11 14" width="17" height="21" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h3v1h1v6h-1v1h-3v-1h-1v-6h1zM1 5h1v4h1v1h5v-1h1v-4h1v5h-1v1h-3v2h2v1h-5v-1h2v-2h-3v-1h-1z"/></svg><span>Talk</span> <kbd>Ctrl+D</kbd></button> <button type="button" id="use" hidden><kbd>Tab</kbd> <span id="use-say">fills in the gray suggestion</span></button>
+      <span id="go"><button type="button" id="chat-app" class="l-only" title="Opens this chat in the Claude desktop app" hidden><span>Open this chat</span><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M4 2h6v6M10 2 2.5 9.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><button id="send" title="Send (Enter). Shift+Enter starts a new line."><span id="send-say"></span><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 13.5v-11M3.2 7.2 8 2.4l4.8 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></div></div></form>
   </aside>
 </div>
 <dialog id="diff" class="win" aria-labelledby="d-name"><div class="v-top"><div><h2 id="d-name" class="v-name"></h2><span id="d-info" class="v-info"></span></div><button type="button" class="btn go" id="d-open">Open file</button><button type="button" class="btn" id="d-show">Show in folder</button><button type="button" class="btn v-close" id="d-close" aria-label="Close file">×</button></div>
@@ -1404,7 +1422,7 @@ function fillPanel() {
   showGuess();
   if (openId === 'lead') {
     const rest = state.lead && state.lead.resting; $('glance').className = 'glance no-hire ' + (rest ? 'done' : 'working');
-    put($('p-head'), rest ? '✓ Ready' : '● Working' + (leadTime() ? ' for ' + leadTime() : '')); put($('p-now'), rest ? gist(report, 240) || 'Waiting for you.' : state.lead.activity.text); put($('p-job'), ''); put($('h-report'), 'Read the latest answer from the chat'); put($('send'), 'Send'); return;
+    put($('p-head'), rest ? '✓ Ready' : '● Working' + (leadTime() ? ' for ' + leadTime() : '')); put($('p-now'), rest ? gist(report, 240) || 'Waiting for you.' : state.lead.activity.text); put($('p-job'), ''); put($('h-report'), 'Read the latest answer from the chat'); sendSays(''); return;
   }
   const live = a.status === 'working' || a.status === 'quiet';
   put($('p-steps'), String(a.steps)); put($('p-model'), a.model || '–'); put($('p-effort'), a.effort || '–');
@@ -1415,7 +1433,7 @@ function fillPanel() {
   put($('p-now'), a.status === 'done' ? gist(report, 240) || 'All done.' : live ? last : 'Last step: ' + last);
   put($('p-job'), job && 'The job: ' + job.replace(/^the job:\s*/i, ''));
   put($('h-report'), live ? 'Read the earlier report' : 'Read the full report');
-  put($('send'), live ? 'Send' : 'Send and wake up'); const halting = asksOf(openId).some(r => r.action === 'stop' && pending(r)); $('stop').disabled = !live || halting;
+  sendSays(live ? '' : 'Wake up'); const halting = asksOf(openId).some(r => r.action === 'stop' && pending(r)); $('stop').disabled = !live || halting;
   put($('stop-hint'), halting ? 'Stopping. Claude does this after the current step.' : live ? 'Pauses work. You can wake them later.' : 'Not working right now. A message wakes them up.');
 }
 // The next message, guessed: Claude's own suggestion if there is one since the user last wrote, else what the office can tell by itself. No AI is asked for this.
@@ -1432,7 +1450,8 @@ const inChat = () => !!hint && !!hint.chat && next === hint.text;
 function showGuess() { next = guess(); put($('use-say'), inChat() ? 'opens the chat, where you can say this' : 'fills in the gray suggestion'); $('msg').placeholder = inChat() ? `In the chat, say: “${next}”` : next || (openId === 'lead' ? 'Ask or tell Claude anything about this project.' : 'What should they do next?'); $('use').hidden = !next || !!$('msg').value || inChat() && $('open-app').hidden; }
 function useGuess() { if (inChat()) return $('open-app').hidden || $('open-app').click(); $('msg').value = next; $('msg').focus(); $('use').hidden = true; }
 $('mail').onclick = () => { if (newest) openPanel(newest.id, true); };
-function toAnswer() { const l = [...$('chat').children].filter(x => x.offsetParent).pop(); if (!jump || !l) return; jump = false; l.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); if (l.offsetHeight > $('panel').clientHeight - 90) $('panel').scrollTop += l.getBoundingClientRect().top - $('panel').getBoundingClientRect().top - 80; }
+function toAnswer() { const l = [...$('chat').children].filter(x => x.offsetParent).pop(); if (!jump || !l) return; jump = false; l.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); if (l.offsetHeight > $('panel').clientHeight - 126 - $('f-msg').offsetHeight) $('panel').scrollTop += l.getBoundingClientRect().top - $('panel').getBoundingClientRect().top - 126; }
+new ResizeObserver(() => $('panel').style.setProperty('--dock', $('f-msg').offsetHeight + 'px')).observe($('f-msg')); // what scrolls into view stops above the message box
 $('use').onclick = useGuess; $('msg').oninput = showGuess;
 let plan = null, planKey = '';
 const resting = () => openId === 'lead' ? !state.lead || state.lead.resting : !['working', 'quiet'].includes((agentOf(openId) || {}).status);
@@ -1465,6 +1484,7 @@ function waitingFor(a) { // what is happening to the latest request, in words
   return { queued: 'Claude will pass this on after the current step.' + now, passing: 'Claude is passing it on', thinking: a.name + ' is thinking', working: `${a.name} got it and is working: ${a.activity && a.activity.text}` }[a.mail] || '';
 }
 let said = 0, busy = '', news = false; // for the title of a conversation that is folded up
+function sendSays(more) { put($('send-say'), more); $('send').setAttribute('aria-label', more ? 'Send and wake up' : 'Send'); }
 function chatTitle() { put($('h-chat'), (openId === 'hire' ? 'Your hires' : 'Conversation') + ` (${said})` + ($('s-chat').open ? '' : busy ? ' · ' + busy : news ? ' · New reply' : '')); }
 // Every section starts folded, except those in SHUT (they note that it was folded). What you open or fold at a desk stays that way for that desk in this chat; what the office opens to show you something does not count.
 const SHUT = { 's-plan': 'plan-shut', 's-log': 'log-shut' };
@@ -1497,7 +1517,7 @@ function fillChat(a) {
   }));
   if (!items.length) return;
   if (settled && !$('s-chat').open) { news = items[items.length - 1].who === 'them'; return chatTitle(); }
-  if (settled && more) { appear($('chat').lastElementChild); $('f-msg').scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }
+  if (settled && more) { appear($('chat').lastElementChild); jump = true; toAnswer(); }
 }
 async function detail() {
   const id = openId; if (id === 'hire') return fillPanel(); let d; try { [d] = await Promise.all([api('/api/agent?id=' + encodeURIComponent(id)), loadPics()]); } catch { return; } if (id !== openId || hall) return;

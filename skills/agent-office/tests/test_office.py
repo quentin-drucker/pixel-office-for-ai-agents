@@ -303,6 +303,15 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) if sys.version_info
             procs.append(subprocess.Popen([sys.executable, str(codex), "view"], env=env, stdout=subprocess.PIPE, text=True))
             wing = procs[-1].stdout.readline().strip().split("&chat=")[0]
             check("its door leads to the Codex Wing, at this chat", ask(one, "/api/codex", {})["url"] == f"{wing}&chat={chats[0]}")
+            kept, before = Path(tmp, "delegation", "codex-view.json"), time.time()
+            good = kept.read_text(encoding="utf-8")
+            kept.write_text('{"port": 9, "key": 5}', encoding="utf-8")
+            try:
+                got = ask(one, "/api/codex", {})
+            except urllib.error.HTTPError as e:
+                got = e.code
+            kept.write_text(good, encoding="utf-8")
+            check("a damaged address of the wing gives a clear answer in time", got == 400 and time.time() - before < 25, (got, time.time() - before))
         else:
             check("without Codex there is no Codex desk", ask(one, "/api/state")["codex"] is None)
 
