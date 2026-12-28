@@ -781,7 +781,7 @@ def handler(office, key, used):
                 if not isinstance(body, dict):
                     raise ValueError("Not a request.")
                 act = {"/api/request": office.ask, "/api/take": lambda b: office.take(),
-                       "/api/seen": office.seen, "/api/done": office.close, "/api/open": lambda b: open_chat(b.get("past") or office.session),
+                       "/api/usage": lambda b: check_usage(), "/api/seen": office.seen, "/api/done": office.close, "/api/open": lambda b: open_chat(b.get("past") or office.session),
                        "/api/file": lambda b: (look_back(b["past"]) if isinstance(b.get("past"), str) else office).open_file(b)}.get(self.path)
                 self.reply(200, act(body)) if act else self.reply(404, {"error": "Not found."})
             except ValueError as e:
@@ -1083,6 +1083,58 @@ def address(info):
     return f"http://127.0.0.1:{info['port']}/#k={info['key']}"
 
 
+def keep_usage(limits):
+    STATE.mkdir(parents=True, exist_ok=True)
+    tmp = STATE / f"usage.{os.getpid()}.tmp"
+    tmp.write_text(json.dumps({"t": time.time(), "limits": limits}), encoding="utf-8")
+    os.replace(tmp, STATE / "usage.json")
+
+
+def read_usage(text, now):
+    """The limits in what Claude Code's own /usage prints: "Current session: 62% used · resets Dec 28, 2:10pm (America/Los_Angeles)", in this computer's time."""
+    limits = []
+    for name, percent, day, year, hour, minute, half in re.findall(r"^Current (session|week[^:\n]*): (\d{1,3})% used(?:[^\n]*?resets (?:([A-Z][a-z]{2} \d{1,2}), (?:(\d{4}), )?)?(\d{1,2})(?::(\d\d))?([ap]m))?", text, re.M):
+        when = None
+        if hour:
+            today = datetime.fromtimestamp(now)
+            try:
+                d = datetime(int(year or today.year), "JanFebMarAprMayJunJulAugSepOctNovDec".index(day[:3]) // 3 + 1 if day else today.month, int(day[4:]) if day else today.day, int(hour) % 12 + 12 * (half == "pm"), int(minute or 0))
+                when = d.timestamp() + (86400 if not day and d.timestamp() < now else 0)
+            except ValueError:
+                pass
+        limits.append({"name": "5-hour limit" if name == "session" else "Weekly" + "".join(", " + x for x in re.findall(r"\((.+)\)", name)), "used": min(100, int(percent)), "resets": when})
+    return limits[:6]
+
+
+USAGE_EVERY, checking = 300, threading.Lock()
+
+
+def check_usage(least=20):
+    """Asks Claude Code itself, which answers without any AI. Should a version ever start a turn for this, that would cost usage: then never again."""
+    with checking:
+        last, never = read_json(STATE / "usage.json", None) or {}, STATE / "usage.off"
+        if time.time() - last.get("t", 0) < least:
+            return last
+        exe = os.environ.get("CLAUDE_CODE_EXECPATH")
+        exe = exe if exe and os.path.isfile(exe) else shutil.which("claude")
+        if not exe or never.exists():
+            raise ValueError("Claude Code cannot report your usage here.")
+        try:
+            out = subprocess.run([exe, "-p", "/usage", "--safe-mode", "--output-format", "json", "--no-session-persistence", "--model", "haiku", "--max-turns", "1"], cwd=str(STATE), stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
+            said = json.loads(out.decode("utf-8", "replace"))
+        except (OSError, subprocess.SubprocessError, ValueError):
+            raise ValueError("Could not check just now. Try again in a minute.") from None
+        if not isinstance(said, dict) or said.get("num_turns") or said.get("total_cost_usd"):
+            never.touch()
+            raise ValueError("Claude Code cannot report your usage here.")
+        limits = read_usage(str(said.get("result") or ""), time.time())
+        if not limits:
+            raise ValueError("Claude Code did not say how much is left.")
+        keep_usage(limits)
+        return read_json(STATE / "usage.json", None)
+
+
 def serve(session):
     STATE.mkdir(parents=True, exist_ok=True)
     lock = only_one(session)
@@ -1107,6 +1159,17 @@ def serve(session):
             time.sleep(5)
         server.shutdown()
     threading.Thread(target=close_when_unused, daemon=True).start()
+
+    def watch_usage():  # only while someone has the page open
+        while True:
+            wait_for_next = 15
+            if time.time() - used[0] < 60:
+                try:
+                    check_usage(USAGE_EVERY)
+                except ValueError:
+                    wait_for_next = 900
+            time.sleep(wait_for_next)
+    threading.Thread(target=watch_usage, daemon=True).start()
     threading.Thread(target=history, daemon=True).start()  # so the summary is kept even if nobody looks at the history
     server.serve_forever()
 
@@ -1181,10 +1244,7 @@ def main():
         found = [re.fullmatch(r"\s*(.{1,60}?)\s*=\s*(\d{1,3}(?:\.\d+)?)%?\s*(?:@\s*(\S+))?\s*", x) for x in a.args]
         if not found or not all(found) or any(float(m[2]) > 100 or m[3] and not epoch(m[3]) for m in found):
             raise SystemExit('error: give each limit as "NAME=PERCENT USED@RESET TIME", such as "5-hour limit=51@2026-01-01T22:10:00Z"')
-        STATE.mkdir(parents=True, exist_ok=True)
-        tmp = STATE / f"usage.{os.getpid()}.tmp"
-        tmp.write_text(json.dumps({"t": time.time(), "limits": [{"name": m[1], "used": float(m[2]), "resets": epoch(m[3]) if m[3] else None} for m in found[:6]]}), encoding="utf-8")
-        os.replace(tmp, STATE / "usage.json")
+        keep_usage([{"name": m[1], "used": float(m[2]), "resets": epoch(m[3]) if m[3] else None} for m in found[:6]])
         return print("ok")
     if a.command == "status":
         return status(a.session)

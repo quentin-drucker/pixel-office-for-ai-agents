@@ -199,6 +199,9 @@ with tempfile.TemporaryDirectory() as tmp:
             album.add(step, 0)
             got.append(marks())
         check("checklists follow the app's tool and an agent's own ticks", got == [None, ">...", "x>..", "xxx>", ">..", "x>.", "x>.", "xxx"], got)
+        at = office.datetime(2026, 12, 28, 11, 0).timestamp()
+        got = office.read_usage("Hi\n\nCurrent session: 62% used \u00b7 resets Dec 28, 2:10pm (America/Los_Angeles)\nCurrent week (all models): 49% used \u00b7 resets Jan 2, 2027, 5am (X)\nCurrent week (Opus): 7% used\n  90% of your usage was", at)
+        check("Claude Code's own usage report is understood", [(x["name"], x["used"], x["resets"] and x["resets"] - at) for x in got] == [("5-hour limit", 62, 11400.0), ("Weekly, all models", 49, 410400.0), ("Weekly, Opus", 7, None)] and not office.read_usage("API key in use", at), got)
         album, got = office.Pictures(str(swapped)), []
         call = lambda name, **i: {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t", "name": name, "input": i}]}, "timestamp": "2026-01-01T00:00:00Z"}
         for step in (call("Bash", description="Step 2/3: too early"), said("- [ ] Read\n- [ ] Fix\n- [ ] Test"), call("Bash", description="Step 2/3: fix it"), call("Bash", description="Step 2 of 9: another list"), call("Bash", description="Look around"), call("Bash", description="step 3 of 3 - test"), call("SubagentHandback", message="Done.\n- [x] Read it all\n- [x] Fixed and tested")):
