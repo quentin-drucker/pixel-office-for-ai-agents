@@ -244,16 +244,15 @@ details::details-content { height: 0; overflow: clip; transition: height .22s ea
 details[open]::details-content { height: auto; }
 .btn, summary, #more, #quick button, #hire-top, .plate, .bubble { transition: background-color .15s, color .15s; }
 /* Every section you can open looks like a cubicle wall, with a tab in its own color. */
-summary, #h-log { list-style: none; font-size: 15px; font-weight: 700; background: #3f626c; color: #fdf8ec; border-left: 9px solid var(--tab, #6f9aa1); }
+summary { list-style: none; font-size: 15px; font-weight: 700; background: #3f626c; color: #fdf8ec; border-left: 9px solid var(--tab, #6f9aa1); }
 summary { cursor: var(--c-hand, pointer); padding: 10px 10px 11px 13px; } summary:hover { background: #4e7681; } summary::-webkit-details-marker { display: none; }
 #s-chat { --tab: #8fb4ea; } #s-log { --tab: #f2b632; } #s-pics { --tab: #ef9ab8; } #s-report { --tab: #86d69b; } #d-story { --tab: #d3a0cd; } #d-brief { --tab: #ecd9b0; } #d-re { --tab: #ec9a68; }
 summary::after, #more, #older { padding: 1px 9px 2px; background: #fdf3da; color: var(--ink); font-size: 13px; font-weight: 700; } summary::after { content: "▼ Open"; float: right; margin-left: 10px; } summary:hover::after { background: var(--go); }
 details > :is(.doc, ol, form) { border-left: 3px solid var(--tab); padding: 2px 0 6px 13px; }
 /* The title of an open section stays in view while you scroll through it, so it can always be folded up. */
-details[open] > summary, #h-log { position: sticky; top: 68px; z-index: 1; }
+details[open] > summary { position: sticky; top: 68px; z-index: 1; }
 details[open] > summary { box-shadow: 0 -14px var(--paper); } details[open] > summary::after { content: "▲ Collapse"; }
-#h-log { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 42px; margin-top: 14px; padding: 0 10px 0 13px; box-shadow: 0 -14px var(--paper); } #h-log[hidden] { display: none; }
-#more, #older { border: 0; min-height: 28px; cursor: var(--c-hand, pointer); } #more:hover, #older:hover { background: var(--go); } #older { display: block; margin: 10px auto 2px 16px; padding: 4px 12px; background: #cfe0f3; }
+#more, #older { border: 0; min-height: 28px; cursor: var(--c-hand, pointer); } #more:hover, #older:hover { background: var(--go); } :is(#more, #older):not([hidden]) { display: block; margin: 10px auto 2px 16px; padding: 4px 12px; } #older { background: #cfe0f3; } #more { background: #fae3a8; }
 .end { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
 #sure { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 @media (max-width: 1100px) { .wide, #codex-top span { display: none; } #codex-top { padding: 0 6px 2px; } } @media (min-width: 761px) and (max-width: 1100px) { #bar-r { gap: 9px; } #mute span, #fuel small, #hire-top canvas { display: none; } #hire-top { padding: 0 12px 2px; } }
@@ -299,7 +298,7 @@ details[open] > summary { box-shadow: 0 -14px var(--paper); } details[open] > su
     <details id="s-plan" class="no-hire" hidden><summary id="h-plan">Checklist</summary><div id="plan"><p id="plan-intro"></p><ul id="plan-list"></ul></div></details>
     <div id="live" class="no-hire" hidden><i></i><span id="live-text"></span><time id="live-time"></time></div>
     <details id="s-report" hidden><summary id="h-report">Read the full report</summary><div class="doc" id="p-report"></div></details>
-    <section id="s-log" class="no-hire"><h3 id="h-log"><span>Latest steps</span><button type="button" id="more" hidden></button></h3><ol id="log" aria-labelledby="h-log"></ol></section>
+    <details id="s-log" class="no-hire" hidden><summary id="h-log">Latest steps</summary><button type="button" id="more" hidden></button><ol id="log" aria-labelledby="h-log"></ol></details>
     <form id="f-hire" class="h-only"><label for="hi-text">What should they do?</label><textarea id="hi-text" rows="4" required maxlength="4000" placeholder="For example: check every link in the README and list the broken ones."></textarea>
       <label for="hi-role">Job title (optional)</label><input id="hi-role" autocomplete="off" maxlength="60" placeholder="Link checker">
       <label for="hi-effort">Effort</label><select id="hi-effort"><option value="medium">Medium (usual)</option><option value="high">High (slower, uses more)</option></select>
@@ -1381,7 +1380,7 @@ function openPanel(id, bell = waiting.has(id) || id === 'lead' && openId === id 
   const p = people.get(id), el = deskOf(id); if (!el || !state || p && p.leave) return;
   if (openId !== id) {
     if (openId) drafts[openId] = $('msg').value; $('msg').value = drafts[id] || '';
-    $('f-re').reset(); $('log').replaceChildren(); steps = []; replies = []; talk = []; allTalk = false; lastSaid = 0; flop = null; logKey = chatKey = ''; news = false; allSteps = false; $('more').hidden = true; report = job = ''; $('s-report').hidden = true; for (const d of folding()) d.open = (folds[deskKey(id)] || []).includes(d.id === 's-plan' ? 'plan-shut' : d.id) !== (d.id === 's-plan'); sure(false);
+    $('f-re').reset(); $('log').replaceChildren(); steps = []; replies = []; talk = []; allTalk = false; lastSaid = 0; flop = null; logKey = chatKey = ''; news = false; allSteps = false; $('more').hidden = true; report = job = ''; $('s-report').hidden = true; for (const d of folding()) d.open = (folds[deskKey(id)] || []).includes(SHUT[d.id] || d.id) !== (d.id in SHUT); sure(false);
     $('quick').replaceChildren(...(id === 'lead' ? ['How is the project going?', 'What is left to do?', 'What do you need from me?'] : ['Explain that more simply', 'What is left?', 'Wrap up now']).map(q => { const b = mk('button', q); b.type = 'button'; b.onclick = () => { $('msg').value = [$('msg').value.trim(), q].filter(Boolean).join('\n'); $('msg').focus(); showGuess(); }; return b; }));
   }
   const wasOpen = !!openId, other = openId !== id; if (other) { openedAt = Date.now(); play('open'); }
@@ -1467,12 +1466,13 @@ function waitingFor(a) { // what is happening to the latest request, in words
 }
 let said = 0, busy = '', news = false; // for the title of a conversation that is folded up
 function chatTitle() { put($('h-chat'), (openId === 'hire' ? 'Your hires' : 'Conversation') + ` (${said})` + ($('s-chat').open ? '' : busy ? ' · ' + busy : news ? ' · New reply' : '')); }
-// Every section starts folded, except the checklist ('plan-shut' notes that it was folded). What you open or fold at a desk stays that way for that desk in this chat; what the office opens to show you something does not count.
+// Every section starts folded, except those in SHUT (they note that it was folded). What you open or fold at a desk stays that way for that desk in this chat; what the office opens to show you something does not count.
+const SHUT = { 's-plan': 'plan-shut', 's-log': 'log-shut' };
 const folding = () => $('panel').querySelectorAll('details'), deskKey = id => state.session.id + '/' + id;
 let folds = {}; try { folds = JSON.parse(localStorage.officeFolds || '{}'); } catch {}
 $('panel').addEventListener('click', e => {
   const d = e.target.closest('summary') && e.target.closest('details'); if (!d || !openId) return;
-  setTimeout(() => { const k = deskKey(openId), open = new Set(folds[k]); if (d.id === 's-plan') open[d.open ? 'delete' : 'add']('plan-shut'); else open[d.open ? 'add' : 'delete'](d.id); delete folds[k]; if (open.size) folds[k] = [...open]; folds = Object.fromEntries(Object.entries(folds).slice(-300)); try { localStorage.officeFolds = JSON.stringify(folds); } catch {} });
+  setTimeout(() => { const k = deskKey(openId), open = new Set(folds[k]); open[d.open !== (d.id in SHUT) ? 'add' : 'delete'](SHUT[d.id] || d.id); delete folds[k]; if (open.size) folds[k] = [...open]; folds = Object.fromEntries(Object.entries(folds).slice(-300)); try { localStorage.officeFolds = JSON.stringify(folds); } catch {} });
 });
 $('s-chat').ontoggle = () => { const o = $('s-chat').open; if (o) news = false; else if (allTalk) { allTalk = false; chatKey = ''; } chatTitle(); };
 let allTalk = false, lastSaid = 0, flop = null, talk = []; // flop: why the latest request could not be sent; // what was said in the chat itself
@@ -1502,7 +1502,7 @@ function fillChat(a) {
 async function detail() {
   const id = openId; if (id === 'hire') return fillPanel(); let d; try { [d] = await Promise.all([api('/api/agent?id=' + encodeURIComponent(id)), loadPics()]); } catch { return; } if (id !== openId || hall) return;
   replies = d.replies || []; talk = d.chat || []; hint = d.suggest && typeof d.suggest.text === 'string' ? d.suggest : null; report = d.report || ''; job = gist(d.brief, 150); putDoc($('p-brief'), d.brief || 'No instructions recorded.'); putDoc($('p-report'), report); $('s-report').hidden = !report || id === 'lead'; fillPanel();
-  steps = d.events; $('h-log').hidden = !steps.length; plan = d.plan || null; worked = d.clock || null; fillPlan(); fillPics(); fillFiles(); fillLog(); if (id === 'lead') fillStory(); toAnswer();
+  steps = d.events; $('s-log').hidden = !steps.length; plan = d.plan || null; worked = d.clock || null; fillPlan(); fillPics(); fillFiles(); fillLog(); if (id === 'lead') fillStory(); toAnswer();
 }
 let storyKey = '';
 function fillStory() {
@@ -1514,7 +1514,7 @@ function fillStory() {
 }
 function fillLog() { // newest first
   const shown = (allSteps ? steps : steps.slice(-5)).slice().reverse(), of = new Map(pics.filter(p => p.agent === openId && p.call).map(p => [p.call, p])), key = shown.map(e => e.t + e.kind + e.text + of.has(e.call) + touched(e).length).join('|');
-  $('more').hidden = steps.length <= 5; put($('more'), allSteps ? '▲ Show only the latest 5' : `Show all ${steps.length} steps`);
+  $('more').hidden = steps.length <= 5; put($('h-log'), `Latest steps (${steps.length})`); put($('more'), allSteps ? 'Show only the latest 5' : `Show all ${steps.length} steps`);
   if (key === logKey) return; logKey = key;
   $('log').replaceChildren(...shown.map(e => mk('li', mk('time', new Date(e.t * 1000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })), mini(e.kind), mk('span', ...withFiles(e), ...sizes(e)), ...(of.has(e.call) ? [thumb(of.get(e.call))] : []))));
 }
@@ -1597,6 +1597,7 @@ $('v-prev').onclick = () => step(-1); $('v-next').onclick = () => step(1); $('v-
 $('v-img').onclick = () => $('v-stage').classList.toggle('full'); $('viewer').onclick = e => { if (e.target === $('viewer')) $('viewer').close(); };
 $('viewer').onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1, Home: 'first', End: 'last' }[e.key]; if (d) { e.preventDefault(); step(d); } };
 $('viewer').onclose = () => { view = null; };
+$('s-log').ontoggle = () => { if (!$('s-log').open && allSteps) { allSteps = false; fillLog(); } }; // opens again with the latest 5
 $('more').onclick = () => { if (allSteps) toStart($('s-log')); allSteps = !allSteps; fillLog(); if (allSteps) appear($('log')); };
 // Folding a long section up: go back to where it starts, so the page does not jump to something else.
 const toStart = el => { const d = el.getBoundingClientRect().top - document.querySelector('.who').getBoundingClientRect().bottom; if (d < 0) $('panel').scrollTop += d; };
