@@ -272,6 +272,7 @@ details[open] > summary { box-shadow: 0 -14px var(--paper); } details[open] > su
     <details id="s-plan" class="no-hire" open hidden><summary id="h-plan">Checklist</summary><div id="plan"><p id="plan-intro"></p><ul id="plan-list"></ul></div></details>
     <div id="live" class="no-hire" hidden><i></i><span id="live-text"></span><time id="live-time"></time></div>
     <details id="s-report" hidden><summary id="h-report">Read the full report</summary><div class="doc" id="p-report"></div></details>
+    <section id="s-log" class="no-hire"><h3 id="h-log"><span>Latest steps</span><button type="button" id="more" hidden></button></h3><ol id="log" aria-labelledby="h-log"></ol></section>
     <form id="f-hire" class="h-only"><label for="hi-text">What should they do?</label><textarea id="hi-text" rows="4" required maxlength="4000" placeholder="For example: check every link in the README and list the broken ones."></textarea>
       <label for="hi-role">Job title (optional)</label><input id="hi-role" autocomplete="off" maxlength="60" placeholder="Link checker">
       <label for="hi-effort">Effort</label><select id="hi-effort"><option value="medium">Medium (usual)</option><option value="high">High (slower, uses more)</option></select>
@@ -282,7 +283,6 @@ details[open] > summary { box-shadow: 0 -14px var(--paper); } details[open] > su
       <button class="btn go" id="send">Send</button> <button type="button" class="mic" aria-pressed="false" title="Voice typing: Ctrl+D, or T when you are not in a text box"><svg viewBox="0 0 11 14" width="17" height="21" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h3v1h1v6h-1v1h-3v-1h-1v-6h1zM1 5h1v4h1v1h5v-1h1v-4h1v5h-1v1h-3v2h2v1h-5v-1h2v-2h-3v-1h-1z"/></svg><span>Talk</span> <kbd>Ctrl+D</kbd></button> <button type="button" id="use" hidden><kbd>Tab</kbd> fills in the gray suggestion</button> <span class="hint" id="cost">Enter sends. Shift+Enter starts a new line.</span></form>
     <details id="s-pics" class="no-hire" open hidden><summary id="h-pics">Pictures</summary><div id="pics"></div></details>
     <details id="s-files" class="no-hire" open hidden><summary id="h-files">Files</summary><ul id="files"></ul></details>
-    <section id="s-log" class="no-hire"><h3 id="h-log"><span>Latest steps</span><button type="button" id="more" hidden></button></h3><ol id="log" aria-labelledby="h-log"></ol></section>
     <dl class="a-only"><div><dt>Steps</dt><dd id="p-steps"></dd></div><div><dt>Model</dt><dd id="p-model"></dd></div><div><dt>Effort</dt><dd id="p-effort"></dd></div></dl>
     <details id="d-story" class="l-only"><summary>What happened in this office</summary><ol id="story"></ol></details>
     <details id="d-brief" class="a-only"><summary>Full instructions from Claude</summary><div class="doc" id="p-brief"></div></details>
