@@ -15,7 +15,7 @@ Options: --session ID (default: the current Claude Code session)
 Reads the transcripts Claude Code writes; never changes them. The page only listens on this computer (127.0.0.1)
 and every call needs the key in its address. Standard library, Python 3.8+.
 """
-import argparse, hashlib, hmac, http.client, json, os, random, re, secrets, socketserver, subprocess, sys, tempfile, threading, time
+import argparse, base64, binascii, collections, hashlib, hmac, http.client, json, os, random, re, secrets, socketserver, subprocess, sys, tempfile, threading, time
 from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -30,7 +30,7 @@ ACTIONS, MODELS, EFFORTS = {"message", "stop", "fire", "reassign", "hire", "ask"
 NAMES = """Juniper Biscuit Pixel Mango Olive Rocket Waffles Clover Ziggy Pepper Marble Noodle Hazel Turbo Poppy Gizmo
 Maple Dumpling Comet Basil Sprout Bingo Willow Pickle Cosmo Ginger Domino Peaches Orbit Figgy Tango Mochi Banjo
 Saffron Doodle Echo Truffle Pogo Nimbus Kiwi""".split()
-CSP = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; "
+CSP = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data: blob:; "
        "base-uri 'none'; form-action 'none'")
 
 
@@ -80,6 +80,77 @@ def describe(name, i):
     if name in plain:
         return "other", plain[name]
     return "other", f"Using {name.split('__')[-1].replace('_', ' ')}"
+
+
+def changed(name, i):
+    """How many lines an edit adds and removes, or nothing for other tools."""
+    if name not in ("Edit", "Write"):
+        return {}
+    old, new = (collections.Counter(str(i.get(k) or "").splitlines()) for k in (("old_string", "new_string") if name == "Edit" else ("", "content")))
+    return {"plus": sum((new - old).values()), "minus": sum((old - new).values())}
+
+
+def images(e):
+    """The pictures in one record, always in the same order, each with the tool call it came from ("" for one the user sent)."""
+    content = (e.get("message") or {}).get("content") if e.get("type") == "user" else None
+    for b in content if isinstance(content, list) else []:
+        if b.get("type") == "image":
+            yield "", b.get("source") or {}
+        elif b.get("type") == "tool_result" and isinstance(b.get("content"), list):
+            for x in b["content"]:
+                if x.get("type") == "image":
+                    yield b.get("tool_use_id") or "", x.get("source") or {}
+
+
+class Pictures:
+    """The pictures an agent looked at, or the user sent. The transcript keeps each one as it was at that moment, so no other file is ever read."""
+    KINDS = ("image/png", "image/jpeg", "image/gif", "image/webp")
+
+    def __init__(self, path):
+        self.path, self.pos, self.list, self.names = path, 0, [], {}
+
+    def update(self):
+        try:
+            with open(self.path, "rb") as f:
+                if f.seek(0, 2) < self.pos:
+                    self.__init__(self.path)
+                f.seek(self.pos)
+                for line in f:
+                    if not line.endswith(b"\n"):
+                        break
+                    at, self.pos = self.pos, self.pos + len(line)
+                    if b'"tool_use"' in line or b'"type":"image"' in line or b'"type": "image"' in line:
+                        try:
+                            self.add(json.loads(line), at)
+                        except ODD:
+                            continue
+        except OSError:
+            pass
+        return self.list
+
+    def add(self, e, at):
+        content = (e.get("message") or {}).get("content")
+        for b in content if e.get("type") == "assistant" and isinstance(content, list) else []:
+            if b.get("type") == "tool_use":
+                file = (b.get("input") or {}).get("file_path") if b.get("name") == "Read" else None
+                self.names[b.get("id")] = Path(str(file).replace("\\", "/")).name if file else "Screenshot"
+        for n, (call, source) in enumerate(images(e)):
+            if source.get("type") == "base64" and source.get("media_type") in self.KINDS:
+                self.list.append({"key": f"{at}-{n}", "t": epoch(e.get("timestamp")) or 0, "call": call, "name": self.names.get(call, "Picture") if call else "Sent by you"})
+
+    def one(self, key):
+        """(kind, bytes) of a picture from the list; None for anything else."""
+        if not any(p["key"] == key for p in self.list):
+            return None
+        at, n = map(int, key.split("-"))
+        try:
+            with open(self.path, "rb") as f:
+                f.seek(at)
+                source = list(images(json.loads(f.readline())))[n][1]
+            data = base64.b64decode(source["data"], validate=True) if source.get("type") == "base64" and source.get("media_type") in self.KINDS else b""
+            return (source["media_type"], data) if data else None
+        except (OSError, IndexError, binascii.Error, *ODD):
+            return None
 
 
 def typed(e):
@@ -167,17 +238,18 @@ class Transcript:
                 if b.get("type") == "tool_use":
                     given = b.get("input") if isinstance(b.get("input"), dict) else {}
                     kind, text = describe(b.get("name", ""), given)
+                    more = {"call": b.get("id") or "", **changed(b.get("name", ""), given)}
                     self.steps, self.end = self.steps + 1, "done" if kind == "report" else None
                     if kind == "report":
                         self.report = str(given.get("message", ""))
                 elif b.get("type") == "text" and b.get("text", "").strip():
-                    kind, text = "say", short(b["text"], 600)
+                    kind, text, more = "say", short(b["text"], 600), {}
                 elif b.get("type") == "thinking":
-                    kind, text = "think", "Thinking"
+                    kind, text, more = "think", "Thinking", {}
                 else:
                     continue
                 if not (kind == "think" and self.events and self.events[-1]["kind"] == "think"):
-                    self.events.append({"t": t, "kind": kind, "text": text})
+                    self.events.append({"t": t, "kind": kind, "text": text, **more})
         else:
             return
         if self.end == "done" and self.report and (asleep != "done" or self.report != before):
@@ -205,6 +277,7 @@ class Office:
         self.heard = 0.0
         self.skipped, self.before = self.lead.pos, None
         self.named, self.title = None, ""
+        self.albums = {}
 
     def save(self, requests):
         """On disk first, so a failed write changes nothing."""
@@ -316,6 +389,19 @@ class Office:
             return {"id": aid, "brief": t.brief or "", "events": t.events, "replies": [r for r in replies if r["answer"]][-20:],
                     "report": next((r["text"] for r in reversed(replies) if not r["answer"]), t.report)}
 
+    def pictures(self):
+        """Every picture of this chat, oldest first."""
+        with self.lock:
+            for aid, path in [("lead", self.main), *((i, t.path) for i, t in self.look())]:
+                self.albums.setdefault(aid, Pictures(path)).update()
+            return sorted(({"agent": aid, **p} for aid, album in self.albums.items() for p in album.list), key=lambda p: p["t"])
+
+    def picture(self, aid, key):
+        with self.lock:
+            if aid not in self.albums:  # an earlier chat that was put away in the meantime
+                self.pictures()
+            return self.albums[aid].one(key) if aid in self.albums else None
+
     def talked(self):
         """The conversation in the chat. One screenshot can fill the part of the file that the lead's transcript starts with,
         so what came before is searched once, reading only the lines that can hold a message."""
@@ -422,7 +508,7 @@ def handler(office, key, used):
             path, _, query = self.path.partition("?")
             if path == "/":
                 return self.reply(200, PAGE.read_bytes(), "text/html")
-            if path not in ("/api/state", "/api/agent", "/api/offices", "/api/history"):
+            if path not in ("/api/state", "/api/agent", "/api/offices", "/api/history", "/api/pictures", "/api/picture"):
                 return self.reply(404, {"error": "Not found."})
             asked = {k: v[0] for k, v in parse_qs(query).items()}
             try:
@@ -435,6 +521,11 @@ def handler(office, key, used):
                 return self.reply(200, {"history": history()})
             if path == "/api/offices":
                 return self.reply(200, {"offices": all_offices(office, {"port": self.server.server_address[1], "key": key}), "page": int(PAGE.stat().st_mtime)})
+            if path == "/api/pictures":
+                return self.reply(200, {"pictures": room.pictures()})
+            if path == "/api/picture":
+                found = room.picture(asked.get("agent", ""), asked.get("key", ""))
+                return self.reply(200, found[1], found[0]) if found else self.reply(404, {"error": "No such picture."})
             if path == "/api/agent":
                 found = room.agent(asked.get("id", ""))
                 return self.reply(200 if found else 404, found or {"error": "No such agent."})

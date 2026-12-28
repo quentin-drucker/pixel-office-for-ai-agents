@@ -5,14 +5,16 @@ small office: who is working, on what, and who is done. Click one to read its wo
 
 **[Try the live demo](https://quentin-drucker.github.io/pixel-office-for-ai-agents/)** (made-up agents, nothing to install)
 
-[![A pixel-art office: Claude at a big desk in front, and below it a row of cubicles, each with a person, a name plate and a speech bubble saying what they are doing](docs/office.png)](https://quentin-drucker.github.io/pixel-office-for-ai-agents/)
+[![A pixel-art office: Claude at a big desk in front, and below it a row of cubicles, each with a person, a name plate and a lit board saying what they are doing](docs/office.png)](https://quentin-drucker.github.io/pixel-office-for-ai-agents/)
 
 ## What you can do
 
 | | |
 |---|---|
-| **Watch** | Every agent has a desk, a name and a speech bubble with its latest step. Screens, poses and plates follow what it is really doing. |
+| **Watch** | Every agent has a desk, a name and a lit board with its latest step. Screens, poses and boards follow what it is really doing. |
+| **Relax** | Agents who are done take a break: coffee, a nap on the couch, a joke about the team lead. That part is made up. |
 | **Read** | Click someone for a short summary, the full report, the latest steps and the instructions they were given. |
+| **Look** | Screenshots an agent worked with appear beside its steps. Click one to enlarge it and page through all of them. Color codes get a swatch. |
 | **Steer** | Message, reassign, stop or fire an agent, or hire a new one. |
 | **Talk to Claude** | Click the big desk. It is the same conversation as your chat. |
 | **See every chat** | *All offices* shows all open offices on one street, and the earlier ones below, to look back at. |

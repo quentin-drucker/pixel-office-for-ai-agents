@@ -141,6 +141,27 @@ with tempfile.TemporaryDirectory() as tmp:
         subprocess.run([sys.executable, str(OFFICE), "done", asked, "-"], env=env, input="Fine.\n\n- one\n- two é".encode(), timeout=30)
         check("Claude's answer keeps its lines", state()["requests"][-1]["note"] == "Fine.\n\n- one\n- two é", state()["requests"][-1])
         check("Claude's own desk", json.loads(http("/api/agent?id=lead")[1])["events"][0]["text"] == "Leading")
+        shot = lambda kind, data, call="t1": rec("user", [{"type": "tool_result", "tool_use_id": call, "content": [{"type": "text", "text": "x"}, {"type": "image", "source": {"type": "base64", "media_type": kind, "data": data}}]}])
+        with open(log, "a", encoding="utf-8") as f:
+            f.write(rec("assistant", [{"type": "tool_use", "id": "t1", "name": "Read", "input": {"file_path": "C:\\a\\page.png"}}]) + shot("image/png", "Zmlyc3Q=")
+                    + shot("image/svg+xml", "PHN2Zy8+") + shot("image/png", "c2Vjb25k") + shot("image/png", "not base64 at all", "t2")
+                    + rec("assistant", [{"type": "tool_use", "id": "t3", "name": "Edit", "input": {"file_path": "a.py", "old_string": "a\nb", "new_string": "a\nc\nd"}}]))
+        pics = json.loads(http("/api/pictures")[1])["pictures"]
+        check("pictures an agent looked at are listed, never drawings that can hold code", [(p["agent"], p["name"], p["call"]) for p in pics] == [(AID, "page.png", "t1"), (AID, "page.png", "t1"), (AID, "Picture", "t2")], pics)
+        see = lambda p, **k: http(f"/api/picture?agent={p['agent']}&key={p['key']}", **k)
+        check("a file that changed keeps both pictures", [see(p) for p in pics[:2]] == [(200, "first"), (200, "second")], [see(p) for p in pics[:2]])
+        check("a broken picture is refused", see(pics[2])[0] == 404, see(pics[2]))
+        check("pictures need the key", see(pics[0], key="nope")[0] == 403 and http("/api/pictures", key="nope")[0] == 403)
+        check("only listed pictures can be fetched", [see({"agent": AID, "key": k})[0] for k in ("0-0", "../../x", "-1-0", "")] + [see({"agent": "../x", "key": pics[0]["key"]})[0]] == [404] * 5)
+        check("a picture of an earlier chat is found without listing them first", http(f"/api/picture?past={SID}&agent={AID}&key={pics[0]['key']}") == (200, "first"))
+        swapped = Path(tmp, "swapped.jsonl")
+        swapped.write_text(shot("image/png", "Zmlyc3Q="), encoding="utf-8")
+        album = office.Pictures(str(swapped))
+        key = album.update()[0]["key"]
+        swapped.write_text(shot("image/svg+xml", "PHN2Zy8+PHN2Zy8+"), encoding="utf-8")
+        check("a record that became something else is refused", album.one(key) is None)
+        steps = json.loads(http("/api/agent?id=" + AID)[1])["events"]
+        check("an edit shows its size", (steps[-1]["plus"], steps[-1]["minus"], steps[-1]["call"]) == (2, 1, "t3"), steps[-1])
         ids = re.findall(r'\sid="([^"]+)"', http("/")[1])
         check("no two parts of the page share an id", len(ids) > 20 and len(ids) == len(set(ids)), sorted(i for i in set(ids) if ids.count(i) > 1))
         check("page served, no outside code", http("/")[0] == 200 and "src=\"http" not in http("/")[1])

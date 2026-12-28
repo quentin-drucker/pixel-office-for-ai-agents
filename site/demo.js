@@ -24,7 +24,7 @@ window.OFFICE_DEMO = (() => {
       report: 'There are **six holidays** to list as closed, each with a source.' },
     { name: 'Olive', role: 'Accessibility checker', seed: 58, from: -480, done: -60, acts: [['read', 'Reading the home page'], ['run', 'Going through the page with only a keyboard'], ['run', 'Listening with a screen reader'], ['read', 'Checking the text colors']],
       brief: 'Check that people who use a keyboard or a screen reader can use the home page. Fix nothing, only report.', simple: 'I checked whether everyone can use the site, including people who cannot see it or use a mouse.', left: 'Nothing. My report is above.',
-      report: 'The home page works by keyboard, with **two small problems** to fix.\n\n**Problems**\n- The phone icon has no name, so a screen reader only says "button".\n- The pale pink text is too light to read on white.\n\n**Fine**\n- Headings, links and the map' },
+      report: 'The home page works by keyboard, with **two small problems** to fix.\n\n**Problems**\n- The phone icon has no name, so a screen reader only says "button".\n- The pale pink text (`#f0b8c4`) is too light to read on white. A darker `#a8385a` works.\n\n**Fine**\n- Headings, links and the map' },
     { name: 'Waffles', role: 'Map and directions', seed: 64, from: -450, stopped: true, acts: [['write', 'Drawing the map']],
       brief: 'Add a small map with directions from the harbor parking lot.', simple: 'I was adding a map, until someone stopped me.', left: 'The walking directions. Send me a message and I will carry on.',
       report: 'The map is in, with walking directions from the harbor parking lot.' },
@@ -77,7 +77,9 @@ window.OFFICE_DEMO = (() => {
       }
     }
   }
-  const events = (a, t) => { const n = Math.min(24, Math.max(1, Math.floor((Math.min(t, a.done ?? t) - a.from) / 7) + 1)), last = Math.floor((Math.min(t, a.done ?? t) - a.from) / 7); return Array.from({ length: n }, (_, i) => { const k = last - n + 1 + i, [kind, text] = a.acts[((k % a.acts.length) + a.acts.length) % a.acts.length]; return { t: Math.floor(T0 + a.from + k * 7), kind, text }; }); };
+  const events = (a, t) => { const n = Math.min(24, Math.max(1, Math.floor((Math.min(t, a.done ?? t) - a.from) / 7) + 1)), last = Math.floor((Math.min(t, a.done ?? t) - a.from) / 7); return Array.from({ length: n }, (_, i) => { const k = last - n + 1 + i, [kind, text] = a.acts[((k % a.acts.length) + a.acts.length) % a.acts.length]; return { t: Math.floor(T0 + a.from + k * 7), kind, text, call: 'c' + (k + a.seed), ...(kind === 'write' && { plus: 6 + (k * 7 + a.seed) % 30, minus: (k + a.seed) % 5 }) }; }); };
+  // Screenshots of the bakery page, drawn by the office itself (sketch); only that chat has something to look at.
+  const pictures = t => ROOM ? [] : all().filter(a => a.from < t).flatMap(a => events(a, t).filter(e => e.kind === 'run').slice(-5).map(e => ({ agent: a.id, key: e.call.slice(1) + '-0', t: e.t, name: `bakery-${e.call.slice(1)}.png`, call: e.call }))).sort((a, b) => a.t - b.t);
   const lead = (r, now) => ({ activity: r.act ? { kind: r.act[0], text: r.act[1] } : null, last: r.act ? now : now - 900, resting: !r.act });
 
   return (path, body) => {
@@ -89,6 +91,8 @@ window.OFFICE_DEMO = (() => {
     const past = PAST && old.find(e => e.id === PAST);
     if (path === '/api/state') return past ? { session: { id: past.id, project: past.project, title: past.title }, listening: false, now, past: true, lead: { activity: null, last: past.last, resting: true }, agents: past.agents, requests: [] }
       : { session: { id: 'demo-' + ROOM, project: room.project, title: room.title }, listening: true, now, lead: lead(room, now), agents: all().filter(a => a.from < t).map(a => live(a, a.id, t, now)), requests: asks };
+    if (path === '/api/pictures') return { pictures: past ? [] : pictures(t) };
+    if (path.startsWith('/api/picture?')) return { url: sketch(+path.match(/key=(\d+)/)[1]) };
     const id = path.split('=').pop();
     if (id === 'lead') return past ? { id, report: past.found, replies: [], events: [], chat: [{ t: past.first, who: 'me', text: past.title + ', please.' }, { t: past.last, who: 'them', text: past.found }] } : { id, report: '', replies: [], events: Array.from({ length: 5 }, (_, i) => ({ t: Math.floor(T0) - 40 + i * 8, kind: 'read', text: (room.act || ['', 'Waiting for you'])[1] })), chat: room.say.map(([who, text], i) => ({ t: T0 - 900 + i * 60, who, text })) };
     if (past) { const j = +id.split('-').pop(), a = past.team[j]; return { id, replies: [], brief: a.brief, report: past.found, events: [] }; }
