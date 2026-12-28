@@ -216,14 +216,23 @@ aside summary { background: #34545d; box-shadow: 0 3px #15121a; } aside summary:
 aside summary::after { background: #1d1a21; color: #f4efe6; } aside summary:hover::after { background: var(--go); color: #2f2438; }
 aside #more:not([hidden]) { background: #4a3f2a; color: #ffd98a; } aside #more:not([hidden]):hover { background: var(--go); color: #2f2438; }
 #log li + li, #files li { border-color: var(--line); } aside .size { color: #86d69b; } aside .size + .size { color: #f0a78d; }
-aside .doc :is(code, pre) { background: #ffffff17; } aside .web { color: #8ec7f5; } aside .web:hover { background: #257de040; } aside .file:hover { background: #4d8a5755; }
-aside .there { background: #46385f; color: #e2d6fa; box-shadow: inset 0 -2px #7c66ab; } aside button.there:hover { background: #57477a; } aside .ref { background: #573848; } aside .ref:hover { background: var(--go); color: #2f2438; }
-aside #pics #all-pics { background: #573848; } aside #pics #all-pics:hover { background: var(--go); color: #2f2438; }
+/* Text colors mean the same everywhere: blue opens something, orange in a typewriter font is code, gray is background information. */
+aside .doc pre { background: #1b191e; } aside code, aside .doc code { background: #ffffff14; color: #f0a78d; }
+aside :is(.web, .file), .hall .web { color: #84b9f3; font-weight: inherit; text-decoration: underline; text-decoration-color: #84b9f370; text-decoration-thickness: 1px; text-underline-offset: 3px; } aside :is(.web, .file):hover { background: none; color: #a9cff8; text-decoration-color: currentColor; } aside #files .file { font-weight: 700; }
+aside :is(.there, .ref) { background: #257de01f; color: #84b9f3; box-shadow: none; } aside button:is(.there, .ref):hover { background: #257de040; } aside .there small { background: #ffffff1a; color: #f4efe6; }
+aside #pics #all-pics { background: #3b3642; color: #84b9f3; } aside #pics #all-pics:hover { background: var(--go); color: #2f2438; }
 #f-hire :is(textarea, select, input), #f-re :is(textarea, select, input) { background: #1b191e; border-color: #7a6f85; } aside select option { background: #1b191e; }
 aside .btn:not(.go, .no, #close) { background: #4a4354; } aside .btn:not(.go, .no, #close):hover { background: #5c5368; } aside .btn { border-color: #15121a; box-shadow: 0 3px #15121a; } aside .btn.go { color: #2f2438; } aside .btn:active { box-shadow: 0 1px #15121a; }
 #f-hire .mic { background: #34495f; color: #dcecff; box-shadow: 0 3px #15121a; } #f-hire .mic:hover { background: #42597a; } #f-hire .mic[aria-pressed=true] { background: #2f6f4a; } #f-hire #heard { background: #1b191e; }
 #panel::-webkit-scrollbar-track { background: #1b191e; } #panel::-webkit-scrollbar-thumb { background: #6a5f76; border-color: #1b191e; } #panel::-webkit-scrollbar-thumb:hover { background: #8a7d98; }
 :is(#gauge, #dial label) { --soft: #bfb6c6; background: #302c36; color: #f4efe6; color-scheme: dark; }
+/* The same evening light for everything outside the panel. The room, the signs and the top bar keep their colors. */
+:focus-visible { outline-color: #ffd56b; box-shadow: 0 0 0 2px #15121a; }
+:is(.btn, #past-more):not(.go, .no, #close, .v-close) { background: #4a4354; color: #f4efe6; } :is(.btn, #past-more):not(.go, .no, #close, .v-close):hover { background: #5c5368; } .btn.go { color: #2f2438; }
+#gauge .lim i { background: linear-gradient(90deg, #6fc3ae var(--left), #1b191e 0); } #dial input { border: 0; background: linear-gradient(90deg, #6fc3ae var(--at, 60%), #1b191e 0) center / 100% 10px no-repeat; }
+:is(.card, .was, #empty) { --soft: #bfb6c6; background: #302c36; color: #f4efe6; } :is(.card, a.was):hover { background: #3b3642; } .card .now { color: #f4efe6; } .was b, .card b { color: #ffd56b; } .was p { color: #ddd5e2; }
+.card[data-news] { background: #4a3f2a; } .card[data-news] .now::before { color: #2f2438; } #notice { background: #46385f; color: #f4efe6; }
+.pic { background: #1b191e; } ::-webkit-scrollbar-track { background: #1b191e; } ::-webkit-scrollbar-thumb { background: #6a5f76; border-color: #1b191e; } ::-webkit-scrollbar-thumb:hover { background: #8a7d98; }
 /* The conversation and its message box look like the Claude desktop app in dark mode. Its own typeface is not free to copy, so a computer without it shows Segoe UI or the system's. */
 #s-chat, #quick, #f-msg { --d-bg: #191919; --d-up: #1f1f1f; --d-text: #ffffffed; --d-soft: #ffffff91; --d-line: #ffffff1a; --d-wash: #ffffff0d; --d-blue: #84b9f3; margin: 0 -16px; background: var(--d-bg); color: var(--d-text); font: 14px/20px "Anthropic Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color-scheme: dark; }
 #s-chat, #s-chat[hidden] + #quick { margin-top: auto; } #panel > :is(.end, #d-story, #f-hire) { margin-bottom: 18px; }
@@ -235,7 +244,8 @@ aside .btn:not(.go, .no, #close) { background: #4a4354; } aside .btn:not(.go, .n
 #chat > li { max-width: 100%; overflow-wrap: anywhere; } #chat .me { align-self: flex-end; max-width: 85%; padding: 8px 12px; border-radius: 12px; background: var(--d-wash); white-space: pre-wrap; }
 #chat time { display: block; margin-bottom: 2px; font-size: 12px; line-height: 16px; color: var(--d-soft); } #chat .sys { font-size: 13px; color: var(--d-soft); } #chat .wait { color: var(--d-soft); } #chat .wait::before { content: "✻"; margin-right: 8px; color: #d97757; }
 #chat .doc { line-height: 22px; } #chat .doc > :first-child { margin-top: 0; } #chat .doc h4 { font-size: 15px; font-weight: 600; } #chat .doc li > i { color: var(--d-soft); } #chat .doc :is(td, th) { border-color: var(--d-line); }
-#chat :is(code, pre) { background: #ffffff14; border-radius: 5px; font-family: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; } #chat pre { padding: 10px 12px; border-radius: 8px; } #chat a { color: inherit; text-underline-offset: 3px; }
+#chat :is(code, pre) { background: #ffffff14; border-radius: 5px; font-family: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; } #chat pre { padding: 10px 12px; border-radius: 8px; } 
+#chat .fresh { display: flex; align-items: center; gap: 10px; color: #e58a6c; font-size: 12px; font-weight: 600; line-height: 16px; } #chat .fresh::before, #chat .fresh::after { content: ""; height: 6px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='6'%3E%3Cpath d='M0 3q3-4 6 0t6 0' fill='none' stroke='%23d97757' stroke-width='1.6'/%3E%3C/svg%3E") repeat-x left center; } #chat .fresh::before { flex: 1; } #chat .fresh::after { width: 24px; }
 #chat :is(.there, .ref) { background: #257de01f; color: var(--d-blue); border-radius: 6px; box-shadow: none; } #chat button:is(.there, .ref):hover { background: #257de040; } #chat .there small { background: #ffffff1a; color: var(--d-text); border-radius: 4px; } #chat .pic { box-shadow: 0 0 0 1px var(--d-line); border-radius: 4px; }
 #quick { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 16px 4px; } #quick:empty { display: none; } #quick button { border: 1px solid var(--d-line); border-radius: 999px; padding: 4px 12px 5px; background: none; color: var(--d-soft); font-size: 13px; cursor: var(--c-hand, pointer); } #quick button:hover { background: var(--d-wash); color: var(--d-text); }
 #f-msg { container-type: inline-size; position: sticky; bottom: 0; z-index: 2; padding: 8px 12px 12px; }
@@ -1417,7 +1427,7 @@ function openPanel(id, bell = waiting.has(id) || id === 'lead' && openId === id 
   const p = people.get(id), el = deskOf(id); if (!el || !state || p && p.leave) return;
   if (openId !== id) {
     if (openId) drafts[openId] = $('msg').value; $('msg').value = drafts[id] || '';
-    $('f-re').reset(); $('log').replaceChildren(); steps = []; replies = []; talk = []; allTalk = false; lastSaid = 0; flop = null; logKey = chatKey = ''; news = false; allSteps = false; $('more').hidden = true; report = job = ''; $('s-report').hidden = true; for (const d of folding()) d.open = (folds[deskKey(id)] || []).includes(SHUT[d.id] || d.id) !== (d.id in SHUT); sure(false);
+    $('f-re').reset(); $('log').replaceChildren(); steps = []; replies = []; talk = []; allTalk = false; lastSaid = 0; newFrom = null; flop = null; logKey = chatKey = ''; news = false; allSteps = false; $('more').hidden = true; report = job = ''; $('s-report').hidden = true; for (const d of folding()) d.open = (folds[deskKey(id)] || []).includes(SHUT[d.id] || d.id) !== (d.id in SHUT); sure(false);
     $('quick').replaceChildren(...(id === 'lead' ? ['How is the project going?', 'What is left to do?', 'What do you need from me?'] : ['Explain that more simply', 'What is left?', 'Wrap up now']).map(q => { const b = mk('button', q); b.type = 'button'; b.onclick = () => { $('msg').value = [$('msg').value.trim(), q].filter(Boolean).join('\n'); $('msg').focus(); showGuess(); }; return b; }));
   }
   const wasOpen = !!openId, other = openId !== id; if (other) { openedAt = Date.now(); play('open'); }
@@ -1469,7 +1479,7 @@ const inChat = () => !!hint && !!hint.chat && next === hint.text;
 function showGuess() { next = guess(); put($('use-say'), inChat() ? 'opens the chat, where you can say this' : 'fills in the gray suggestion'); $('msg').placeholder = inChat() ? `In the chat, say: “${next}”` : next || (openId === 'lead' ? 'Ask or tell Claude anything about this project.' : 'What should they do next?'); $('use').hidden = !next || !!$('msg').value || inChat() && $('open-app').hidden; }
 function useGuess() { if (inChat()) return $('open-app').hidden || $('open-app').click(); $('msg').value = next; $('msg').focus(); $('use').hidden = true; }
 $('mail').onclick = () => { if (newest) openPanel(newest.id, true); };
-function toAnswer() { const l = [...$('chat').children].filter(x => x.offsetParent).pop(); if (!jump || !l) return; jump = false; l.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); if (l.offsetHeight > $('panel').clientHeight - 126 - $('f-msg').offsetHeight) $('panel').scrollTop += l.getBoundingClientRect().top - $('panel').getBoundingClientRect().top - 126; }
+function toAnswer() { const l = [...$('chat').children].filter(x => x.offsetParent).pop(); if (!jump || !l) return; jump = false; l.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); const top = ($('chat').querySelector('.fresh') || l).getBoundingClientRect().top; if (l.getBoundingClientRect().bottom - top > $('panel').clientHeight - 126 - $('f-msg').offsetHeight) $('panel').scrollTop += top - $('panel').getBoundingClientRect().top - 126; }
 new ResizeObserver(() => $('panel').style.setProperty('--dock', $('f-msg').offsetHeight + 'px')).observe($('f-msg')); // what scrolls into view stops above the message box
 $('use').onclick = useGuess; $('msg').oninput = showGuess;
 let plan = null, planKey = '';
@@ -1515,6 +1525,7 @@ $('panel').addEventListener('click', e => {
 });
 $('s-chat').ontoggle = () => { const o = $('s-chat').open; if (o) news = false; else if (allTalk) { allTalk = false; chatKey = ''; } chatTitle(); };
 let allTalk = false, lastSaid = 0, flop = null, talk = []; // flop: why the latest request could not be sent; // what was said in the chat itself
+let faced = {}, newFrom = null; try { faced = JSON.parse(localStorage.officeShown || '{}'); } catch {} // the newest answer you have had in front of you, for each desk
 function fillChat(a) {
   const items = [], wait = waitingFor(a);
   for (const r of asksOf(openId)) {
@@ -1527,12 +1538,20 @@ function fillChat(a) {
   if (flop) items.push({ t: flop.t, who: 'sys', text: flop.text });
   items.sort((x, y) => x.t - y.t); if (wait) items.push({ who: 'wait', text: wait });
   $('s-chat').hidden = !items.length; said = items.filter(i => i.who !== 'wait').length; busy = (wait || '').split('. ')[0]; chatTitle();
-  const key = items.map(i => i.who === 'wait' ? 'wait' : i.who + i.t + i.text).join('|') + shownIn(items.map(i => i.text).join(' ')); if (key === chatKey) { if (wait) put($('chat').lastElementChild.firstChild, wait); return; } // only the progress changed: leave the list and the scrolling alone
+  const at = deskKey(openId), told = Math.max(0, ...items.filter(i => i.who === 'them').map(i => i.t)), mine = Math.max(0, ...items.filter(i => i.who === 'me').map(i => i.t));
+  if ($('s-chat').open && !document.hidden && !PAST && told > (faced[at] || 0)) { newFrom = faced[at] || null; faced[at] = told; try { localStorage.officeShown = JSON.stringify(Object.fromEntries(Object.entries(faced).slice(-200))); } catch {} }
+  if (newFrom && mine > told) newFrom = null; // you wrote back, so you have read it
+  const key = newFrom + '|' + items.map(i => i.who === 'wait' ? 'wait' : i.who + i.t + i.text).join('|') + shownIn(items.map(i => i.text).join(' ')); if (key === chatKey) { if (wait) put($('chat').lastElementChild.firstChild, wait); return; } // only the progress changed: leave the list and the scrolling alone
   const long = items.length > 6; $('older').hidden = !long; put($('older'), allTalk ? 'Show only the latest messages' : `Show ${Math.min(items.length, 30) - 4} earlier messages`);
   const newest = Math.max(0, ...items.map(i => i.t || 0)), more = newest > lastSaid; lastSaid = newest; const settled = Date.now() - openedAt > 2500; chatKey = key; // a panel that just opened stays at its summary
-  $('chat').replaceChildren(...items.slice(long && !allTalk ? -4 : -30).map(i => {
+  const row = i => {
     const li = mk('li'); li.className = i.who; if (i.who === 'wait') { const b = mk('span', i.text); b.className = 'busy'; li.append(b); return li; }
     if (i.who === 'them') { const d = mk('div', ...doc(i.text)); d.className = 'doc'; li.append(mk('time', i.from || a.name), d); } else li.append(...(i.from ? [mk('time', i.from)] : []), ...inline(i.text)); return li;
+  };
+  let from = newFrom; // the first answer after it gets the line above it
+  $('chat').replaceChildren(...items.slice(long && !allTalk ? -4 : -30).flatMap(i => {
+    if (!from || i.who !== 'them' || i.t <= from) return [row(i)];
+    from = null; return [Object.assign(mk('li', 'New'), { className: 'fresh' }), row(i)];
   }));
   if (!items.length) return;
   if (settled && !$('s-chat').open) { news = items[items.length - 1].who === 'them'; return chatTitle(); }
@@ -1642,7 +1661,7 @@ $('more').onclick = () => { if (allSteps) toStart($('s-log')); allSteps = !allSt
 const toStart = el => { const d = el.getBoundingClientRect().top - document.querySelector('.who').getBoundingClientRect().bottom; if (d < 0) $('panel').scrollTop += d; };
 $('panel').addEventListener('click', e => { const s = e.target.closest('summary'); if (s && s.parentNode.open) toStart(s.parentNode); });
 // The newest message comes first: opening the conversation goes to it, and older ones are added above without moving what you were reading.
-$('h-chat').addEventListener('click', () => { if (!$('s-chat').open) setTimeout(() => { if ($('s-chat').open) { jump = true; toAnswer(); } }, 260); }); // once it has unfolded
+$('h-chat').addEventListener('click', () => { if (!$('s-chat').open) setTimeout(() => { if ($('s-chat').open && openId) { fillChat(agentOf(openId)); jump = true; toAnswer(); } }, 260); }); // once it has unfolded
 $('older').onclick = () => {
   const first = $('chat').firstElementChild, end = $('chat').children.length, was = first && first.getBoundingClientRect().top; allTalk = !allTalk; chatKey = ''; fillPanel();
   if (!allTalk) { jump = true; return toAnswer(); }
