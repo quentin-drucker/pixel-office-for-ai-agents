@@ -291,7 +291,7 @@ details[open] > summary { box-shadow: 0 -14px var(--paper); } details[open] > su
       <div><h2 id="p-name" tabindex="-1"></h2><p id="p-role"></p></div>
       <button class="btn" id="close" aria-label="Close panel">×</button></div>
     <div class="glance no-hire" id="glance"><b id="p-head"></b><p id="p-now"></p><p class="job" id="p-job"></p><p id="p-time"></p></div>
-    <details id="s-plan" class="no-hire" open hidden><summary id="h-plan">Checklist</summary><div id="plan"><p id="plan-intro"></p><ul id="plan-list"></ul></div></details>
+    <details id="s-plan" class="no-hire" hidden><summary id="h-plan">Checklist</summary><div id="plan"><p id="plan-intro"></p><ul id="plan-list"></ul></div></details>
     <div id="live" class="no-hire" hidden><i></i><span id="live-text"></span><time id="live-time"></time></div>
     <details id="s-report" hidden><summary id="h-report">Read the full report</summary><div class="doc" id="p-report"></div></details>
     <section id="s-log" class="no-hire"><h3 id="h-log"><span>Latest steps</span><button type="button" id="more" hidden></button></h3><ol id="log" aria-labelledby="h-log"></ol></section>
@@ -300,11 +300,11 @@ details[open] > summary { box-shadow: 0 -14px var(--paper); } details[open] > su
       <label for="hi-effort">Effort</label><select id="hi-effort"><option value="medium">Medium (usual)</option><option value="high">High (slower, uses more)</option></select>
       <label for="hi-model">Model</label><select id="hi-model"><option value="opus">Opus (usual)</option><option value="sonnet">Sonnet</option><option value="haiku">Haiku</option></select>
       <button class="btn go">Hire</button> <button type="button" class="mic" aria-pressed="false" title="Voice typing: Ctrl+D, or T when you are not in a text box"><svg viewBox="0 0 11 14" width="17" height="21" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h3v1h1v6h-1v1h-3v-1h-1v-6h1zM1 5h1v4h1v1h5v-1h1v-4h1v5h-1v1h-3v2h2v1h-5v-1h2v-2h-3v-1h-1z"/></svg><span>Talk</span> <kbd>Ctrl+D</kbd></button><p class="hint" style="margin-top:9px">Claude adds the project background they need, then they walk in and start.</p></form>
-    <details id="s-chat" open hidden><summary id="h-chat">Conversation</summary><button type="button" id="older" hidden></button><ol id="chat" aria-labelledby="h-chat" aria-live="polite"></ol></details>
+    <details id="s-chat" hidden><summary id="h-chat">Conversation</summary><button type="button" id="older" hidden></button><ol id="chat" aria-labelledby="h-chat" aria-live="polite"></ol></details>
     <form id="f-msg" class="no-hire"><div id="quick"></div><label for="msg" id="l-msg">Send a message</label><textarea id="msg" required maxlength="4000"></textarea>
       <button class="btn go" id="send">Send</button> <button type="button" class="mic" aria-pressed="false" title="Voice typing: Ctrl+D, or T when you are not in a text box"><svg viewBox="0 0 11 14" width="17" height="21" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h3v1h1v6h-1v1h-3v-1h-1v-6h1zM1 5h1v4h1v1h5v-1h1v-4h1v5h-1v1h-3v2h2v1h-5v-1h2v-2h-3v-1h-1z"/></svg><span>Talk</span> <kbd>Ctrl+D</kbd></button> <button type="button" id="use" hidden><kbd>Tab</kbd> <span id="use-say">fills in the gray suggestion</span></button> <span class="hint" id="cost">Enter sends. Shift+Enter starts a new line.</span></form>
-    <details id="s-pics" class="no-hire" open hidden><summary id="h-pics">Pictures</summary><div id="pics"></div></details>
-    <details id="s-files" class="no-hire" open hidden><summary id="h-files">Files</summary><ul id="files"></ul></details>
+    <details id="s-pics" class="no-hire" hidden><summary id="h-pics">Pictures</summary><div id="pics"></div></details>
+    <details id="s-files" class="no-hire" hidden><summary id="h-files">Files</summary><ul id="files"></ul></details>
     <dl class="a-only"><div><dt>Steps</dt><dd id="p-steps"></dd></div><div><dt>Model</dt><dd id="p-model"></dd></div><div><dt>Effort</dt><dd id="p-effort"></dd></div></dl>
     <details id="d-story" class="l-only"><summary>What happened in this office</summary><ol id="story"></ol></details>
     <details id="d-brief" class="a-only"><summary>Full instructions from Claude</summary><div class="doc" id="p-brief"></div></details>
@@ -1132,7 +1132,7 @@ let elsewhere = [], rang2 = 0, looked = 0;
 function showElsewhere(list) {
   elsewhere = list.filter(newsIn).sort((a, b) => newsIn(b).t - newsIn(a).t); const o = elsewhere[0], e = $('done-top'); e.hidden = !o; if (!o) return;
   const one = elsewhere.length === 1, name = o.title || 'An unnamed chat'; put(e.firstChild, one ? '!' : String(elsewhere.length)); put(e.lastChild, one ? 'Done: ' + name : elsewhere.length + ' chats are done');
-  e.href = one ? o.url : '#' + [...flags(), 'all'].join('&'); e.onclick = () => { if (one) walkIn(o); }; e.title = one ? `${name}\n${newsIn(o).text}\nClick to go there.` : elsewhere.map(x => x.title || 'An unnamed chat').join('\n'); e.setAttribute('aria-label', one ? `${name} is done. Go to its office.` : `${elsewhere.length} other chats are done. See all offices.`);
+  e.href = one ? o.url + '&new' : '#' + [...flags(), 'all'].join('&'); e.onclick = () => { if (one) walkIn(o); }; e.title = one ? `${name}\n${newsIn(o).text}\nClick to go there.` : elsewhere.map(x => x.title || 'An unnamed chat').join('\n'); e.setAttribute('aria-label', one ? `${name} is done. Go to its office.` : `${elsewhere.length} other chats are done. See all offices.`);
   const t = newsIn(o).t; if (t > rang2) { rang2 = t; if (!document.hidden) play('answer', { gap: 2 }); put($('say'), one ? name + ' is done.' : e.lastChild.textContent); }
 }
 async function lookAround() { if (PAST || hall || Date.now() - looked < 5000) return; looked = Date.now(); try { showElsewhere((await api('/api/offices')).offices); } catch {} }
@@ -1146,7 +1146,7 @@ function showHall(list) {
       cards.set(o.id, c = { el, canvas: el.firstChild }); $('cards').append(el); appear(el);
     }
     c.o = o; if ($('cards').children[i] !== c.el) $('cards').insertBefore(c.el, $('cards').children[i] || null);
-    if (c.el.getAttribute('href') !== o.url) c.el.href = o.url;
+    const to = o.url + (newsIn(o) ? '&new' : ''); if (c.el.getAttribute('href') !== to) c.el.href = to;
     const [, b, now, team, project] = c.el.children; put(b, o.title || 'An unnamed chat'); c.el.title = (o.title || 'An unnamed chat') + '\nChat ID: ' + o.id;
     c.el.toggleAttribute('data-news', !!newsIn(o)); c.el.onclick = () => walkIn(o);
     put(now, newsIn(o) ? newsIn(o).text : o.lead.resting ? 'Claude is ready when you are' : o.now - o.lead.last > 120 ? 'Claude is quiet' : 'Claude: ' + (o.lead.activity && o.lead.activity.text || 'Working'));
@@ -1229,12 +1229,12 @@ function show(s) {
   // Claude's answer in the chat counts as seen once its panel is open, or you write again (the server then drops it)
   const mine = 'chat' + s.session.id, said = s.lead && s.lead.said, keep = t => { read[mine] = t; try { localStorage.officeRead = JSON.stringify(read); } catch {} }; if (!read[mine] && !PAST) keep(serverNow());
   let told2 = !PAST && !!said && said.t > read[mine]; const before = unread(L);
-  if (openId === 'lead' && !document.hidden && (told2 || before)) { bangT = Date.now() + 4000; if (told2) { keep(said.t); told2 = false; } }
-  if (openId) markRead(agentOf(openId));
+  if (openId === 'lead' && $('s-chat').open && !document.hidden && (told2 || before)) { bangT = Date.now() + 4000; if (told2) { keep(said.t); told2 = false; } }
+  if (openId && $('s-chat').open) markRead(agentOf(openId)); // folded up, it has not been seen
   if (s.lead && s.lead.news && !PAST && !document.hidden) api('/api/noticed', { t: s.lead.news.t }).catch(() => {});
   const fresh = unread(L) || told2; news += fresh;
   const inbox = [...people.values()].map(p => p.a).filter(a => !a.leaving && unread(a)).map(a => ({ id: a.id, name: a.name, t: a.reply.t })); if (fresh) inbox.push({ id: 'lead', name: 'Claude', t: Math.max(told2 ? said.t : 0, unread(L) ? L.reply.t : 0) });
-  inbox.sort((a, b) => b.t - a.t); if (inbox[0] && !first && inbox[0].t > (newest ? newest.t : 0) && inbox[0].t > rang) { rang = inbox[0].t; play('answer', { gap: 2 }); } newest = inbox[0]; $('mail').hidden = !newest; put($('mail').lastElementChild, inbox.length > 1 ? String(inbox.length) : ''); if (newest) $('mail').title = `${newest.name} answered. Click to read it.`; $('mail').setAttribute('aria-label', newest ? $('mail').title : '');
+  inbox.sort((a, b) => b.t - a.t); if (inbox[0] && !first && inbox[0].t > (newest ? newest.t : 0) && inbox[0].t > rang) { rang = inbox[0].t; play('answer', { gap: 2 }); } newest = inbox[0]; waiting = new Set(inbox.map(i => i.id)); $('mail').hidden = !newest; put($('mail').lastElementChild, inbox.length > 1 ? String(inbox.length) : ''); if (newest) $('mail').title = `${newest.name} answered. Click to read it.`; $('mail').setAttribute('aria-label', newest ? $('mail').title : '');
   $('bang').toggleAttribute('hidden', !fresh && Date.now() > bangT);
   const word = PAST ? 'Closed' : s.lead && s.lead.resting ? 'Ready when you are' : busy, told = fresh ? unread(L) ? 'I answered you' : 'Done! Click to read' : L.mail === 'queued' ? 'Your message is next' : L.mail ? 'Working on your message' : '';
   led($('lead'), PAST ? 'stopped' : s.lead && s.lead.resting ? 'done' : 'working', word); bubble($('lead'), told || quip, L.mail, fresh);
@@ -1269,7 +1269,7 @@ async function poll() {
     put($('notice'), trouble); $('notice').hidden = !trouble; $('hall').classList.toggle('closed', closed);
     timer = setTimeout(poll, closed ? 5000 : 2000); return;
   }
-  try { const s = await api('/api/state'); if (late()) return; show(s); closed = false; if (!settledIn) { redraw(); settledIn = true; } arrived(); } catch (e) { if (late()) return; closed = true; stored = e instanceof TypeError || e.name === 'TimeoutError'; arrived(); if (e instanceof TypeError && state) console.info('Office unreachable, retrying.'); }
+  try { const s = await api('/api/state'); if (late()) return; show(s); closed = false; if (!settledIn) { redraw(); settledIn = true; } arrived(); if (flags().includes('new')) { history.replaceState(null, '', '#' + flags().filter(f => f !== 'new').join('&')); openPanel('lead', true); } } catch (e) { if (late()) return; closed = true; stored = e instanceof TypeError || e.name === 'TimeoutError'; arrived(); if (e instanceof TypeError && state) console.info('Office unreachable, retrying.'); }
   notice(); if (!closed) lookAround(); if (openId && !closed) await detail().catch(console.error); if (late()) return;
   if (!PAST || closed && stored) timer = setTimeout(poll, closed ? 5000 : 1500);
 }
@@ -1346,20 +1346,23 @@ let openedAt = 0, drafts = {}, chatKey = '', replies = [], steps = [], logKey = 
 const deskOf = id => id === 'lead' || id === 'hire' ? $(id) : (people.get(id) || {}).el;
 const appear = (el, y = 6) => { if (!calm.matches) el.animate([{ opacity: 0, transform: `translateY(${y}px)` }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'ease-out' }); };
 let rang = 0, bangT = 0, newest = null, jump = false; // jump: go to the answer once the conversation is there
-function openPanel(id) {
+// Whatever says that there is a new answer (desk, bubble, envelope, another office's tag) leads straight to it.
+let waiting = new Set();
+function openPanel(id, bell = waiting.has(id) || id === 'lead' && openId === id && !$('bang').hidden) {
   const p = people.get(id), el = deskOf(id); if (!el || !state || p && p.leave) return;
   if (openId !== id) {
     if (openId) drafts[openId] = $('msg').value; $('msg').value = drafts[id] || '';
-    $('f-re').reset(); $('d-re').open = false; $('log').replaceChildren(); steps = []; replies = []; talk = []; allTalk = false; lastSaid = 0; flop = null; logKey = chatKey = ''; news = false; allSteps = false; $('more').hidden = true; report = job = ''; $('s-report').hidden = true; $('s-report').open = $('d-brief').open = false; sure(false);
+    $('f-re').reset(); $('log').replaceChildren(); steps = []; replies = []; talk = []; allTalk = false; lastSaid = 0; flop = null; logKey = chatKey = ''; news = false; allSteps = false; $('more').hidden = true; report = job = ''; $('s-report').hidden = true; for (const d of folding()) d.open = (folds[deskKey(id)] || []).includes(d.id); sure(false);
     $('quick').replaceChildren(...(id === 'lead' ? ['How is the project going?', 'What is left to do?', 'What do you need from me?'] : ['Explain that more simply', 'What is left?', 'Wrap up now']).map(q => { const b = mk('button', q); b.type = 'button'; b.onclick = () => { $('msg').value = [$('msg').value.trim(), q].filter(Boolean).join('\n'); $('msg').focus(); showGuess(); }; return b; }));
   }
   const wasOpen = !!openId, other = openId !== id; if (other) { openedAt = Date.now(); play('open'); }
   openId = id; $('panel').dataset.mode = p ? 'agent' : id;
   g = $('face').getContext('2d'); g.clearRect(0, 0, 24, 24); $('face').hidden = id === 'hire'; const look = p ? p.look : CLAUDE; torso(look, 4, 18, 8); head(look, 4, 7);
+  if (bell) { $('s-chat').open = true; jump = true; }
   if (state) show(state); detail();
   if (wasOpen) { if (other) for (const c of $('panel').children) appear(c); el.scrollIntoView({ block: 'center', behavior: calm.matches ? 'auto' : 'smooth' }); }
   else swingPanel(true, p || (id === 'hire' ? hireDesk : null));
-  if (ear) hush('', true); heard.textContent = ''; autoSize(); $('panel').scrollTop = 0; (id === 'hire' ? $('hi-text') : $('p-name')).focus({ preventScroll: true });
+  if (ear) hush('', true); heard.textContent = ''; autoSize(); $('panel').scrollTop = 0; (id === 'hire' ? $('hi-text') : $('p-name')).focus({ preventScroll: true }); if (bell && !other) setTimeout(() => { if (openId === id) { jump = true; toAnswer(); } }, 260); // once it has unfolded
 }
 function closePanel() {
   if (!openId) return; play('close'); if (ear) hush('', true); const el = deskOf(openId), p = people.get(openId); drafts[openId] = $('msg').value; openId = null;
@@ -1400,7 +1403,7 @@ function guess() {
 const inChat = () => !!hint && !!hint.chat && next === hint.text;
 function showGuess() { next = guess(); put($('use-say'), inChat() ? 'opens the chat, where you can say this' : 'fills in the gray suggestion'); $('msg').placeholder = inChat() ? `In the chat, say: “${next}”` : next || (openId === 'lead' ? 'Ask or tell Claude anything about this project.' : 'What should they do next?'); $('use').hidden = !next || !!$('msg').value || inChat() && $('open-app').hidden; }
 function useGuess() { if (inChat()) return $('open-app').hidden || $('open-app').click(); $('msg').value = next; $('msg').focus(); $('use').hidden = true; }
-$('mail').onclick = () => { if (!newest) return; const id = newest.id; $('s-chat').open = true; jump = true; if (openId !== id) openPanel(id); else toAnswer(); };
+$('mail').onclick = () => { if (newest) openPanel(newest.id, true); };
 function toAnswer() { const l = [...$('chat').children].filter(x => x.offsetParent).pop(); if (!jump || !l) return; jump = false; l.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); if (l.offsetHeight > $('panel').clientHeight - 90) $('panel').scrollTop += l.getBoundingClientRect().top - $('panel').getBoundingClientRect().top - 80; }
 $('use').onclick = useGuess; $('msg').oninput = showGuess;
 let plan = null, planKey = '';
@@ -1435,8 +1438,14 @@ function waitingFor(a) { // what is happening to the latest request, in words
 }
 let said = 0, busy = '', news = false; // for the title of a conversation that is folded up
 function chatTitle() { put($('h-chat'), (openId === 'hire' ? 'Your hires' : 'Conversation') + ` (${said})` + ($('s-chat').open ? '' : busy ? ' · ' + busy : news ? ' · New reply' : '')); }
-$('s-chat').open = (() => { try { return localStorage.officeChat !== 'folded'; } catch { return true; } })();
-$('s-chat').ontoggle = () => { const o = $('s-chat').open; if (o) news = false; else if (allTalk) { allTalk = false; chatKey = ''; } try { localStorage.officeChat = o ? 'open' : 'folded'; } catch {} chatTitle(); };
+// Every section starts folded. What you open or fold at a desk stays that way for that desk in this chat; what the office opens to show you something does not count.
+const folding = () => $('panel').querySelectorAll('details'), deskKey = id => state.session.id + '/' + id;
+let folds = {}; try { folds = JSON.parse(localStorage.officeFolds || '{}'); } catch {}
+$('panel').addEventListener('click', e => {
+  const d = e.target.closest('summary') && e.target.closest('details'); if (!d || !openId) return;
+  setTimeout(() => { const k = deskKey(openId), open = new Set(folds[k]); open[d.open ? 'add' : 'delete'](d.id); delete folds[k]; if (open.size) folds[k] = [...open]; folds = Object.fromEntries(Object.entries(folds).slice(-300)); try { localStorage.officeFolds = JSON.stringify(folds); } catch {} });
+});
+$('s-chat').ontoggle = () => { const o = $('s-chat').open; if (o) news = false; else if (allTalk) { allTalk = false; chatKey = ''; } chatTitle(); };
 let allTalk = false, lastSaid = 0, flop = null, talk = []; // flop: why the latest request could not be sent; // what was said in the chat itself
 function fillChat(a) {
   const items = [], wait = waitingFor(a);
@@ -1571,7 +1580,7 @@ $('older').onclick = () => {
   const same = $('chat').children[$('chat').children.length - end]; if (same) $('panel').scrollTop += same.getBoundingClientRect().top - was - 130; appear($('chat')); // 130: a glimpse of what is above
 };
 async function ask(action, more, btn) {
-  const id = openId; btn.disabled = true;
+  const id = openId; btn.disabled = true; $('s-chat').open = true; // so the reply is seen coming
   play('send'); try { await api('/api/request', { agent: id, action, ...more }); flop = null; put($('say'), VERB[action] + ' sent.'); await poll(); return true; }
   catch (e) { if (openId === id) { flop = { t: serverNow(), text: 'Not sent. ' + (e instanceof TypeError || e.name === 'TimeoutError' ? 'The office is closed.' : e.message) }; put($('say'), flop.text); $('s-chat').open = true; } }
   finally { btn.disabled = false; if (state) fillPanel(); if (flop && $('chat').lastElementChild) $('chat').lastElementChild.scrollIntoView({ block: 'nearest' }); }
