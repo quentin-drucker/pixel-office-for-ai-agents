@@ -12,13 +12,19 @@ jobs:
   test:
     strategy:
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - run: python3 skills/agent-office/tests/test_office.py
         shell: bash
+  test-mac: # on its own, because a wait for a free Mac should not hold up the page
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 skills/agent-office/tests/test_office.py
   deploy:
     needs: test
     runs-on: ubuntu-latest
