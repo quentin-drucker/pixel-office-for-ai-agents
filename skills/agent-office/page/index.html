@@ -70,6 +70,7 @@ a.was:hover { background: #fff; transform: translateX(3px); } .was canvas { flex
 #s-files { --tab: #a5d6a0; } #files { list-style: none; margin: 0; padding: 6px 0 4px 14px; border-left: 3px solid var(--tab); }
 #files li { display: flex; align-items: center; gap: 4px 10px; padding: 5px 0; border-bottom: 1px solid #e0d6c4; } #files li > div { flex: 1; min-width: 0; } #files small { display: block; color: var(--soft); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sheet { flex: none; width: 34px; height: 38px; display: grid; place-items: end center; padding-bottom: 5px; font: 700 9.5px/1 Consolas, monospace; color: #fff; background: linear-gradient(225deg, #fbf6ec 8px, transparent 0), var(--kind, #6b6274); box-shadow: inset 0 0 0 2px #0003; }
+.web { color: #1f5f99; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; cursor: var(--c-hand, pointer); overflow-wrap: anywhere; } .web::after { content: ' ↗'; font-weight: 400; } .web:hover { background: #d5e8f7; } .web:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .file { border: 0; padding: 0; background: none; font: inherit; text-align: left; text-decoration: underline; text-decoration-color: #4d8a57; text-decoration-thickness: 2px; text-underline-offset: 3px; cursor: var(--c-hand, pointer); overflow-wrap: anywhere; } .file:hover { background: #cfe8c9; }
 #files .btn { flex: none; padding: 5px 11px; font-size: 13px; }
 #d-body { flex: 1; min-height: 0; overflow: auto; margin: 0 12px 12px; background: #241a2d; padding: 0 0 14px; } #d-body h3 { position: sticky; top: 0; left: 0; margin: 0; padding: 9px 14px; font-size: 13.5px; background: #54465f; color: #ffd56b; } #d-body > p { padding: 10px 16px; margin: 0; }
@@ -134,7 +135,7 @@ main.closed canvas { filter: grayscale(.7) brightness(.6); }
 .desk:hover .plate, .desk:focus-visible .plate { background: #75492f; }
 .desk.sel .plate { background: var(--go); color: var(--ink); } .desk.sel .plate u { color: #4a3413; }
 #hire .plate { background: linear-gradient(#ffd976 0 2px, var(--go) 2px); color: var(--ink); } #hire .plate u { color: #4a3413; } #hire:hover .plate { background: #ffd976; }
-#lead .plate { display: flex; justify-content: center; align-items: baseline; gap: 8px; border: 0; width: calc(58 * var(--px)); background: linear-gradient(#fff0bd 0 2px, #f0c257 2px calc(100% - 3px), #b98122 0); color: #3a2510; } #lead .plate s { text-decoration: none; font-weight: 700; font-size: calc(var(--fs) - 1px); } #lead .plate::before, #lead .plate::after { content: "★"; font-size: calc(var(--fs) - 2px); color: #8a5a10; }
+#lead .plate { display: flex; justify-content: center; align-items: baseline; gap: 8px; border: 0; width: calc(58 * var(--px)); background: linear-gradient(#fff0bd 0 2px, #f0c257 2px calc(100% - 3px), #b98122 0); color: #3a2510; } #lead .plate s { white-space: nowrap; text-decoration: none; font-weight: 700; font-size: calc(var(--fs) - 1px); } #lead .plate::before, #lead .plate::after { content: "★"; font-size: calc(var(--fs) - 2px); color: #8a5a10; }
 #lead:hover .plate { filter: brightness(1.08); } #lead .led { width: calc(60 * var(--px)); }
 .note { position: absolute; left: 50%; transform: translateX(-50%) rotate(-1.5deg); max-width: 88%; padding: 1px 7px 2px; background: #d3e3ef;
   box-shadow: 1px 2px 0 #2f243866; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1184,7 +1185,7 @@ function show(s) {
   $('bang').toggleAttribute('hidden', !fresh && Date.now() > bangT);
   const word = PAST ? 'Closed' : s.lead && s.lead.resting ? 'Ready when you are' : busy, told = fresh ? unread(L) ? 'I answered you' : 'Done! Click to read' : L.mail === 'queued' ? 'Your message is next' : L.mail ? 'Working on your message' : '';
   led($('lead'), PAST ? 'stopped' : s.lead && s.lead.resting ? 'done' : 'working', word); bubble($('lead'), told || quip, L.mail, fresh);
-  put($('lead').querySelector('.plate s'), !PAST && s.lead && !s.lead.resting && leadTime() ? 'at it for ' + leadTime() : 'Team lead'); $('lead').setAttribute('aria-label', 'Claude, team lead. ' + (told || word));
+  put($('lead').querySelector('.plate s'), !PAST && s.lead && !s.lead.resting && leadTime() ? leadTime() : 'Team lead'); $('lead').setAttribute('aria-label', 'Claude, team lead. ' + (told || word));
   bubble($('hire'), out ? 'Finding someone' : '', out);
   for (const [id, p] of people) {
     p.el.dataset.status = p.a.status; const a = p.a, q = s.requests.filter(r => r.agent === id).pop(), fresh = q && q.action !== 'message' && (pending(q) || s.now - q.at < 120), note = p.el.querySelector('.note');
@@ -1224,7 +1225,7 @@ async function poll() {
 /* Reports are Markdown. Built from text nodes only, so nothing an agent writes can become real markup. */
 const mk = (tag, ...kids) => { const e = document.createElement(tag); e.append(...kids); return e; };
 const shorten = s => /^https?:\/\//.test(s) ? s.replace(/^https?:\/\/(www\.)?/, '').replace(/^([^/]+)\/.{18,}$/, '$1/…') : /^[^\s]*[\\/][^\s]+$/.test(s) ? s.replace(/[\\/]+$/, '').split(/[\\/]/).pop() : s;
-const INLINE = /\*\*(.+?)\*\*|`([^`]+)`|\[([^[\]]+)\]\([^)\s]+\)|(https?:\/\/[^\s)>,]+|\b[A-Za-z]:\\[^\s,;)`]+)|(?<![\w-])([\w-]+\.(?:png|jpe?g|gif|webp))\b/gi;
+const INLINE = /\*\*(.+?)\*\*|`([^`]+)`|\[([^[\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)|(https?:\/\/[^\s)>,]+|\b[A-Za-z]:\\[^\s,;)`]+)|(?<![\w-])([\w-]+\.(?:png|jpe?g|gif|webp))\b/gi;
 // Color codes get a small swatch in front. Numbers such as #123 are more likely an issue than a color.
 const COLOR = /(?<![\w&/#])(?:#(?:[0-9a-f]{8}|[0-9a-f]{6}|(?!\d+\b)[0-9a-f]{3,4})\b|(?:rgb|hsl)a?\([\d\s.,%/deg]{5,40}\))/gi;
 function tint(s) {
@@ -1235,14 +1236,20 @@ function tint(s) {
 let plain = false; // for text that is only measured or shortened
 const picNamed = name => pics.filter(p => p.name === name && p.agent === openId).pop() || pics.filter(p => p.name === name).pop();
 function picRef(name) { const p = !plain && picNamed(name); if (!p) return null; const b = mk('button', thumb(p, 'span'), name); b.type = 'button'; b.className = 'ref'; b.onclick = () => look(p); return b; }
+function webLink(to, text) { // a real link, only to the web; the address shows on hover, because an answer can call it anything
+  let u; try { u = new URL(to); } catch { return null; } if (plain || !/^https?:$/.test(u.protocol) || u.username || u.password) return null;
+  const a = mk('a', ...[].concat(text)); a.className = 'web'; a.href = u.href; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = u.href; return a;
+}
+const undo = s => { try { return decodeURIComponent(s); } catch { return s; } };
 function inline(s) {
   const out = []; let at = 0;
   for (const m of s.matchAll(INLINE)) {
     out.push(...tint(s.slice(at, m.index))); at = m.index + m[0].length;
-    if (m[5]) out.push(picRef(m[5]) || m[5]);
+    if (m[6]) out.push(picRef(m[6]) || m[6]);
     else if (m[1]) out.push(mk('strong', ...inline(m[1])));
-    else if (m[3]) { const f = fileRef(m[3]); out.push(...(f ? [f] : tint(m[3]))); }
-    else { const full = m[2] || m[4], ref = picRef(shorten(full)); if (ref) { out.push(ref); continue; } const f = fileRef(full), e = mk(m[2] ? 'code' : 'span', ...(f ? [f] : tint(shorten(full)))); if (e.textContent !== full) e.title = full; out.push(e); }
+    else if (m[3]) { const f = webLink(m[4], tint(m[3])) || fileRef(undo(m[4])) || fileRef(m[3]); out.push(...(f ? [f] : tint(m[3]))); }
+    else if (/^http/i.test(m[5])) { const full = m[5].replace(/[.;:!?'"*]+$/, ''); out.push(webLink(full, shorten(full)) || shorten(full), m[5].slice(full.length)); }
+    else { const full = m[2] || m[5], ref = picRef(shorten(full)); if (ref) { out.push(ref); continue; } const f = fileRef(full), e = mk(m[2] ? 'code' : 'span', ...(f ? [f] : tint(shorten(full)))); if (e.textContent !== full) e.title = full; out.push(e); }
   }
   return [...out, ...tint(s.slice(at))];
 }
