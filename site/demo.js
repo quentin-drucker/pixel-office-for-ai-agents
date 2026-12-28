@@ -54,7 +54,7 @@ window.OFFICE_DEMO = (() => {
     const status = c.stopped || a.stopped && !c.again ? 'stopped' : ended ? 'done' : a.quiet && !c.again ? 'quiet' : 'working';
     const k = Math.max(0, Math.floor((t - a.from) / 7)), [kind, text] = a.acts[k % a.acts.length];
     const mine = asks.filter(r => r.agent === id), m = mine.filter(r => r.action === 'message').pop(), age = m ? now - m.at : 0;
-    return { id, name: a.name, role: c.role || a.role, status, seed: a.seed, type: 'general-purpose', model: c.model || a.model || 'opus', effort: c.effort || a.effort || 'medium', fired: !!c.fired, started: T0 + a.from, last: status === 'quiet' ? T0 - 95 : status === 'working' ? now - 2 : T0 - 50,
+    return { id, name: a.name, role: c.role || a.role, status, seed: a.seed, type: 'general-purpose', model: c.model || a.model || 'opus', effort: c.effort || a.effort || 'medium', fired: !!c.fired, started: T0 + a.from, last: status === 'quiet' ? T0 - 95 : status === 'working' ? now - 2 : ended && a.done !== undefined ? T0 + Math.min(a.done, t) : Math.max(T0 - 50, T0 + a.from),
       leaving: mine.some(r => r.action === 'fire' && r.status !== 'done'), steps: status === 'working' ? k + 3 : Math.min(k, 60) + 3, activity: { kind, text },
       ...(m && { mail: age < 3 ? 'queued' : age < 5 ? 'passing' : age < 9 ? 'thinking' : null, reply: age < 9 ? null : { t: m.at + 9, text: m.answer } }) };
   };
