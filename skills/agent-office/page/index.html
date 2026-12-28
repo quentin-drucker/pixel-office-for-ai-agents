@@ -246,7 +246,7 @@ aside .btn:not(.go, .no, #close) { background: #4a4354; } aside .btn:not(.go, .n
 #f-msg #tools .mic[aria-pressed=true] { background: #d977572e; color: #f0a78d; } #f-msg .mic svg { width: 13px; height: 16px; } #f-msg kbd { margin: 0; padding: 0 5px; border-radius: 4px; background: #ffffff14; color: inherit; font-size: 11px; line-height: 18px; box-shadow: none; }
 #f-msg #chat-app { background: #257de01f; color: var(--d-blue); } #f-msg #chat-app:hover { background: #257de040; } #f-msg [hidden] { display: none !important; }
 #send { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; height: 32px; padding: 0 7px; border: 0; border-radius: 8px; background: #d97757; color: #191919; font-size: 13px; font-weight: 600; cursor: var(--c-hand, pointer); } #send:hover { background: #e58a6c; } #send:disabled { opacity: .5; } #send-say:empty { display: none; }
-#voice { display: block; margin-top: 5px; padding: 0; border: 0; background: none; color: #84b9f3; font-size: 13px; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: var(--c-hand, pointer); }
+#voice { display: flex; width: fit-content; margin: 7px 0 5px; padding: 2px; background: #00000059; border-radius: 8px; } #voice button { border: 0; padding: 4px 11px; border-radius: 6px; background: none; color: #ffffffa8; font: inherit; font-weight: 600; cursor: var(--c-hand, pointer); } #voice button:hover:not(:disabled) { color: #fff; } #voice button[aria-pressed=true] { background: #ffffff26; color: #fff; } #voice button:disabled { opacity: .45; cursor: var(--c-no, not-allowed); } #heard small { display: block; font-size: 12.5px; line-height: 1.4; color: #ffffffa8; }
 #f-msg #heard { order: 9; flex: 1 0 100%; margin: 4px 0 0; background: #ffffff0d; color: var(--d-text); border-left: 0; border-radius: 8px; font-size: 13px; }
 #panel { display: flex; flex-direction: column; padding-bottom: 0; scroll-padding: 118px 0 calc(var(--dock, 0px) + 12px); } #panel > * { flex: none; } #panel[data-mode=hire]::after, .past #panel::after { content: ""; flex: none; height: 22px; }
 #panel:not([data-mode=lead]) #chat-app { display: none; }
@@ -1671,30 +1671,36 @@ async function talkTo() {
   const at = document.activeElement, box = at && at.tagName === 'TEXTAREA' ? at : $(openId === 'hire' ? 'hi-text' : 'msg'); if (!box.offsetParent) return;
   (box.form.querySelector('.mic') || box.form.querySelector('.btn')).after(heard); box.focus({ preventScroll: true }); requestAnimationFrame(() => heard.previousElementSibling.scrollIntoView({ block: 'center', behavior: calm.matches ? 'auto' : 'smooth' }));
   if (!Speech) return hush('This browser has no voice typing. Chrome and Edge do.' + (/Win/.test(navigator.platform) ? ' On Windows, Windows key + H works in any app.' : ''));
-  const lang = navigator.language || 'en-US'; let here = 'unavailable', want, picked = ''; earBusy = true; try { picked = localStorage.officeVoice || ''; } catch {}
+  const lang = navigator.language || 'en-US'; let here = 'unavailable', want; earBusy = true;
+  try { if (Speech.available) for (const quality of ['dictation', 'command']) { want = { langs: [lang], processLocally: true, quality }; here = await Speech.available(want); if (here !== 'unavailable') break; } } catch { here = 'unavailable'; }
+  const can = here !== 'unavailable'; let local = false, told = false; try { local = can && sessionStorage.officeVoice === 'local'; told = /better|online/.test(localStorage.officeVoice); } catch {}
   try {
-    if (Speech.available && picked !== 'better') for (const quality of ['dictation', 'command']) { want = { langs: [lang], processLocally: true, quality }; here = await Speech.available(want); if (here !== 'unavailable') break; }
-    if (here === 'downloading') return hush('The speech pack is still downloading. Try again in a minute.');
-    if (here === 'downloadable') {
-      if (offered !== 'pack') { offered = 'pack'; return hush('Your browser needs a one-time speech pack, so that your voice stays on this computer. Press again to download it.'); }
-      heard.textContent = 'Getting the speech pack…'; if (!await Speech.install(want)) return hush('The speech pack could not be downloaded. Try again later.');
+    if (local && here === 'downloading') { hush('The speech pack is still downloading. Try again in a minute.'); return voiceChoice(true, can); }
+    if (local && here === 'downloadable') {
+      if (offered !== 'pack') { offered = 'pack'; hush('This needs a one-time download from your browser, a speech pack. Press Talk again to get it.'); return voiceChoice(true, can); }
+      heard.textContent = 'Getting the speech pack…'; if (!await Speech.install(want)) { hush('The speech pack could not be downloaded. Try again later.'); return voiceChoice(true, can); }
     }
-  } catch { here = 'unavailable'; } finally { earBusy = false; }
-  if (here === 'unavailable' && picked !== 'online' && picked !== 'better') {
-    if (offered !== 'online') { offered = 'online'; return hush("This browser can't do voice typing on this computer alone. Press again to use its online service: your voice then goes to the browser's maker, such as Google."); }
+  } catch { return hush('The speech pack could not be downloaded. Try again later.'); } finally { earBusy = false; }
+  if (!local && !told) { // nobody's voice goes online before they have read this once
+    if (offered !== 'online') { offered = 'online'; hush('Before you start: press Talk again to begin.'); return voiceChoice(false, can); }
     try { localStorage.officeVoice = 'online'; } catch {}
   }
-  if (box.offsetParent) listenIn(box, lang, here !== 'unavailable', here !== 'unavailable' || picked === 'better');
+  if (box.offsetParent) listenIn(box, lang, local, can);
 }
 // The small speech model of the browser knows neither our names nor when to leave a word out.
 const tidy = (text, lang) => !/^en/i.test(lang) ? text : text.replace(/(^|[.?!]\s+)?\b(?:u+m+|u+h+m*|erm+|hm+)\b(?!-)[,.…]*\s*(\w)?/gi, (all, start, next = '') => (start || '') + (start !== undefined ? next.toUpperCase() : next)).replace(/\b(the|a|I|to|and|of|in)(?:\s+\1\b)+/gi, '$1');
 const jargon = () => [...new Set(['Claude', 'Claude Code', 'Claude Desktop', 'team lead', 'Codex', 'Codex Wing', 'agent office', 'subagent', 'subagents', 'cubicle', 'side panel', 'collapse', 'GitHub', 'repo', 'commit', 'UI', state.session.project, ...[...people.values()].map(q => q.a.name)])].filter(Boolean);
 let plainWords = false;
-function voiceChoice(here) { // where the voice goes is your choice; the online service hears better
-  const b = document.createElement('button'); b.type = 'button'; b.id = 'voice'; b.textContent = here ? 'More accurate: use the online service (your voice goes to the browser’s maker, such as Google)' : 'Keep my voice on this computer (less accurate)';
-  b.onpointerdown = e => e.preventDefault(); b.onclick = () => { try { localStorage.officeVoice = here ? 'better' : 'local'; } catch {} hush(); setTimeout(talkTo, 400); }; heard.append(' ', b);
+function voiceChoice(local, can) { // accurate unless you switch it off, which lasts until this tab is closed
+  const row = document.createElement('div'), why = document.createElement('small'); row.id = 'voice'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Who turns your speech into text');
+  for (const [mine, name] of [[false, 'More accurate'], [true, 'Private']]) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed', local === mine); b.disabled = mine && !can;
+    b.onpointerdown = e => e.preventDefault(); b.onclick = () => { if (local === mine) return; try { mine ? sessionStorage.officeVoice = 'local' : delete sessionStorage.officeVoice; } catch {} hush(); setTimeout(talkTo, 400); }; row.append(b);
+  }
+  why.textContent = local ? 'Your voice stays on this computer. It mishears more. Used until you close this tab.' : "Your voice goes to your browser's maker (Google, in Chrome), which turns it into text. Free, and it uses none of your Claude plan." + (can ? '' : ' This browser has no private option.');
+  heard.append(row, why);
 }
-function listenIn(box, lang, here, choice) {
+function listenIn(box, lang, here, can) {
   const r = ear = new Speech(); let base = box.value, last = base, from = 0, count = 0;
   const wait = () => { clearTimeout(hush.timer); hush.timer = setTimeout(() => hush('Stopped listening after a minute of silence.'), 60000); };
   r.lang = lang; r.continuous = r.interimResults = true; if ('unspokenPunctuation' in r) r.unspokenPunctuation = true;
@@ -1704,10 +1710,10 @@ function listenIn(box, lang, here, choice) {
     const said = tidy([...e.results].slice(from).map(x => x[0].transcript).join('').trimStart(), lang); count = e.results.length; if (ear === r) wait();
     box.value = last = (base + (said && base && !/\s$/.test(base) ? ' ' : '') + said).slice(0, 4000); box.dispatchEvent(new Event('input')); box.scrollTop = box.scrollHeight;
   };
-  r.onerror = e => { if (e.error === 'phrases-not-supported') { plainWords = true; if (ear === r) { hush('', true); setTimeout(() => box.offsetParent && listenIn(box, lang, here, choice), 300); } return; } if (ear === r && e.error !== 'no-speech' && e.error !== 'aborted') hush(HEAR[e.error] || 'Voice typing stopped working. Try again.'); };
+  r.onerror = e => { if (e.error === 'phrases-not-supported') { plainWords = true; if (ear === r) { hush('', true); setTimeout(() => box.offsetParent && listenIn(box, lang, here, can), 300); } return; } if (ear === r && e.error !== 'no-speech' && e.error !== 'aborted') { hush(HEAR[e.error] || 'Voice typing stopped working. Try again.'); if (e.error === 'network') voiceChoice(here, can); } };
   r.onend = () => setTimeout(() => { if (ear !== r) return; base = last = box.value; from = count = 0; try { r.start(); } catch { hush('Voice typing stopped. Press again to go on.'); } }, 300); // browsers stop by themselves after a pause
   try { r.start(); } catch { return hush('Voice typing could not start. Try again.'); }
-  wait(); heard.textContent = 'Listening. Ctrl+D stops' + (box.id === 'msg' ? ', Enter sends.' : '.') + (here ? '' : " Your voice goes to the browser's online service."); if (choice) voiceChoice(here);
+  wait(); heard.textContent = 'Listening. Ctrl+D stops' + (box.id === 'msg' ? ', Enter sends.' : '.'); voiceChoice(here, can);
   for (const b of document.querySelectorAll('.mic')) { b.setAttribute('aria-pressed', 'true'); b.children[1].textContent = 'Listening'; }
 }
 for (const b of document.querySelectorAll('.mic')) { b.onpointerdown = e => e.preventDefault(); b.onclick = talkTo; }

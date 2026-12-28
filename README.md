@@ -20,7 +20,7 @@ small office: who is working, on what, and who is done. Click one to read its wo
 | **Open** | See exactly which lines of a file changed, or open it in its usual app. Nothing is ever run. |
 | **Notice** | An exclamation mark and an envelope appear when there is an answer you have not seen. |
 | **Time** | How long everyone has worked, per step, and how much of it was thinking or running tools. |
-| **Talk** | Ctrl+D turns on voice typing. The browser does it, on your computer where it can. You can switch to its online service, which usually hears better. |
+| **Talk** | Ctrl+D turns on voice typing. The browser's online service does the listening, after telling you so once. Switch to **Private** to keep your voice on your computer where the browser can, with more mistakes. |
 | **Listen** | Quiet office sounds for clicks, messages, arrivals and new answers. The **Sound** button in the top bar turns them off (or press M) and has a volume slider. |
 | **Plan ahead** | A battery shows what is left of your Claude plan. Hover for each limit and its reset time. It updates every 5 minutes or on a click, without using any of the plan. |
 | **Look** | Screenshots an agent worked with appear beside its steps. Click one to enlarge it and page through all of them. Color codes get a swatch. |
