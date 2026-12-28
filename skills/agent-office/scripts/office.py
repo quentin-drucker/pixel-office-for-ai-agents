@@ -901,7 +901,8 @@ def all_offices(office, info):
                 asking[i] = askers.submit(peek, i)
         looks = {i: asking[i] for i in others}
     # An open office answers in milliseconds, a closed port takes Windows two seconds. Late answers count at the page's next look.
-    wait(looks.values(), timeout=1.5)
+    # One that was closed is asked again now and then, but nobody waits for it.
+    wait([look for i, look in looks.items() if i not in gone or gone[i][0] != written(STATE / f"{i}.json")], timeout=1.5)
     for i, look in looks.items():
         if look.done():
             latest[i] = look.result()

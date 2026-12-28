@@ -53,7 +53,7 @@ header h1 { margin: 0; font-size: 20px; line-height: 1.25; color: #ffd56b; text-
 :is(#open-app, #chat-app) { flex: none; border: 0; padding: 0; background: none; font-weight: 700; font-size: 14px; color: #fff; cursor: var(--c-hand, pointer); filter: drop-shadow(0 3px 0 #241a2d); transition: transform .2s ease-out; }
 :is(#open-app, #chat-app) span { display: block; padding: 7px 26px 8px 13px; white-space: nowrap; background: linear-gradient(#7d97c8 0 3px, #4d6496 3px calc(100% - 4px), #394b75 0); clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%); }
 :is(#open-app, #chat-app):hover { transform: translateX(4px); } :is(#open-app, #chat-app):hover span { filter: brightness(1.15); } body.hall #open-app { display: none; }
-#h-chat { display: flex; align-items: center; gap: 10px; } #h-chat::after { flex: none; margin: 0; } #t-chat { flex: 1; min-width: 0; } #chat-app { font-size: 13px; margin: -5px 0; } #chat-app span { padding: 4px 20px 5px 10px; }
+#chat-app { float: right; margin: 10px 0 6px 10px; }
 /* A wooden sign that hangs from the top bar into the room. */
 header { position: relative; z-index: 3; }
 #all-wrap { position: relative; align-self: start; margin: 32px 0 -34px; transition: transform .3s ease-out; } #all-top { display: block; padding: 0; border: 0; background: none; cursor: var(--c-hand, pointer); }
@@ -305,9 +305,9 @@ details[open] > summary { box-shadow: 0 -14px var(--paper); } details[open] > su
       <label for="hi-effort">Effort</label><select id="hi-effort"><option value="medium">Medium (usual)</option><option value="high">High (slower, uses more)</option></select>
       <label for="hi-model">Model</label><select id="hi-model"><option value="opus">Opus (usual)</option><option value="sonnet">Sonnet</option><option value="haiku">Haiku</option></select>
       <button class="btn go">Hire</button> <button type="button" class="mic" aria-pressed="false" title="Voice typing: Ctrl+D, or T when you are not in a text box"><svg viewBox="0 0 11 14" width="17" height="21" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h3v1h1v6h-1v1h-3v-1h-1v-6h1zM1 5h1v4h1v1h5v-1h1v-4h1v5h-1v1h-3v2h2v1h-5v-1h2v-2h-3v-1h-1z"/></svg><span>Talk</span> <kbd>Ctrl+D</kbd></button><p class="hint" style="margin-top:9px">Claude adds the project background they need, then they walk in and start.</p></form>
-    <details id="s-chat" hidden><summary id="h-chat"><span id="t-chat">Conversation</span><button type="button" id="chat-app" class="l-only" title="Opens this chat in the Claude desktop app" hidden><span>Open this chat</span></button></summary><button type="button" id="older" hidden></button><ol id="chat" aria-labelledby="t-chat" aria-live="polite"></ol></details>
+    <details id="s-chat" hidden><summary id="h-chat">Conversation</summary><button type="button" id="older" hidden></button><ol id="chat" aria-labelledby="h-chat" aria-live="polite"></ol></details>
     <form id="f-msg" class="no-hire"><div id="quick"></div><label for="msg" id="l-msg">Send a message</label><textarea id="msg" required maxlength="4000"></textarea>
-      <button class="btn go" id="send">Send</button> <button type="button" class="mic" aria-pressed="false" title="Voice typing: Ctrl+D, or T when you are not in a text box"><svg viewBox="0 0 11 14" width="17" height="21" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h3v1h1v6h-1v1h-3v-1h-1v-6h1zM1 5h1v4h1v1h5v-1h1v-4h1v5h-1v1h-3v2h2v1h-5v-1h2v-2h-3v-1h-1z"/></svg><span>Talk</span> <kbd>Ctrl+D</kbd></button> <button type="button" id="use" hidden><kbd>Tab</kbd> <span id="use-say">fills in the gray suggestion</span></button> <span class="hint" id="cost">Enter sends. Shift+Enter starts a new line.</span></form>
+      <button class="btn go" id="send">Send</button> <button type="button" class="mic" aria-pressed="false" title="Voice typing: Ctrl+D, or T when you are not in a text box"><svg viewBox="0 0 11 14" width="17" height="21" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h3v1h1v6h-1v1h-3v-1h-1v-6h1zM1 5h1v4h1v1h5v-1h1v-4h1v5h-1v1h-3v2h2v1h-5v-1h2v-2h-3v-1h-1z"/></svg><span>Talk</span> <kbd>Ctrl+D</kbd></button> <button type="button" id="chat-app" class="l-only" title="Opens this chat in the Claude desktop app" hidden><span>Open this chat</span></button> <button type="button" id="use" hidden><kbd>Tab</kbd> <span id="use-say">fills in the gray suggestion</span></button> <span class="hint" id="cost">Enter sends. Shift+Enter starts a new line.</span></form>
     <details id="s-pics" class="no-hire" hidden><summary id="h-pics">Pictures</summary><div id="pics"></div></details>
     <details id="s-files" class="no-hire" hidden><summary id="h-files">Files</summary><ul id="files"></ul></details>
     <dl class="a-only"><div><dt>Steps</dt><dd id="p-steps"></dd></div><div><dt>Model</dt><dd id="p-model"></dd></div><div><dt>Effort</dt><dd id="p-effort"></dd></div></dl>
@@ -1466,7 +1466,7 @@ function waitingFor(a) { // what is happening to the latest request, in words
   return { queued: 'Claude will pass this on after the current step.' + now, passing: 'Claude is passing it on', thinking: a.name + ' is thinking', working: `${a.name} got it and is working: ${a.activity && a.activity.text}` }[a.mail] || '';
 }
 let said = 0, busy = '', news = false; // for the title of a conversation that is folded up
-function chatTitle() { put($('t-chat'), (openId === 'hire' ? 'Your hires' : 'Conversation') + ` (${said})` + ($('s-chat').open ? '' : busy ? ' · ' + busy : news ? ' · New reply' : '')); }
+function chatTitle() { put($('h-chat'), (openId === 'hire' ? 'Your hires' : 'Conversation') + ` (${said})` + ($('s-chat').open ? '' : busy ? ' · ' + busy : news ? ' · New reply' : '')); }
 // Every section starts folded, except the checklist ('plan-shut' notes that it was folded). What you open or fold at a desk stays that way for that desk in this chat; what the office opens to show you something does not count.
 const folding = () => $('panel').querySelectorAll('details'), deskKey = id => state.session.id + '/' + id;
 let folds = {}; try { folds = JSON.parse(localStorage.officeFolds || '{}'); } catch {}
@@ -1672,7 +1672,7 @@ addEventListener('keydown', e => {
 }, true);
 $('msg').onkeydown = e => { if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey && next && !$('msg').value) { e.preventDefault(); useGuess(); return; } if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('f-msg').requestSubmit(); } };
 let told = 0;
-$('chat-app').onclick = e => { e.preventDefault(); e.stopPropagation(); $('open-app').click(); }; // on the bar that folds the conversation, without folding it
+$('chat-app').onclick = () => $('open-app').click();
 $('open-app').onclick = async () => {
   const label = x => { put($('open-app').firstChild, x); put($('chat-app').firstChild, x); }; label('Opening…');
   try { await api('/api/open', PAST ? { past: PAST } : {}); put($('say'), 'The chat opens in the Claude app.'); } catch (e) { label('Could not open it'); put($('say'), e.message); }

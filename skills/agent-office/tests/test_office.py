@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Self-test: a made-up session in a temp folder, the real server, real HTTP."""
-import json, os, re, shutil, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request
+import json, os, re, shutil, subprocess, sys, tempfile, threading, time, types, urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -469,6 +469,13 @@ with tempfile.TemporaryDirectory() as tmp:  # the history and the shared convers
         except ValueError:
             refused += 1
     check("only chats the app knows can be opened", refused == 4 and len(went) == 1, went)
+    shut = office.STATE / "chat-shut-0001.json"
+    shut.write_text(json.dumps({"port": 9, "key": "x"}), encoding="utf-8")
+    office.gone["chat-shut-0001"] = (shut.stat().st_mtime, 0)  # found closed a while ago, so it is time to ask again
+    office.peek, office.summary = lambda session: time.sleep(1.2), lambda s, info: {"id": "", "title": ""}
+    before = time.time()
+    office.all_offices(types.SimpleNamespace(session="chat-look-0001", lock=threading.Lock(), state=dict), {"port": 1, "key": "k"})
+    check("asking a closed office again holds nobody up", time.time() - before < 1, time.time() - before)
 
 print(f"\n{ok} passed, {bad} failed")
 sys.exit(bool(bad))
