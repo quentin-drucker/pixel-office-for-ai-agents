@@ -478,7 +478,7 @@ class Office:
         self.lead, self.agents, self.lock = Transcript(self.main, tail=2_000_000), {}, threading.RLock()
         self.file = STATE / f"{session}.requests.json"
         self.requests = json.loads(self.file.read_text(encoding="utf-8")) if self.file.exists() else []
-        self.heard = 0.0
+        self.heard, self.noticed = 0.0, time.time()  # noticed: up to when Claude's answers were on screen here
         self.skipped, self.before = self.lead.pos, None
         self.named, self.title = None, ""
         self.albums = {}
@@ -526,6 +526,17 @@ class Office:
         """The agent's reports, each marked if it answers a message from the page."""
         sent = [r["text"].strip() for r in self.requests if r["agent"] == aid and r["action"] == "message"]
         return [{"t": x["t"], "text": x["text"], "answer": any(s in got for s in sent for got in x["to"])} for x in t.replies]
+
+    def notice(self, b):
+        """The page showed Claude's answer of that time, so other offices need not point to it any more."""
+        t = b.get("t")
+        if isinstance(t, (int, float)) and not isinstance(t, bool):
+            self.noticed = max(self.noticed, min(t, time.time()))
+        return {"ok": True}
+
+    def news(self):
+        said = self.said()
+        return said if said and said["t"] > self.noticed else None
 
     def said(self):
         """Claude's closing answer in the chat, until the user writes again or Claude goes back to work."""
@@ -582,7 +593,7 @@ class Office:
             self.lead.update()
             return {"session": {"id": self.session, "project": Path(self.lead.cwd or "").name, "title": self.chat_name(), "opened": opened(saved(self.session)), "app": bool(app_link(self.session))},
                     "listening": time.time() - self.heard < 5, "now": time.time(), "usage": read_json(STATE / "usage.json", None), "page": int(PAGE.stat().st_mtime),
-                    "lead": {"activity": self.lead.activity(), "last": self.lead.last, "resting": self.lead.end is not None, "said": self.said(), "clock": self.album("lead", self.main).clock},
+                    "lead": {"activity": self.lead.activity(), "last": self.lead.last, "resting": self.lead.end is not None, "said": self.said(), "news": self.news(), "clock": self.album("lead", self.main).clock},
                     "agents": self.people(), "requests": [r for n, r in enumerate(self.requests, 1)
                                                           if r["status"] in ("queued", "seen") or n > len(self.requests) - 40]}
 
@@ -736,7 +747,8 @@ def handler(office, key, used):
             elif self.path != "/" and not hmac.compare_digest((self.headers.get("X-Office-Key") or "").encode(), key.encode()):
                 self.reply(403, {"error": "Missing or wrong key."})
             else:
-                used[0] = time.time()
+                if not self.path.endswith("?peek"):  # a look from another office does not keep this one open
+                    used[0] = time.time()
                 return True
 
         def do_GET(self):
@@ -781,7 +793,7 @@ def handler(office, key, used):
                 if not isinstance(body, dict):
                     raise ValueError("Not a request.")
                 act = {"/api/request": office.ask, "/api/take": lambda b: office.take(),
-                       "/api/usage": lambda b: check_usage(), "/api/seen": office.seen, "/api/done": office.close, "/api/open": lambda b: open_chat(b.get("past") or office.session),
+                       "/api/usage": lambda b: check_usage(), "/api/noticed": office.notice, "/api/seen": office.seen, "/api/done": office.close, "/api/open": lambda b: open_chat(b.get("past") or office.session),
                        "/api/file": lambda b: (look_back(b["past"]) if isinstance(b.get("past"), str) else office).open_file(b)}.get(self.path)
                 self.reply(200, act(body)) if act else self.reply(404, {"error": "Not found."})
             except ValueError as e:
@@ -859,7 +871,7 @@ def peek(session):
         info = saved(session)
         if not info or gone.get(session, (0, 0))[0] == wrote and time.time() < gone[session][1]:
             return None
-        s = call(info, "/api/state", timeout=3)
+        s = call(info, "/api/state?peek", timeout=3)
         if s["session"]["id"] == session:
             return summary(s, info)
     except (OSError, ValueError, KeyError, TypeError, AttributeError, http.client.HTTPException):

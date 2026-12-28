@@ -26,7 +26,7 @@ small office: who is working, on what, and who is done. Click one to read its wo
 | **Look** | Screenshots an agent worked with appear beside its steps. Click one to enlarge it and page through all of them. Color codes get a swatch. |
 | **Steer** | Message, reassign, stop or fire an agent, or hire a new one. |
 | **Talk to Claude** | Click the big desk. It is the same conversation as your chat. |
-| **See every chat** | *All offices* shows all open offices on one street, and the earlier ones below, to look back at. |
+| **See every chat** | *All offices* shows all open offices on one street, and the earlier ones below, to look back at. A gold tag by its sign tells you when another chat is done. |
 | **Go to the chat** | *Open this chat* brings up the chat in the Claude desktop app. Links and commands that only work there carry a purple tag that does the same. |
 
 ![The side panel of a finished agent, with a one-sentence result, the full report, quick questions and a message box](docs/panel.png)

@@ -289,6 +289,19 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) if sys.version_info
             check("one office's key does not open the other", e.code == 403, e.code)
         both = ask(one, "/api/offices")["offices"]
         check("all offices, from any of them", sorted(o["url"] for o in both) == sorted([one, two]) and [o["id"] for o in both if o.get("here")] == [chats[0]], both)
+        def finish(chat, text):
+            with (folder / f"{chat}.jsonl").open("a", encoding="utf-8") as f:
+                f.write(json.dumps({"type": "assistant", "uuid": text, "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S.999Z", time.gmtime()), "message": {"role": "assistant", "stop_reason": "end_turn", "content": [{"type": "text", "text": text}]}}) + "\n")
+        def news():
+            return next(o for o in ask(one, "/api/offices")["offices"] if o["id"] == chats[1])["lead"]["news"]
+        check("nothing new in the other office yet", news() is None, news())
+        time.sleep(1.1)
+        finish(chats[1], "All finished over here.")
+        time.sleep(1.1)
+        fresh = news()
+        check("another office sees that this one finished", fresh and fresh["text"] == "All finished over here.", fresh)
+        ask(two, "/api/noticed", {"t": fresh["t"] if fresh else 0})
+        check("and stops once it was seen there", news() is None, news())
         check("each with its own name", {o["id"]: o["title"] for o in both} == {chats[0]: "Renamed in the terminal", chats[1]: "Please help with chat-two-0002"}, both)
         try:
             ask(two, "/api/offices", key="nope")
