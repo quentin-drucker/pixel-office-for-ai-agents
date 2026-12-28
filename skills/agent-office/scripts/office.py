@@ -1155,6 +1155,7 @@ def main():
     ap.add_argument("args", nargs="*")
     ap.add_argument("--session", default=os.environ.get("CLAUDE_CODE_SESSION_ID", ""))
     ap.add_argument("--failed", action="store_true")
+    ap.add_argument("--chat", action="store_true")  # suggest: only counts when said in the chat itself
     a = ap.parse_intermixed_args()
     off = STATE / "off"
     if a.command in ("on", "off"):
@@ -1173,7 +1174,7 @@ def main():
             raise SystemExit("error: one short sentence, at most 160 characters")
         STATE.mkdir(parents=True, exist_ok=True)
         tmp = STATE / f"{a.session}.suggest.tmp"
-        tmp.write_text(json.dumps({"text": text, "t": time.time()}), encoding="utf-8")
+        tmp.write_text(json.dumps({"text": text, "t": time.time(), "chat": a.chat}), encoding="utf-8")
         os.replace(tmp, STATE / f"{a.session}.suggest.json")
         return print("ok")
     if a.command == "usage":  # how full the plan's limits are, for the battery; the same for every office
