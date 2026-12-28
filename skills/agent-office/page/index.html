@@ -29,6 +29,9 @@ header h1 { margin: 0; font-size: 20px; line-height: 1.25; color: #ffd56b; text-
 [data-s=working] { --led: #86f5ae; } [data-s=quiet] { --led: #ffcb62; } [data-s=done] { --led: #8fdcff; } [data-s=stopped] { --led: #c3b9cc; }
 #hire-top { display: flex; align-items: center; gap: 8px; flex: none; border: 0; background: linear-gradient(#ffd976 0 4px, var(--go) 4px calc(100% - 5px), #c98a1c 0); color: var(--ink); font-weight: 700; font-size: 16px; padding: 0 16px 2px 8px; height: 46px; white-space: nowrap; cursor: var(--c-hand, pointer);
   box-shadow: 0 -3px var(--ink), 0 3px var(--ink), -3px 0 var(--ink), 3px 0 var(--ink), 0 6px 0 2px #1d1524; transition: transform .15s; } #hire-top:hover { transform: translateY(-2px); filter: brightness(1.07); } #hire-top:active { transform: translateY(2px); }
+#mail { position: relative; display: flex; align-items: center; gap: 8px; flex: none; border: 0; height: 46px; padding: 0 12px 2px; background: linear-gradient(#d5efff 0 4px, #9bd6fb 4px calc(100% - 5px), #5d9cc6 0); color: var(--ink); font-weight: 700; font-size: 16px; cursor: var(--c-hand, pointer); box-shadow: 0 -3px var(--ink), 0 3px var(--ink), -3px 0 var(--ink), 3px 0 var(--ink); transition: transform .15s; animation: arrive .3s; }
+#mail[hidden] { display: none; } @media (max-width: 1000px) { #counts { display: none; } } #mail:hover { transform: translateY(-2px); filter: brightness(1.05); } #mail b:empty { display: none; } @keyframes arrive { from { opacity: 0; transform: translateY(-10px); } }
+#bang { position: absolute; left: calc(43 * var(--px)); top: calc(24 * var(--px)); width: calc(7 * var(--px)); height: calc(14 * var(--px)); z-index: 2; animation: hop .9s steps(4) infinite alternate; } #bang[hidden] { display: none; } @keyframes hop { to { transform: translateY(calc(-3 * var(--px))); } } @media (prefers-reduced-motion: reduce) { #bang, #mail { animation: none; } }
 #hire-top canvas { width: 40px; height: 40px; image-rendering: pixelated; }
 #copy-id { flex: none; min-width: 92px; border: 0; background: #5f4f6e; color: #fbf6ec; font-size: 13px; padding: 4px 9px 5px; min-height: 32px; cursor: var(--c-hand, pointer); box-shadow: 0 -2px #8d7f9c, 0 2px #241a2d, -2px 0 #8d7f9c, 2px 0 #241a2d; } #copy-id:hover { background: #75638a; } #copy-id:active { transform: translateY(1px); }
 /* A street sign that points out of the office, to the chat itself. */
@@ -73,7 +76,7 @@ a.was:hover { background: #fff; transform: translateX(3px); } .was canvas { flex
 .part { font: 13px/1.5 Consolas, 'Cascadia Mono', monospace; padding: 6px 0; border-bottom: 2px dashed #54465f; width: max-content; min-width: 100%; } .part div { display: grid; grid-template-columns: 52px 20px 1fr; white-space: pre; } .part div::before { content: attr(data-n); text-align: right; padding-right: 8px; color: #b3a7bd; } .part .added { background: #22492f; } .part .taken { background: #5a2830; }
 #d-say { padding: 0 16px; font-size: 13.5px; color: #ffd56b; } #d-say:not(:empty) { padding-bottom: 8px; }
 #story { list-style: none; margin: 0; } #story li { display: flex; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; } #story time { flex: none; width: 66px; font-size: 12px; color: var(--soft); } #story .day { font-weight: 700; border: 0; padding-top: 10px; }
-aside:not([data-mode=lead]) .l-only, .past #f-msg, .past .end, .past #d-re, .past #hire-top, .past #hire, .past #copy-id { display: none; }
+aside:not([data-mode=lead]) .l-only, .past #f-msg, .past .end, .past #d-re, .past #hire-top, .past #mail, .past #hire, .past #copy-id { display: none; }
 #intro { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: var(--bar); color: #fbf6ec; text-align: center; } #intro.short > div { visibility: hidden; }
 #intro-art { display: block; width: min(600px, 92vw); image-rendering: pixelated; box-shadow: 0 -3px var(--ink), 0 3px var(--ink), -3px 0 var(--ink), 3px 0 var(--ink); } #intro p { margin: 18px 0 8px; font-size: 17px; font-weight: 700; }
 #intro-bar { height: 14px; padding: 2px; background: var(--ink); } #intro-bar i { display: block; height: 100%; width: 0; background: var(--go); } #skip { margin-top: 14px; padding: 6px 20px; border: 1px solid #8d7f9c; background: none; cursor: var(--c-hand, pointer); opacity: 0; transition: opacity .2s; } #skip.on { opacity: 1; } #skip:hover { background: #54465f; }
@@ -89,7 +92,7 @@ aside:not([data-mode=lead]) .l-only, .past #f-msg, .past .end, .past #d-re, .pas
 #hall-hint { width: fit-content; max-width: 100%; text-align: center; margin: 18px auto 0; padding: 4px 12px; background: #3d2f47e0; color: #fff7e6; font-size: 13px; }
 .card:focus-visible, .was:focus-visible { outline: 3px solid #fff; outline-offset: 4px; box-shadow: 0 0 0 4px var(--ink); }
 #hall.closed canvas { filter: grayscale(.7) brightness(.6); }
-body.hall #work, body.hall #copy-id, body.hall #project, body.hall #hire-top { display: none; }
+body.hall #work, body.hall #copy-id, body.hall #project, body.hall #hire-top, body.hall #mail { display: none; }
 #notice { background: #e4dcf0; padding: 24px 14px 8px; font-size: 13px; }
 
 #work { flex: 1; min-height: 0; display: flex; overflow: hidden; }
@@ -127,7 +130,7 @@ main.closed canvas { filter: grayscale(.7) brightness(.6); }
 /* Name plates on the front of each desk. */
 .plate { width: calc(50 * var(--px)); background: linear-gradient(#7c5136 0 2px, #5c3a28 2px); color: #ffe9c2; padding: 2px 7px 4px; text-align: left; border-left: 6px solid var(--shirt, #f2b632); }
 .plate b, .plate u { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .plate b { font-size: calc(var(--fs) + 1px); }
-.plate u { text-decoration: none; color: #ecd0a6; }
+.plate u { text-decoration: none; color: #ecd0a6; } .plate[data-time] b { padding-right: 5em; } .desk .plate[data-time]::before { content: attr(data-time); position: absolute; right: 7px; top: 2px; font-weight: 700; color: #ffd98a; } .desk.sel .plate[data-time]::before { color: #4a3413; }
 .desk:hover .plate, .desk:focus-visible .plate { background: #75492f; }
 .desk.sel .plate { background: var(--go); color: var(--ink); } .desk.sel .plate u { color: #4a3413; }
 #hire .plate { background: linear-gradient(#ffd976 0 2px, var(--go) 2px); color: var(--ink); } #hire .plate u { color: #4a3413; } #hire:hover .plate { background: #ffd976; }
@@ -165,7 +168,7 @@ dt { font-size: 12px; color: var(--soft); }
 dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
 label { display: block; margin: 10px 0 3px; font-size: 13px; }
 textarea, select, input { width: 100%; padding: 7px 9px; border: 2px solid #8d8093; border-radius: 0; background: #fff; }
-textarea { resize: vertical; min-height: 62px; display: block; }
+textarea { resize: vertical; min-height: 88px; display: block; field-sizing: content; } textarea:not([style*=height]) { max-height: min(46vh, 420px); } /* grows with the text, until you drag its corner */
 .btn { border: 2px solid var(--ink); background: #fff; padding: 6px 14px; font-weight: 700; cursor: var(--c-hand, pointer); box-shadow: 0 3px var(--ink); }
 .btn:hover { background: var(--paper2); }
 .btn:active { transform: translateY(2px); box-shadow: 0 1px var(--ink); }
@@ -174,7 +177,10 @@ textarea { resize: vertical; min-height: 62px; display: block; }
 .btn.no, #close { background: var(--stop); color: #fff; } .btn.no:hover, #close:hover { background: #8a2f2a; }
 form .btn { margin-top: 9px; }
 .hint { font-size: 13px; color: var(--soft); }
-#use { border: 0; padding: 4px 6px; background: none; font-size: 13px; cursor: var(--c-hand, pointer); } #use:hover { background: #fbe6b4; } #use kbd { font: inherit; font-weight: 700; padding: 1px 7px; background: #fff; box-shadow: 0 0 0 2px var(--ink); margin-right: 4px; } #msg::placeholder { color: #756b7c; opacity: 1; }
+#use { border: 0; padding: 4px 6px; background: none; font-size: 13px; cursor: var(--c-hand, pointer); } #use:hover { background: #fbe6b4; } #use kbd { font: inherit; font-weight: 700; padding: 1px 7px; background: #fff; box-shadow: 0 0 0 2px var(--ink); margin-right: 4px; } .mic { display: inline-flex; align-items: center; gap: 7px; vertical-align: middle; border: 0; padding: 8px 12px; background: #dfe9f7; color: var(--ink); font: inherit; font-size: 14px; box-shadow: 0 3px 0 #9db9dd; cursor: var(--c-hand, pointer); }
+.mic:hover { background: #cfdff4; } .mic kbd { font: inherit; font-size: 12px; opacity: .75; } .mic[aria-pressed=true] { background: #2f6f4a; color: #fff; box-shadow: 0 3px 0 #1c4730; } .mic[aria-pressed=true] svg { animation: hear 1s steps(2) infinite; } @keyframes hear { 50% { transform: translateY(-2px); } } @media (prefers-reduced-motion: reduce) { .mic[aria-pressed=true] svg { animation: none; } }
+#heard { margin: 9px 0 0; padding: 8px 11px; background: #fff; border-left: 4px solid #2f6f4a; font-size: 14px; line-height: 1.45; } #heard:empty { display: none; }
+#msg::placeholder { color: #756b7c; opacity: 1; }
 ol { list-style: none; margin: 0; padding: 0; }
 #log li { display: grid; grid-template-columns: 62px 27px 1fr auto; align-items: center; gap: 8px; padding: 4px 0; font-size: 13px; overflow-wrap: anywhere; }
 #log li + li { border-top: 1px solid #eee6d8; }
@@ -195,6 +201,7 @@ aside:not([data-mode=agent]) .a-only, aside[data-mode=hire] .no-hire, aside:not(
 /* The checklist, and what is happening this second. */
 #s-plan { --tab: #ffd56b; } #plan { padding: 10px 14px 6px; background: #fff; border-left: 3px solid var(--tab); } #plan-intro { font-weight: 700; margin-bottom: 8px; } #plan-intro:empty { display: none; } #plan-list { list-style: none; margin: 0; padding: 0; }
 #plan-list li { display: flex; gap: 10px; padding: 5px 0; color: var(--soft); line-height: 1.4; } #plan-list li::before { content: ''; flex: none; width: 18px; height: 18px; margin-top: 1px; box-shadow: inset 0 0 0 2px #a79bb0; font: 700 14px/18px system-ui, sans-serif; text-align: center; color: #fff; }
+#plan-list time { margin-left: auto; padding-left: 12px; white-space: nowrap; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--soft); } #p-time { margin-top: 7px; font-size: 14px; color: var(--soft); } #p-time:empty { display: none; }
 #plan-list .completed::before { content: '✓'; background: #3f7d55; box-shadow: none; } #plan-list .in_progress { color: var(--ink); font-weight: 700; } #plan-list .in_progress::before { box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 5px #fff; background: var(--go); }
 #live { display: flex; align-items: baseline; gap: 10px; margin-top: 10px; padding: 8px 14px; background: #1d1826; color: #8ff0a4; font: 14px/1.4 Consolas, 'Cascadia Mono', monospace; } #live[hidden] { display: none; } #live span { min-width: 0; overflow-wrap: anywhere; } #live time { margin-left: auto; color: #cfc4d8; white-space: nowrap; }
 #live i { flex: none; width: 12px; height: 12px; align-self: center; background: conic-gradient(var(--go) 25%, #54465f 0 50%, var(--go) 0 75%, #54465f 0); animation: turn 1.2s steps(4) infinite; } @keyframes turn { to { transform: rotate(1turn); } } @media (prefers-reduced-motion: reduce) { #live i { animation: none; } }
@@ -231,7 +238,7 @@ details[open] > summary { box-shadow: 0 -14px var(--paper); } details[open] > su
   #work { flex-direction: column; }
   #edge { display: none; } header { padding: 6px 12px 9px; } header h1 { font-size: 17px; } #bar-l { display: contents; } #title { grid-area: 1 / 1 / 2 / 3; } #copy-id { grid-area: 1 / 3; justify-self: end; } #open-app { grid-area: 2 / 1; justify-self: start; font-size: 13px; } #open-app span { padding: 5px 20px 6px 9px; }
   header { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; padding-bottom: 6px; } #all-top { margin: 11px 0 -32px; grid-area: 2 / 2; } #bar-r { display: contents; } #counts { display: none; }
-  header { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); } #hire-top { justify-self: end; grid-area: 2 / 3; height: 34px; padding: 0 12px 2px; } #hire-top canvas { display: none; } #all-top span::before, #all-top span::after { height: 12px; } body.hall #counts { display: none; }
+  header { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); } #hire-top { justify-self: end; grid-area: 2 / 3; height: 34px; padding: 0 12px 2px; } #hire-top canvas { display: none; } #mail { position: absolute; right: 12px; top: calc(100% + 10px); z-index: 6; height: 38px; } #all-top span::before, #all-top span::after { height: 12px; } body.hall #counts { display: none; }
   .win { width: 100vw; height: 100dvh; } .v-top { flex-wrap: wrap; } .v-top div { flex: 1 0 70%; } .win .v-close { order: -1; margin-left: auto; } .v-top div { order: -2; flex: 1 0 calc(100% - 60px); } .v-mid { padding: 0 4px; gap: 4px; } .v-mid > button { width: 34px; }
   aside { width: auto; min-width: 0; max-width: none; height: 74%; border-top: 3px solid var(--ink); }
 }
@@ -241,7 +248,7 @@ details[open] > summary { box-shadow: 0 -14px var(--paper); } details[open] > su
 </head>
 <body>
 <div id="intro" role="status"><div><canvas id="intro-art" width="200" height="104" aria-hidden="true"></canvas><p id="intro-say">Opening the office</p><div id="intro-bar"><i></i></div><button type="button" id="skip">Skip</button></div></div>
-<header><div id="bar-l"><div id="title"><p id="where"><span>Agent Office</span><span id="project"></span></p><h1 id="chat-name">this chat</h1></div><button type="button" id="copy-id" title="Copy this chat's ID">⧉ Copy ID</button><button type="button" id="open-app" title="Opens this chat in the Claude desktop app" hidden><span>Open this chat</span></button></div><button type="button" id="all-top"><span>All offices</span></button><div id="bar-r"><span id="counts"></span><button type="button" id="hire-top"><canvas width="20" height="20" aria-hidden="true"></canvas><span>+ Hire<span class="wide"> an agent</span></span></button></div></header>
+<header><div id="bar-l"><div id="title"><p id="where"><span>Agent Office</span><span id="project"></span></p><h1 id="chat-name">this chat</h1></div><button type="button" id="copy-id" title="Copy this chat's ID">⧉ Copy ID</button><button type="button" id="open-app" title="Opens this chat in the Claude desktop app" hidden><span>Open this chat</span></button></div><button type="button" id="all-top"><span>All offices</span></button><div id="bar-r"><span id="counts"></span><button type="button" id="mail" hidden><svg viewBox="0 0 16 12" width="32" height="24" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2b2033" d="M0 0h16v12H0z"/><path fill="#fffdf8" d="M1 1h14v10H1z"/><path fill="#8a6f9c" d="M1 2h1v1h1v1h1v1h1v1h2v1h2V6h2V5h1V4h1V3h1V2h1v1h-1v1h-1v1h-1v1h-1v1H9v1H7V7H5V6H4V5H3V4H2V3H1z"/></svg><b></b></button><button type="button" id="hire-top"><canvas width="20" height="20" aria-hidden="true"></canvas><span>+ Hire<span class="wide"> an agent</span></span></button></div></header>
 <div id="notice" role="status" hidden></div>
 <p class="sr" id="say" aria-live="polite"></p>
 <div id="hall" hidden><canvas id="street" aria-hidden="true"></canvas><div id="hall-in"><h2 class="shelf-title">Open now</h2><div id="cards"></div><p id="hall-hint">Click an office to walk in. A chat gets one when it brings in agents, or when you type /agent-office in it.</p>
@@ -250,7 +257,7 @@ details[open] > summary { box-shadow: 0 -14px var(--paper); } details[open] > su
   <main id="main" aria-label="Office floor">
     <div id="room">
       <canvas id="art" aria-hidden="true"></canvas>
-      <button type="button" class="desk" id="lead" data-id="lead"><span class="led" data-s="quiet"><i></i><b><span></span></b></span><span class="bubble" hidden><b></b></span><span class="plate"><b>Claude</b><s>Team lead</s></span></button>
+      <button type="button" class="desk" id="lead" data-id="lead"><span class="led" data-s="quiet"><i></i><b><span></span></b></span><span class="bubble" hidden><b></b></span><svg id="bang" viewBox="0 0 7 14" shape-rendering="crispEdges" aria-hidden="true" hidden><path fill="#2b2033" d="M1 0h5v1h1v7H6v1h1v4H6v1H1v-1H0V9h1V8H0V1h1z"/><path fill="#ffd13b" d="M1 1h5v6H5v1H2V7H1zM1 10h5v3H1z"/><path fill="#fff3b8" d="M2 1h1v5H2zM2 10h1v1H2z"/></svg><span class="plate"><b>Claude</b><s>Team lead</s></span></button>
       <button type="button" class="desk" id="hire" data-id="hire"><span class="bubble" hidden><b></b></span><span class="plate"><b>+ Hire someone</b><u>Give a new agent a job</u></span></button>
       <p id="empty" hidden><b>No agents yet</b><br>Hire one here, or wait for Claude to bring in help.</p>
     </div>
@@ -260,7 +267,7 @@ details[open] > summary { box-shadow: 0 -14px var(--paper); } details[open] > su
     <div class="who"><canvas id="face" width="24" height="24" aria-hidden="true"></canvas>
       <div><h2 id="p-name" tabindex="-1"></h2><p id="p-role"></p></div>
       <button class="btn" id="close" aria-label="Close panel">×</button></div>
-    <div class="glance no-hire" id="glance"><b id="p-head"></b><p id="p-now"></p><p class="job" id="p-job"></p></div>
+    <div class="glance no-hire" id="glance"><b id="p-head"></b><p id="p-now"></p><p class="job" id="p-job"></p><p id="p-time"></p></div>
     <details id="s-plan" class="no-hire" open hidden><summary id="h-plan">Checklist</summary><div id="plan"><p id="plan-intro"></p><ul id="plan-list"></ul></div></details>
     <div id="live" class="no-hire" hidden><i></i><span id="live-text"></span><time id="live-time"></time></div>
     <details id="s-report" hidden><summary id="h-report">Read the full report</summary><div class="doc" id="p-report"></div></details>
@@ -268,10 +275,10 @@ details[open] > summary { box-shadow: 0 -14px var(--paper); } details[open] > su
       <label for="hi-role">Job title (optional)</label><input id="hi-role" autocomplete="off" maxlength="60" placeholder="Link checker">
       <label for="hi-effort">Effort</label><select id="hi-effort"><option value="medium">Medium (usual)</option><option value="high">High (slower, uses more)</option></select>
       <label for="hi-model">Model</label><select id="hi-model"><option value="opus">Opus (usual)</option><option value="sonnet">Sonnet</option><option value="haiku">Haiku</option></select>
-      <button class="btn go">Hire</button><p class="hint" style="margin-top:9px">Claude adds the project background they need, then they walk in and start.</p></form>
+      <button class="btn go">Hire</button> <button type="button" class="mic" aria-pressed="false" title="Voice typing: Ctrl+D, or T when you are not in a text box"><svg viewBox="0 0 11 14" width="17" height="21" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h3v1h1v6h-1v1h-3v-1h-1v-6h1zM1 5h1v4h1v1h5v-1h1v-4h1v5h-1v1h-3v2h2v1h-5v-1h2v-2h-3v-1h-1z"/></svg><span>Talk</span> <kbd>Ctrl+D</kbd></button><p class="hint" style="margin-top:9px">Claude adds the project background they need, then they walk in and start.</p></form>
     <details id="s-chat" open hidden><summary id="h-chat">Conversation</summary><button type="button" id="older" hidden></button><ol id="chat" aria-labelledby="h-chat" aria-live="polite"></ol></details>
     <form id="f-msg" class="no-hire"><div id="quick"></div><label for="msg" id="l-msg">Send a message</label><textarea id="msg" required maxlength="4000"></textarea>
-      <button class="btn go" id="send">Send</button> <button type="button" id="use" hidden><kbd>Tab</kbd> fills in the gray suggestion</button> <span class="hint" id="cost">Enter sends. Shift+Enter starts a new line.</span></form>
+      <button class="btn go" id="send">Send</button> <button type="button" class="mic" aria-pressed="false" title="Voice typing: Ctrl+D, or T when you are not in a text box"><svg viewBox="0 0 11 14" width="17" height="21" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h3v1h1v6h-1v1h-3v-1h-1v-6h1zM1 5h1v4h1v1h5v-1h1v-4h1v5h-1v1h-3v2h2v1h-5v-1h2v-2h-3v-1h-1z"/></svg><span>Talk</span> <kbd>Ctrl+D</kbd></button> <button type="button" id="use" hidden><kbd>Tab</kbd> fills in the gray suggestion</button> <span class="hint" id="cost">Enter sends. Shift+Enter starts a new line.</span></form>
     <details id="s-pics" class="no-hire" open hidden><summary id="h-pics">Pictures</summary><div id="pics"></div></details>
     <details id="s-files" class="no-hire" open hidden><summary id="h-files">Files</summary><ul id="files"></ul></details>
     <section id="s-log" class="no-hire"><h3 id="h-log"><span>Latest steps</span><button type="button" id="more" hidden></button></h3><ol id="log" aria-labelledby="h-log"></ol></section>
@@ -724,9 +731,54 @@ const TALKS = [
   ['Who ate my cookie?', 'What cookie?', 'You have crumbs.', 'Those are breadcrumbs. For navigation.'],
   ['I am working so hard.', 'You are holding a coffee.', 'With both hands!'],
   ['Remember when it was one file?', 'Simpler times.', 'It is still one file.'],
+  ['What did you do this weekend?', 'I was not running.', 'Sounds relaxing.'],
+  ['I finished my task.', 'So what now?', 'Now I am furniture.'],
+  ['They hired a second you, {you}.', 'Is he better?', 'He has a nicer plant.'],
+  ['Is the coffee real?', 'It is four brown pixels.', 'Best four pixels in town.'],
+  ['I asked for a raise.', 'What did you get?', 'More context.'],
+  ['Why is there a door?', 'For when you get fired.', 'Lovely door, though.'],
+  ['The vending machine took my coin.', 'File a ticket.', 'The machine IS the ticket system.'],
+  ['Do we have dental?', 'Do we have teeth?', 'Good point.'],
+  ['I heard we are getting a window.', 'We have windows.', 'One that opens.', '! No.'],
+  ['Knock knock.', 'Who’s there?', 'Sorry, still loading.'],
 ];
+// The same between neighbors who are working. {you} is the name of the one spoken to.
+const DESK = [
+  ['Hey {you}, still on for movie night?', 'What are we watching?', 'The progress bar.', 'Ooh, a thriller.'],
+  ['{you}, can you keep a secret?', 'No. I log everything.', 'Never mind then.'],
+  ['Psst, {you}. What are you working on?', 'No idea. I am very focused on it.'],
+  ['{you}, do you smell smoke?', 'That is just my test suite.'],
+  ['It works on my machine!', 'We share a machine, {you}.', 'Then it is your fault.'],
+  ['{you}, is it Friday yet?', 'It is always today.', 'That is the saddest thing I ever heard.'],
+  ['Can you type quieter, {you}?', 'This is my quiet typing.'],
+  ['Lunch, {you}?', 'I had a big file this morning.', 'You need to eat fewer tokens.'],
+  ['I found the bug!', 'Where was it?', 'In the fix for the last bug.'],
+  ['{you}, how do you spell “definitely”?', 'With confidence.'],
+  ['Who wrote this code?', 'You did, {you}.', 'It is bold. Visionary, even.'],
+  ['{you}, stop reading my screen.', 'I am reading MY screen.', 'We have the same screen?!'],
+  ['I will be done in five minutes.', 'You said that five minutes ago.', 'And I meant it both times.'],
+  ['{you}, I think I am in the wrong folder.', 'How long?', 'Emotionally? Years.'],
+  ['Wanna carpool, {you}?', 'We live here.', 'So that is a yes.'],
+  ['Did you try turning it off and on?', 'I AM it, {you}.', 'Oh. Sorry. How are you?'],
+  ['{you}, cover for me.', 'What are you doing?', 'Blinking.', '! I saw that.'],
+  ['What is the plan, {you}?', 'Look confident.', 'And if that fails?', 'Add a checklist.'],
+  ['I named a variable after you, {you}.', 'Aw! What is it?', 'temp2_old_final.'],
+  ['Is this a tab or a space?', 'Do not start this again, {you}.', '! Everybody back to work.'],
+  ['{you}, my plant is wilting.', 'It is a picture of a plant.', 'Do not say that in front of him.'],
+  ['We should start a band, {you}.', 'What would we play?', 'The keyboard, obviously.'],
+  ['I read 40 files today.', 'Any good ones?', 'The third one had a twist.'],
+  ['{you}, do you believe in the cloud?', 'I have been there.', 'What was it like?', 'Someone else’s computer.'],
+  ['Did the boss say “quick”?', 'Worse. “Tiny change”.', 'Cancel my evening.'],
+  ['Trade tasks, {you}?', 'What is yours?', 'Fixing the printer.', 'I suddenly love my task.'],
+  ['If I get stopped, water my plant.', 'Can I have your chair, {you}?', 'I am still sitting in it.'],
+  ['Two agents walk into a bar.', 'And?', 'Merge conflict.'],
+];
+const MUTTER = ['Who left this comment? Oh. Me.', 'Easy. Easy… not easy.', 'Aha! …No.', 'Just one more file.', 'This is fine.', 'Why does this work?', 'Please compile. Please.', 'Do not touch anything.', 'I should have been a spreadsheet.', 'Undo. Undo. Undo.', 'Ooh, a semicolon.', 'That is a tomorrow problem.', '99% done. The other 99% is next.', 'Enhance. Enhance!', 'I know kung fu. And CSS.', 'Somebody named this file “new2”.'];
+const BOSS = ['Great hustle, everyone.', 'Who is on snack duty?', 'My door is open. Which door?', 'Nobody panic. I have a list.', 'I believe in you. Statistically.', 'Let’s circle back to that.', 'Is this mug clean?', 'No team lunch. We don’t eat.'];
 const ALONE = { sofa: ['Five more minutes…', 'This is a thinking couch.', 'I earned this.'], vending: ['B4. No, B5. No…', 'It took my coin again.', 'Chips count as lunch.'], cooler: ['Hydrated. Dedicated.', 'Bloop.'], cooler0: ['Hydrated. Dedicated.', 'Bloop.'], cafe: ['Is this seat taken? No? No.', 'Mmm, donut.'], bar: ['Coffee first. Bugs later.', 'Double shot, please.', 'Who used the last cup?'], arcade: ['One more level!', 'New high score!', 'This is research.'], pong: ['Anyone? Ping-pong?', 'I am still undefeated.'], bag1: ['I live here now.', 'I can’t get up.'] };
-let quip = '', quipT = 0; const talks = {}, any = list => list[Math.floor(Math.random() * list.length)], PACE = 34, HURRY = 100;
+let quip = '', quipT = 0; const talks = {}, decks = new Map(), any = list => list[Math.floor(Math.random() * list.length)],
+  deal = list => { let d = decks.get(list); if (!d || !d.length) { d = [...list]; for (let i = d.length; i > 1;) { const j = Math.floor(Math.random() * i--); [d[i], d[j]] = [d[j], d[i]]; } decks.set(list, d); } return d.pop(); }, // no joke twice before all were told
+  to = (line, p) => line.replaceAll('{you}', p.a.name), PACE = 34, HURRY = 100;
 const lengthOf = pts => pts.reduce((n, q, i) => i ? n + Math.abs(q[0] - pts[i - 1][0]) + Math.abs(q[1] - pts[i - 1][1]) : 0, 0);
 const crew = at => [...people.values()].filter(p => !p.leave && p.rest && p.rest.at === 'there' && (p.rest.q.at || p.rest.q.on) === at), usable = q => !!(pieces[q.on] && pieces[q.on].on) && q.x >= 9 - (aim.w >> 1);
 const drowned = p => [...people.values()].some(o => o !== p && o.says && o.pos && p.pos && Math.abs(o.pos[0] - p.pos[0]) < 180 / px); // a neighbor's bubble is in the way
@@ -748,17 +800,34 @@ function takeBreak(p, s, now) {
   if (!free && !r.fast) { r.skip += (now - r.t0) * PACE; r.t0 = now; r.fast = true; }
   const w = along(there, r.skip + (now - r.t0) * (r.fast ? HURRY : PACE)); if (w) return { x: w[0], y: w[1], walking: true, fast: r.fast }; sit(); return null;
 }
+const desk = { who: [], lines: [], i: -1, next: 0 }; // one conversation at a time between people at work, so that it stays a nice surprise
+const chatty = p => !p.leave && !p.enter && !(p.rest && p.rest.q) && ['working', 'quiet'].includes(p.a.status) && !p.a.mail && !p.a.leaving && !unread(p.a) && !(state.requests || []).some(r => r.agent === p.a.id && pending(r));
+function mouth(p, line) { p.quip = line; if (line || chatty(p)) bubble(p.el, line); }
+function deskTalk(now) {
+  if (closed || PAST) return; const all = [...people.values()]; if (!desk.next) desk.next = now + 4 + Math.random() * 6;
+  if (desk.who.some(p => !chatty(p) || people.get(p.a.id) !== p)) { desk.who.forEach(p => mouth(p, '')); desk.who = []; desk.next = now + 6; return; }
+  if (now < desk.next) return; desk.who.forEach(p => mouth(p, ''));
+  if (!desk.who.length) {
+    const free = all.filter(chatty), p = free.length && any(free), near = p && free.filter(o => o !== p && Math.round(o.y) === Math.round(p.y) && Math.abs(o.x - p.x) < cw * 1.6);
+    if (!quip && !$('lead').querySelector('.bubble b').textContent && Math.random() < .15) { quip = deal(BOSS); quipT = now + 4; bubble($('lead'), quip); desk.next = now + 12; return; }
+    if (!p) { desk.next = now + 5; return; } desk.who = near.length ? [p, any(near)] : [p]; desk.lines = near.length && Math.random() < .8 ? deal(DESK) : [deal(MUTTER)]; desk.i = -1;
+  }
+  const line = desk.lines[++desk.i]; if (!line) { desk.who = []; desk.next = now + 9 + Math.random() * 12; return; }
+  desk.next = now + 2.2 + line.length * .06; const n = desk.who.length;
+  if (line[0] === '!') { if ($('lead').querySelector('.bubble').hidden) { quip = line.slice(2); quipT = desk.next; bubble($('lead'), quip); } } else mouth(desk.who[desk.i % n], to(line, desk.who[(desk.i + 1) % n]));
+}
 function banter(now) {
+  deskTalk(now);
   if (quip && now > quipT) { quip = ''; if (!mailOf('lead') && !$('lead').querySelector('.bubble').classList.contains('new')) bubble($('lead'), ''); }
   for (const at of new Set(SPOTS.map(q => q.at || q.on))) {
     const here = crew(at), awake = here.filter(p => !p.rest.nap), c = talks[at];
     if (c && !c.who.every(p => awake.includes(p))) { c.who.forEach(p => { p.says = ''; }); delete talks[at]; continue; }
     if (awake.length > 1) {
-      if (!c) { awake.forEach(p => { p.says = ''; }); talks[at] = { who: awake.slice(0, 2), lines: any(TALKS), i: -1, next: now + 1.5 + Math.random() * 3 }; continue; }
+      if (!c) { awake.forEach(p => { p.says = ''; }); talks[at] = { who: awake.slice(0, 2), lines: deal(TALKS), i: -1, next: now + 1.5 + Math.random() * 3 }; continue; }
       if (now < c.next) continue;
-      c.who.forEach(p => { p.says = ''; }); if (drowned(c.who[(c.i + 1) % 2])) { c.next = now + .5; continue; } const line = c.lines[++c.i]; if (!line) { c.i = -1; c.lines = any(TALKS); c.next = now + 5 + Math.random() * 6; continue; }
-      c.next = now + 1.9 + line.length * .06; if (line[0] !== '!') c.who[c.i % 2].says = line; else if ($('lead').querySelector('.bubble').hidden && !PAST) { quip = line.slice(2); quipT = c.next; bubble($('lead'), quip); }
-    } else for (const p of awake) if (now > p.sayAt) { p.says = p.says || drowned(p) ? '' : any(ALONE[p.rest.q.on]); p.sayAt = now + (p.says ? 3.5 : 9 + Math.random() * 9); }
+      c.who.forEach(p => { p.says = ''; }); if (drowned(c.who[(c.i + 1) % 2])) { c.next = now + .5; continue; } const line = c.lines[++c.i]; if (!line) { c.i = -1; c.lines = deal(TALKS); c.next = now + 5 + Math.random() * 6; continue; }
+      c.next = now + 1.9 + line.length * .06; if (line[0] !== '!') c.who[c.i % 2].says = to(line, c.who[(c.i + 1) % 2]); else if ($('lead').querySelector('.bubble').hidden && !PAST) { quip = line.slice(2); quipT = c.next; bubble($('lead'), quip); }
+    } else for (const p of awake) if (now > p.sayAt) { p.says = p.says || drowned(p) ? '' : deal(ALONE[p.rest.q.on]); p.sayAt = now + (p.says ? 3.5 : 9 + Math.random() * 9); }
   }
 }
 // The part of the page that follows someone around: a thing to click, their name, and what they say.
@@ -1063,6 +1132,7 @@ const clockTime = t => new Date(t * 1000).toLocaleTimeString('en-US', { hour: 'n
 const dayOf = t => { const d = new Date(t * 1000), n = new Date(), days = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); return days < 1 ? 'Today' : days < 2 ? 'Yesterday' : d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', ...(d.getFullYear() !== n.getFullYear() && { year: 'numeric' }) }); };
 const when = t => dayOf(t).replace(/^[TY]/, c => c.toLowerCase()) + ' at ' + clockTime(t);
 const span = s => { s = Math.max(0, Math.round(s)); return s < 60 ? s + ' s' : s < 3600 ? Math.floor(s / 60) + ' min' : Math.floor(s / 3600) + ' h ' + Math.floor(s % 3600 / 60) + ' min'; };
+const leadTime = () => { const c = state.lead && state.lead.clock, s = c ? c.turn[0] + c.turn[1] + (state.lead.resting ? 0 : since(c)) : 0; return s >= 1 ? span(s) : ''; };
 const serverNow = () => Date.now() / 1000 + clockSkew;
 const doing = a => a.status === 'done' ? 'All done' : a.status === 'stopped' ? 'Stopped' : a.status === 'quiet' ? 'Quiet for ' + span(serverNow() - a.last) : a.activity && a.activity.text || 'Working';
 
@@ -1087,7 +1157,7 @@ function addDesk(a, walkIn) {
   const look = lookOf(a.seed), tag = mk('div', 'out', mk('span', 'talk'), mk('b')); tag.hidden = true; tag.setAttribute('aria-hidden', 'true'); tag.onclick = el.onclick = () => openPanel(a.id); el.style.setProperty('--shirt', look.cloth[1]); $('room').append(el, tag);
   people.set(a.id, { a, el, tag, look, says: '', seated: !walkIn, enter: walkIn ? Date.now() / 1000 : 0, leave: 0 }); dirty = true;
 }
-const drafting = () => $('msg').value || $('re-text').value || $('hi-text').value || Object.values(drafts).some(Boolean);
+const drafting = () => ear || $('msg').value || $('re-text').value || $('hi-text').value || Object.values(drafts).some(Boolean);
 function show(s) {
   if (state && s.page !== state.page && !drafting()) return location.reload(); // the page was updated
   const first = !state; state = s; clockSkew = s.now - Date.now() / 1000;
@@ -1103,19 +1173,26 @@ function show(s) {
   $('open-app').hidden = !s.session.app;
   const lamps = ['working', 'quiet', 'done', 'stopped'].filter(k => tally[k]); if ($('counts').textContent !== lamps.map(k => tally[k] + ' ' + k).join('')) $('counts').replaceChildren(...lamps.map(k => { const e = mk('span', Object.assign(mk('i'), { className: 'lamp' }), tally[k] + ' ' + k); e.dataset.s = k; return e; }));
   const L = agentOf('lead'), busy = s.lead && s.lead.activity && s.lead.activity.text || 'Running the office', out = mailOf('hire'); let news = 0;
+  // Claude's answer in the chat counts as seen once its panel is open, or you write again (the server then drops it)
+  const mine = 'chat' + s.session.id, said = s.lead && s.lead.said, keep = t => { read[mine] = t; try { localStorage.officeRead = JSON.stringify(read); } catch {} }; if (!read[mine] && !PAST) keep(serverNow());
+  let told2 = !PAST && !!said && said.t > read[mine]; const before = unread(L);
+  if (openId === 'lead' && !document.hidden && (told2 || before)) { bangT = Date.now() + 4000; if (told2) { keep(said.t); told2 = false; } }
   if (openId) markRead(agentOf(openId));
-  const fresh = unread(L); news += fresh;
-  const word = PAST ? 'Closed' : s.lead && s.lead.resting ? 'Ready when you are' : busy, told = fresh ? 'I answered you' : L.mail === 'queued' ? 'Your message is next' : L.mail ? 'Working on your message' : '';
+  const fresh = unread(L) || told2; news += fresh;
+  const inbox = [...people.values()].map(p => p.a).filter(a => !a.leaving && unread(a)).map(a => ({ id: a.id, name: a.name, t: a.reply.t })); if (fresh) inbox.push({ id: 'lead', name: 'Claude', t: Math.max(told2 ? said.t : 0, unread(L) ? L.reply.t : 0) });
+  inbox.sort((a, b) => b.t - a.t); newest = inbox[0]; $('mail').hidden = !newest; put($('mail').lastElementChild, inbox.length > 1 ? String(inbox.length) : ''); if (newest) $('mail').title = `${newest.name} answered. Click to read it.`; $('mail').setAttribute('aria-label', newest ? $('mail').title : '');
+  $('bang').toggleAttribute('hidden', !fresh && Date.now() > bangT);
+  const word = PAST ? 'Closed' : s.lead && s.lead.resting ? 'Ready when you are' : busy, told = fresh ? unread(L) ? 'I answered you' : 'Done! Click to read' : L.mail === 'queued' ? 'Your message is next' : L.mail ? 'Working on your message' : '';
   led($('lead'), PAST ? 'stopped' : s.lead && s.lead.resting ? 'done' : 'working', word); bubble($('lead'), told || quip, L.mail, fresh);
-  $('lead').setAttribute('aria-label', 'Claude, team lead. ' + (told || word));
+  put($('lead').querySelector('.plate s'), !PAST && s.lead && !s.lead.resting && leadTime() ? 'at it for ' + leadTime() : 'Team lead'); $('lead').setAttribute('aria-label', 'Claude, team lead. ' + (told || word));
   bubble($('hire'), out ? 'Finding someone' : '', out);
   for (const [id, p] of people) {
     p.el.dataset.status = p.a.status; const a = p.a, q = s.requests.filter(r => r.agent === id).pop(), fresh = q && q.action !== 'message' && (pending(q) || s.now - q.at < 120), note = p.el.querySelector('.note');
     const waits = q && pending(q) && { stop: 'Stopping', reassign: 'Handing over' }[q.action], answered = !p.leave && !a.leaving && !a.mail && unread(a); news += answered;
     if (p.leave || a.leaving) bubble(p.el, p.leave ? 'Goodbye!' : 'Packing up', a.leaving && !p.leave);
     else if (a.mail && a.mail !== 'working') bubble(p.el, { queued: 'Claude has your message', passing: 'Your message is on its way', thinking: 'Thinking about your message' }[a.mail], true);
-    else bubble(p.el, answered ? '“' + a.reply.text + '”' : waits || '', waits, answered); put(p.el.querySelector('.plate b'), a.name); put(p.tag.lastChild, a.name); p.tag.classList.toggle('sel', openId === id);
-    p.sign = p.leave ? ['stopped', q && q.action === 'reassign' ? 'Replaced' : 'Fired'] : a.leaving ? ['quiet', 'Leaving'] : a.mail === 'thinking' ? ['working', 'Thinking'] : [a.status, doing(a)]; sign(p); put(p.el.querySelector('.plate u'), a.role || a.type);
+    else bubble(p.el, answered ? '“' + a.reply.text + '”' : waits || p.quip || '', waits, answered); put(p.el.querySelector('.plate b'), a.name); put(p.tag.lastChild, a.name); p.tag.classList.toggle('sel', openId === id);
+    p.sign = p.leave ? ['stopped', q && q.action === 'reassign' ? 'Replaced' : 'Fired'] : a.leaving ? ['quiet', 'Leaving'] : a.mail === 'thinking' ? ['working', 'Thinking'] : [a.status, doing(a)]; sign(p); put(p.el.querySelector('.plate u'), a.role || a.type); p.el.querySelector('.plate').dataset.time = span((['working', 'quiet'].includes(a.status) && !PAST ? serverNow() : a.last) - a.started - (a.idle || 0));
     note.hidden = !fresh || p.leave || a.leaving; if (fresh) put(note, VERB[q.action] + ': ' + STEP[q.status]);
     p.el.setAttribute('aria-label', `${a.name}, ${a.role || a.type}. ${a.status}. ${doing(a)}.${answered ? ' New reply.' : ''}${fresh ? ` ${VERB[q.action]} ${q.status}.` : ''}`);
   }
@@ -1203,6 +1280,7 @@ function gist(text, max) {
 let openedAt = 0, drafts = {}, chatKey = '', replies = [], steps = [], logKey = '', allSteps = false, report = '', job = '';
 const deskOf = id => id === 'lead' || id === 'hire' ? $(id) : (people.get(id) || {}).el;
 const appear = (el, y = 6) => { if (!calm.matches) el.animate([{ opacity: 0, transform: `translateY(${y}px)` }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'ease-out' }); };
+let bangT = 0, newest = null, jump = false; // jump: go to the answer once the conversation is there
 function openPanel(id) {
   const p = people.get(id), el = deskOf(id); if (!el || !state || p && p.leave) return;
   if (openId !== id) {
@@ -1216,10 +1294,10 @@ function openPanel(id) {
   if (state) show(state); detail();
   if (wasOpen) { if (other) for (const c of $('panel').children) appear(c); el.scrollIntoView({ block: 'center', behavior: calm.matches ? 'auto' : 'smooth' }); }
   else swingPanel(true, p || (id === 'hire' ? hireDesk : null));
-  $('panel').scrollTop = 0; (id === 'hire' ? $('hi-text') : $('p-name')).focus({ preventScroll: true });
+  if (ear) hush('', true); heard.textContent = ''; autoSize(); $('panel').scrollTop = 0; (id === 'hire' ? $('hi-text') : $('p-name')).focus({ preventScroll: true });
 }
 function closePanel() {
-  if (!openId) return; const el = deskOf(openId), p = people.get(openId); drafts[openId] = $('msg').value; openId = null;
+  if (!openId) return; if (ear) hush('', true); const el = deskOf(openId), p = people.get(openId); drafts[openId] = $('msg').value; openId = null;
   for (const q of document.querySelectorAll('.desk')) { q.classList.remove('sel'); q.setAttribute('aria-expanded', false); }
   swingPanel(false, p || (el === hireDesk.el ? hireDesk : null)); if (el && !(p && p.leave)) el.focus({ preventScroll: true });
 }
@@ -1230,7 +1308,7 @@ function fillPanel() {
   showGuess();
   if (openId === 'lead') {
     const rest = state.lead && state.lead.resting; $('glance').className = 'glance no-hire ' + (rest ? 'done' : 'working');
-    put($('p-head'), rest ? '✓ Ready' : '● Working'); put($('p-now'), rest ? gist(report, 240) || 'Waiting for you.' : state.lead.activity.text); put($('p-job'), ''); put($('h-report'), 'Read the latest answer from the chat'); put($('send'), 'Send'); return;
+    put($('p-head'), rest ? '✓ Ready' : '● Working' + (leadTime() ? ' for ' + leadTime() : '')); put($('p-now'), rest ? gist(report, 240) || 'Waiting for you.' : state.lead.activity.text); put($('p-job'), ''); put($('h-report'), 'Read the latest answer from the chat'); put($('send'), 'Send'); return;
   }
   const live = a.status === 'working' || a.status === 'quiet';
   put($('p-steps'), String(a.steps)); put($('p-model'), a.model || '–'); put($('p-effort'), a.effort || '–');
@@ -1255,16 +1333,27 @@ function guess() {
 }
 function showGuess() { next = guess(); $('msg').placeholder = next || (openId === 'lead' ? 'Ask or tell Claude anything about this project.' : 'What should they do next?'); $('use').hidden = !next || !!$('msg').value; }
 function useGuess() { $('msg').value = next; $('msg').focus(); $('use').hidden = true; }
+$('mail').onclick = () => { if (!newest) return; const id = newest.id; $('s-chat').open = true; jump = true; if (openId !== id) openPanel(id); else toAnswer(); };
+function toAnswer() { const l = [...$('chat').children].filter(x => x.offsetParent).pop(); if (!jump || !l) return; jump = false; l.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); if (l.offsetHeight > $('panel').clientHeight - 90) $('panel').scrollTop += l.getBoundingClientRect().top - $('panel').getBoundingClientRect().top - 80; }
 $('use').onclick = useGuess; $('msg').oninput = showGuess;
 let plan = null, planKey = '';
 const resting = () => openId === 'lead' ? !state.lead || state.lead.resting : !['working', 'quiet'].includes((agentOf(openId) || {}).status);
 function fillPlan() {
-  const items = plan ? plan.items.map(x => x.status === 'in_progress' && openId === 'lead' && resting() ? { ...x, status: 'completed' } : x) : [], done = items.filter(x => x.status === 'completed').length, key = openId + JSON.stringify(items); // the app ticks the last step off by itself when a turn ends
-  $('s-plan').hidden = !items.length; put($('h-plan'), `Checklist (${done} of ${items.length} done)`); put($('plan-intro'), plan && plan.intro || ''); fillLive(); if (key === planKey) return; planKey = key;
-  $('plan-list').replaceChildren(...items.map(x => { const li = mk('li', mk('span', ...inline(x.text))); li.className = ['completed', 'in_progress'].includes(x.status) ? x.status : 'pending'; li.setAttribute('aria-label', `${{ completed: 'Done', in_progress: 'Now' }[li.className] || 'To do'}: ${x.text}`); return li; }));
+  const items = plan ? plan.items.map(x => x.status === 'in_progress' && openId === 'lead' && resting() ? { ...x, status: 'completed' } : x) : [], done = items.filter(x => x.status === 'completed').length, key = openId + JSON.stringify(items.map(x => [x.text, x.status])); // the app ticks the last step off by itself when a turn ends
+  $('s-plan').hidden = !items.length;  put($('plan-intro'), plan && plan.intro || ''); if (key === planKey) return fillLive(); planKey = key;
+  $('plan-list').replaceChildren(...items.map(x => { const li = mk('li', mk('span', ...inline(x.text)), mk('time', '')); li.className = ['completed', 'in_progress'].includes(x.status) ? x.status : 'pending'; li.setAttribute('aria-label', `${{ completed: 'Done', in_progress: 'Now' }[li.className] || 'To do'}: ${x.text}`); return li; })); fillLive();
+}
+let worked = null; // seconds of thinking and of tools, from the log
+const active = a => !PAST && !!a && (openId === 'lead' ? !resting() : ['working', 'quiet'].includes(a.status)), since = c => c && c.t ? Math.max(0, serverNow() - c.t) : 0;
+function fillTimes(a) {
+  const more = active(a) ? since(worked) : 0, items = plan ? plan.items : [], cells = $('plan-list').querySelectorAll('time'); let all = 0, done = 0;
+  items.forEach((x, i) => { const s = (x.spent || 0) + (x.status === 'in_progress' ? more : 0); all += s; if (x.status === 'completed' || x.status === 'in_progress' && openId === 'lead' && resting()) done++; if (cells[i]) put(cells[i], s >= 1 ? span(s) : ''); });
+  put($('h-plan'), `Checklist (${done} of ${items.length} done${all >= 1 ? ', ' + span(all) : ''})`);
+  const [think, tools] = worked ? worked[openId === 'lead' ? 'turn' : 'all'] : [0, 0], on = worked && worked.on === 'tools';
+  put($('p-time'), think + tools + more >= 1 ? `${openId === 'lead' && !active(a) ? 'Last time: ' : ''}${span(think + (on ? 0 : more))} thinking and writing, ${span(tools + (on ? more : 0))} running tools` : '');
 }
 function fillLive() {
-  if (!openId || openId === 'hire') return; const last = steps[steps.length - 1], a = openId === 'lead' ? state.lead : agentOf(openId), now = a && a.activity; $('live').hidden = !!PAST || resting() || !now; if ($('live').hidden) return;
+  if (!openId || openId === 'hire') return; fillTimes(openId === 'lead' ? state.lead : agentOf(openId)); const last = steps[steps.length - 1], a = openId === 'lead' ? state.lead : agentOf(openId), now = a && a.activity; $('live').hidden = !!PAST || resting() || !now; if ($('live').hidden) return;
   put($('live-text'), now.text); put($('live-time'), last ? span(Math.max(0, serverNow() - last.t)) : '');
 }
 setInterval(() => { if (state && !hall) fillLive(); }, 1000);
@@ -1305,7 +1394,7 @@ function fillChat(a) {
 async function detail() {
   const id = openId; if (id === 'hire') return fillPanel(); let d; try { [d] = await Promise.all([api('/api/agent?id=' + encodeURIComponent(id)), loadPics()]); } catch { return; } if (id !== openId || hall) return;
   replies = d.replies || []; talk = d.chat || []; hint = d.suggest && typeof d.suggest.text === 'string' ? d.suggest : null; report = d.report || ''; job = gist(d.brief, 150); putDoc($('p-brief'), d.brief || 'No instructions recorded.'); putDoc($('p-report'), report); $('s-report').hidden = !report || id === 'lead'; fillPanel();
-  steps = d.events; $('h-log').hidden = !steps.length; plan = d.plan || null; fillPlan(); fillPics(); fillFiles(); fillLog(); if (id === 'lead') fillStory();
+  steps = d.events; $('h-log').hidden = !steps.length; plan = d.plan || null; worked = d.clock || null; fillPlan(); fillPics(); fillFiles(); fillLog(); if (id === 'lead') fillStory(); toAnswer();
 }
 let storyKey = '';
 function fillStory() {
@@ -1414,6 +1503,58 @@ async function ask(action, more, btn) {
 function sure(on) { $('sure').hidden = !on; if (on) appear($('sure')); $('fire').hidden = $('fire-hint').hidden = on; if (on) { put($('sure-q'), `Fire ${people.get(openId).a.name}?`); $('keep').focus(); } }
 $('f-msg').onsubmit = async e => { e.preventDefault(); const id = openId, text = $('msg').value.trim(); if (!text || $('send').disabled) return; if (await ask(id === 'lead' ? 'ask' : 'message', { text }, $('send'))) { drafts[id] = ''; if (id === openId && $('msg').value.trim() === text) $('msg').value = ''; } };
 $('f-hire').onsubmit = async e => { e.preventDefault(); const more = {}; for (const k of ['text', 'role', 'effort', 'model']) { const v = $('hi-' + k).value.trim(); if (v) more[k] = v; } if (more.text && await ask('hire', more, e.submitter || $('f-hire').querySelector('.btn')) && $('hi-text').value.trim() === more.text) $('f-hire').reset(); };
+// A text box you sized yourself keeps that size until you send, open another desk, or type again three minutes later.
+let sized = 0; const autoSize = () => { for (const t of document.querySelectorAll('textarea')) t.style.height = ''; };
+addEventListener('pointerup', e => { if (e.target.tagName === 'TEXTAREA' && e.target.style.height) sized = Date.now(); }); addEventListener('input', () => { if (sized && Date.now() - sized > 18e4) { sized = 0; autoSize(); } });
+addEventListener('submit', autoSize);
+// Voice typing, by the browser. On this computer when it can; a download, or its maker's online service, only after a second press.
+const Speech = window.SpeechRecognition || window.webkitSpeechRecognition, heard = document.createElement('p'); heard.id = 'heard'; heard.setAttribute('role', 'status');
+let ear = null, earBusy = false, offered = '';
+const HEAR = { 'not-allowed': 'The microphone is blocked. Allow it with the icon beside the page address, then try again.', 'audio-capture': 'No microphone was found.', network: "The browser's online speech service did not answer. Try Chrome or Edge.", 'service-not-allowed': 'This browser does not allow voice typing here. Try Chrome or Edge.', 'language-not-supported': 'This browser cannot turn your language into text.' };
+function hush(note = '', drop) { const r = ear; ear = null; clearTimeout(hush.timer); if (r) drop ? r.abort() : r.stop(); heard.textContent = note; for (const b of document.querySelectorAll('.mic')) { b.setAttribute('aria-pressed', 'false'); b.children[1].textContent = 'Talk'; } }
+async function talkTo() {
+  if (ear) return hush(); if (earBusy) return; if (!openId) openPanel('lead');
+  const at = document.activeElement, box = at && at.tagName === 'TEXTAREA' ? at : $(openId === 'hire' ? 'hi-text' : 'msg'); if (!box.offsetParent) return;
+  (box.form.querySelector('.mic') || box.form.querySelector('.btn')).after(heard); box.focus({ preventScroll: true }); requestAnimationFrame(() => heard.previousElementSibling.scrollIntoView({ block: 'center', behavior: calm.matches ? 'auto' : 'smooth' }));
+  if (!Speech) return hush('This browser has no voice typing. Chrome and Edge do.' + (/Win/.test(navigator.platform) ? ' On Windows, Windows key + H works in any app.' : ''));
+  const lang = navigator.language || 'en-US'; let here = 'unavailable', want; earBusy = true;
+  try {
+    if (Speech.available) for (const quality of ['dictation', 'command']) { want = { langs: [lang], processLocally: true, quality }; here = await Speech.available(want); if (here !== 'unavailable') break; }
+    if (here === 'downloading') return hush('The speech pack is still downloading. Try again in a minute.');
+    if (here === 'downloadable') {
+      if (offered !== 'pack') { offered = 'pack'; return hush('Your browser needs a one-time speech pack, so that your voice stays on this computer. Press again to download it.'); }
+      heard.textContent = 'Getting the speech pack…'; if (!await Speech.install(want)) return hush('The speech pack could not be downloaded. Try again later.');
+    }
+  } catch { here = 'unavailable'; } finally { earBusy = false; }
+  let online = false; try { online = localStorage.officeVoice === 'online'; } catch {}
+  if (here === 'unavailable' && !online) {
+    if (offered !== 'online') { offered = 'online'; return hush("This browser can't do voice typing on this computer alone. Press again to use its online service: your voice then goes to the browser's maker, such as Google."); }
+    try { localStorage.officeVoice = 'online'; } catch {}
+  }
+  if (box.offsetParent) listenIn(box, lang, here !== 'unavailable');
+}
+function listenIn(box, lang, here) {
+  const r = ear = new Speech(); let base = box.value, last = base, from = 0, count = 0;
+  const wait = () => { clearTimeout(hush.timer); hush.timer = setTimeout(() => hush('Stopped listening after a minute of silence.'), 60000); };
+  r.lang = lang; r.continuous = r.interimResults = true; if (here) r.processLocally = true;
+  r.onresult = e => {
+    if (box.value !== last) { if (ear !== r) return; base = box.value; from = Math.max(e.resultIndex, count); } // you typed meanwhile: keep that, go on after it
+    const said = [...e.results].slice(from).map(x => x[0].transcript).join('').trimStart(); count = e.results.length; if (ear === r) wait();
+    box.value = last = (base + (said && base && !/\s$/.test(base) ? ' ' : '') + said).slice(0, 4000); box.dispatchEvent(new Event('input')); box.scrollTop = box.scrollHeight;
+  };
+  r.onerror = e => { if (ear === r && e.error !== 'no-speech' && e.error !== 'aborted') hush(HEAR[e.error] || 'Voice typing stopped working. Try again.'); };
+  r.onend = () => setTimeout(() => { if (ear !== r) return; base = last = box.value; from = count = 0; try { r.start(); } catch { hush('Voice typing stopped. Press again to go on.'); } }, 300); // browsers stop by themselves after a pause
+  try { r.start(); } catch { return hush('Voice typing could not start. Try again.'); }
+  wait(); heard.textContent = 'Listening. Ctrl+D stops' + (box.id === 'msg' ? ', Enter sends.' : '.') + (here ? '' : " Your voice goes to the browser's online service.");
+  for (const b of document.querySelectorAll('.mic')) { b.setAttribute('aria-pressed', 'true'); b.children[1].textContent = 'Listening'; }
+}
+for (const b of document.querySelectorAll('.mic')) { b.onpointerdown = e => e.preventDefault(); b.onclick = talkTo; }
+addEventListener('submit', () => { if (ear) hush('', true); }, true);
+addEventListener('keydown', e => {
+  if (ear && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); hush(); }
+  const key = e.key.toLowerCase(), typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName); // T as well, unless you are typing
+  if ((key === 'd' && e.ctrlKey || key === 't' && !e.ctrlKey && !typing) && !e.shiftKey && !e.altKey && !e.metaKey && !entering && !hall && !document.querySelector('dialog[open]')) { e.preventDefault(); if (!e.repeat) talkTo(); }
+}, true);
 $('msg').onkeydown = e => { if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey && next && !$('msg').value) { e.preventDefault(); useGuess(); return; } if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('f-msg').requestSubmit(); } };
 let told = 0;
 $('open-app').onclick = async () => {
@@ -1497,13 +1638,13 @@ function demo(path, body) {
   if (path === '/api/offices') return { page: 1, offices: [['Agent Office for all my chats', 'demo-project', 3, 'write', 'Writing index.html'], ['Jelly toy project -- 3D interactive project ideas (fork)', 'jelly-toy', 7, 'run', 'Running the test suite'], ['Portfolio', 'portfolio-website', 0, 'read', 'Reading SKILL.md'], ['World radio', 'world-radio', 1, 'think', 'Thinking']]
     .map(([title, project, n, kind, text], i) => ({ id: 'demo-chat-' + i, title, project, here: !i, url: '#demo', now, lead: { activity: { kind, text }, last: i === 2 ? now - 900 : now, resting: i === 2 }, agents: agents.slice(0, n) })) };
   if (path === '/api/history') return { history: [['Marble Run Music Box', 'marble-run', 3, 1.2, true], ['Museum of One Color', 'museum-of-one-color', 6, 2.1, true], ['Seattle Kitchens, Inspected', 'seattle-kitchens', 2, 4.3, true], ['Reading list', 'research', 0, 9, true], ['What a Dollar Was', 'what-a-dollar-was', 4, 44, false]].map(([title, project, n, days, stored], i) => ({ id: 'demo-past-' + i, title, project, stored, first: now - days * 86400 - 5400, last: now - days * 86400, agents: agents.slice(7 - n).map(a => ({ ...a, found: 'Prices for 24 everyday things, with a source for each.' })) })) };
-  if (path === '/api/state') return { session: { id: 'demo', project: 'demo-project', title: 'Demo chat with a rather long name to see how it fits', app: true }, listening: t % 60 < 45, now, lead: { activity: { kind: 'read', text: 'Reviewing Olive\'s report' }, last: now }, agents, requests: D.asks };
+  if (path === '/api/state') return { session: { id: 'demo', project: 'demo-project', title: 'Demo chat with a rather long name to see how it fits', app: true }, listening: t % 60 < 45, now, lead: { clock: { t: now, on: 'tools', over: false, turn: [260, 340 + t], all: [900, 1200] }, activity: { kind: 'read', text: 'Reviewing Olive\'s report' }, last: now }, agents, requests: D.asks };
   if (path.startsWith('/api/changes')) return { path: 'x', more: 0, changes: [{ t: T0 - 60, how: '', parts: [{ old: 12, new: 12, lines: [' function greet(name) {', '-  return "Hi " + name;', '+  const who = name || "friend";', '+  return `Hello, ${who}! <b>not markup</b>`;', ' }'] }] }, { t: T0 - 400, how: 'new', parts: [{ old: 0, new: 1, lines: ['+// Greets people', '+export default greet;'] }] }] };
   if (path === '/api/pictures') return { files: [['greet.js', 'changed', 4, 1, 'c5'], ['SKILL.md', 'read', 0, 0, 'c6'], ['budget 2026.xlsx', 'read', 0, 0, ''], ['launch plan.pptx', 'read', 0, 0, ''], ['notes.md', 'new', 40, 0, 'c7'], ['old.css', 'gone', 0, 12, ''], ['a-file-with-a-really-long-name-that-goes-on.py', 'changed', 120, 88, 'c7']].flatMap((f, i) => ['a4', 'lead'].map(agent => ({ agent, key: String(i), name: f[0], path: 'C:\\work\\skills\\demo\\' + f[0], how: f[1], plus: f[2], minus: f[3], calls: [f[4]], t: T0 - 60 * i }))), pictures: Array.from({ length: 14 }, (_, i) => ({ agent: i % 3 ? 'a4' : 'lead', key: i + '-0', t: T0 - 600 + i * 30, name: i ? `page-${i}.png` : 'Sent by you', call: i ? 'c' + i : '' })) };
   if (path.startsWith('/api/picture?')) return { url: sketch(+path.match(/key=(\d+)/)[1]) };
-  if (path.endsWith('=lead')) return { id: 'lead', plan: { intro: 'I will check the rules, build the page and read the files.', items: [['Check the rules', 'completed'], ['Build the page', 'completed'], ['Read the files', 'in_progress'], ['Test it on a phone', 'pending'], ['Show you the result', 'pending']].map(([text, status]) => ({ text, status })) }, report: 'All three changes are done.', suggest: { t: T0 - 5, text: 'Show me the pictures of the new page' }, replies: [], events: [], chat: [{ t: T0 - 900, who: 'me', text: 'Check the skills folder and fix what is broken.' }, { t: T0 - 840, who: 'them', text: 'On it. **Three agents** are working: one checks the rules, one builds the page, one reads the files.' }] };
+  if (path.endsWith('=lead')) return { id: 'lead', plan: { intro: 'I will check the rules, build the page and read the files.', items: [['Check the rules', 'completed'], ['Build the page', 'completed'], ['Read the files', 'in_progress'], ['Test it on a phone', 'pending'], ['Show you the result', 'pending']].map(([text, status]) => ({ text, status, ...(status !== 'pending' && { spent: status === 'completed' ? 190 + text.length * 7 : 40 }) })) }, clock: { t: T0, on: 'tools', over: false, turn: [260, 340], all: [900, 1200] }, report: 'All three changes are done.', suggest: { t: T0 - 5, text: 'Show me the pictures of the new page' }, replies: [], events: [], chat: [{ t: T0 - 900, who: 'me', text: 'Check the skills folder and fix what is broken.' }, { t: T0 - 840, who: 'them', text: 'On it. **Three agents** are working: one checks the rules, one builds the page, one reads the files.' }] };
   const a = agents.find(a => path.endsWith('=' + a.id)), n = Math.floor(t / 6);
-  return { id: a.id, plan: { intro: '', items: ['Read the skill files', 'Compare them with `SKILL.md`', 'Write the report'].map((text, i) => ({ text, status: a.status === 'done' || i < 1 ? 'completed' : i === 1 ? 'in_progress' : 'pending' })) }, replies: a.reply ? [{ ...a.reply, answer: true }] : [], brief: `Check the files listed below and report what you find in under 200 words.`, report: a.status === 'done' ? 'Everything checks out, with **two small fixes** suggested. Nothing blocks the release.\n\n**What I read**\n- 14 files, starting with `skills/demo/SKILL.md`\n- The test run and `page-13.png`\n- The colors `#c98058`, `#2f243830` and rgb(77, 100, 150)\n\n| Check | Result |\n|---|---|\n| Links | Fine |\n| <b>Markup</b> | Shown as text |' : null, events: Array.from({ length: 9 + n }, (_, i) => ({ t: Math.floor(T0) - 60 + i * 6, kind: ACTS[i % 6][0], text: ACTS[i % 6][1], call: 'c' + (i + 5), ...(i % 6 ? {} : { plus: 12 + i, minus: i }) })) };
+  return { id: a.id, plan: { intro: '', items: ['Read the skill files', 'Compare them with `SKILL.md`', 'Write the report'].map((text, i) => ({ text, status: a.status === 'done' || i < 1 ? 'completed' : i === 1 ? 'in_progress' : 'pending', ...((a.status === 'done' || i < 2) && { spent: 50 + i * 35 }) })) }, clock: { t: a.last, on: 'think', over: a.status === 'done', turn: [80, 95], all: [80, 95] }, replies: a.reply ? [{ ...a.reply, answer: true }] : [], brief: `Check the files listed below and report what you find in under 200 words.`, report: a.status === 'done' ? 'Everything checks out, with **two small fixes** suggested. Nothing blocks the release.\n\n**What I read**\n- 14 files, starting with `skills/demo/SKILL.md`\n- The test run and `page-13.png`\n- The colors `#c98058`, `#2f243830` and rgb(77, 100, 150)\n\n| Check | Result |\n|---|---|\n| Links | Fine |\n| <b>Markup</b> | Shown as text |' : null, events: Array.from({ length: 9 + n }, (_, i) => ({ t: Math.floor(T0) - 60 + i * 6, kind: ACTS[i % 6][0], text: ACTS[i % 6][1], call: 'c' + (i + 5), ...(i % 6 ? {} : { plus: 12 + i, minus: i }) })) };
 }
 enterHall(); poll(); requestAnimationFrame(frame); requestAnimationFrame(introFrame);
 </script>

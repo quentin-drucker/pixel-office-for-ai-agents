@@ -199,6 +199,27 @@ with tempfile.TemporaryDirectory() as tmp:
             album.add(step, 0)
             got.append(marks())
         check("checklists follow the app's tool and an agent's own ticks", got == [None, ">...", "x>..", "xxx>", ">..", "x>.", "x>.", "xxx"], got)
+        class Desk:
+            lead = office.Transcript(Path(tmp) / "none.jsonl")
+        seen, me, claude = [], {"type": "user", "origin": {"kind": "human"}, "message": {"content": "Hi"}}, lambda text, stop: {"type": "assistant", "message": {"content": [{"type": "text", "text": text}], "stop_reason": stop}}
+        for n, e in enumerate((me, claude("Looking", "tool_use"), claude("All **done**.", "end_turn"), me, claude("On it", "tool_use"))):
+            Desk.lead.add({**e, "timestamp": f"2026-01-01T00:00:0{n}Z"})
+            seen.append((office.Office.said(Desk) or {}).get("text"))
+        check("an answer is news until the user writes or Claude works again", seen == [None, None, "All **done**.", None, None], seen)
+        log = Path(tmp) / "clock.jsonl"
+        row = lambda s, kind, content, **m: json.dumps({"type": kind, "message": {"content": content, **m}, "timestamp": f"2026-01-01T00:{s // 60:02}:{s % 60:02}Z"}) + "\n"
+        call = lambda s, **i: row(s, "assistant", [{"type": "tool_use", "id": "c", "name": "x__update_plan" if i else "Bash", "input": i}], stop_reason="tool_use")
+        back = lambda s: row(s, "user", [{"type": "tool_result", "tool_use_id": "c", "content": "ok"}])
+        steps = lambda a, b: [{"content": "One", "status": a}, {"content": "Two", "status": b}]
+        log.write_text(row(0, "user", "Go") + call(10, items=steps("in_progress", "pending")) + back(11) + call(20) + back(50) + call(55, advance=True) + back(56) + row(66, "assistant", [{"type": "text", "text": "Done"}], stop_reason="end_turn"), encoding="utf-8")
+        timed = office.Pictures(log)
+        timed.update()
+        check("time is split into thinking and tools", timed.clock["turn"] == [34, 32] and timed.clock["over"], timed.clock)
+        check("each step of a checklist has its own time", [x.get("spent") for x in timed.plan["items"]] == [45, 11], timed.plan)
+        with open(log, "a", encoding="utf-8") as f:
+            f.write(row(900, "user", "Next") + call(905, items=steps("completed", "in_progress")) + back(907))
+        timed.update()
+        check("waiting for the user does not count, and a new list keeps the times", timed.clock["turn"] == [5, 2] and timed.clock["all"] == [39, 34] and [x.get("spent") for x in timed.plan["items"]] == [45, 18], (timed.clock, timed.plan))
         used = [a if isinstance(a, str) else a[0] for k, a in ran if k == "start"]
         check("Windows programs are started by their full path", os.name != "nt" or used and all(re.match(r'"?[A-Za-z]:\\', a) for a in used), used)
         big = office.Pictures("none")

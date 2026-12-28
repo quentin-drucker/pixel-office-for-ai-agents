@@ -12,10 +12,13 @@ small office: who is working, on what, and who is done. Click one to read its wo
 | | |
 |---|---|
 | **Watch** | Every agent has a desk, a name and a lit board with its latest step. Screens, poses and boards follow what it is really doing. |
-| **Relax** | Agents who are done take a break: coffee, a nap on the couch, a joke about the team lead. That part is made up. |
+| **Relax** | Agents who are done take a break: coffee, a nap on the couch, a joke about the team lead. Neighbors chat while they work, too. That part is made up. |
 | **Read** | Click someone for a short summary, the full report, the latest steps and the instructions they were given. |
 | **Follow** | Every desk has a checklist of the job and shows what is happening right now. Claude's desk suggests your next message; Tab fills it in. |
 | **Open** | See exactly which lines of a file changed, or open it in its usual app. Nothing is ever run. |
+| **Notice** | An exclamation mark and an envelope appear when there is an answer you have not seen. |
+| **Time** | How long everyone has worked, per step, and how much of it was thinking or running tools. |
+| **Talk** | Ctrl+D turns on voice typing. The browser does it, on your computer where it can. |
 | **Look** | Screenshots an agent worked with appear beside its steps. Click one to enlarge it and page through all of them. Color codes get a swatch. |
 | **Steer** | Message, reassign, stop or fire an agent, or hire a new one. |
 | **Talk to Claude** | Click the big desk. It is the same conversation as your chat. |

@@ -166,9 +166,11 @@ class Pictures:
     Also the files it read or changed, with the changes as the transcript recorded them,
     and its checklist."""
     KINDS = ("image/png", "image/jpeg", "image/gif", "image/webp")
+    WHO, STAMP = re.compile(rb'"type": ?"(assistant|user|progress)"'), re.compile(rb'"timestamp": ?"([^"]{10,40})"')
 
     def __init__(self, path):
         self.path, self.pos, self.list, self.names, self.files, self.plan = path, 0, [], {}, {}, None
+        self.clock = {"t": None, "on": "think", "over": False, "turn": [0, 0], "all": [0, 0]}  # seconds spent thinking and waiting for tools
 
     def update(self):
         try:
@@ -180,6 +182,7 @@ class Pictures:
                     if not line.endswith(b"\n"):
                         break
                     at, self.pos = self.pos, self.pos + len(line)
+                    self.tick(line)
                     if b'"tool_use"' in line or b'"structuredPatch"' in line or b'"bashEditDiff"' in line or b"[ ] " in line or b"[x] " in line or b"[X] " in line or b'"type":"image"' in line or b'"type": "image"' in line:
                         try:
                             self.add(json.loads(line), at)
@@ -211,10 +214,39 @@ class Pictures:
             if source.get("type") == "base64" and source.get("media_type") in self.KINDS:
                 self.list.append({"key": f"{at}-{n}", "t": epoch(e.get("timestamp")) or 0, "call": call, "name": self.names.get(call, "Picture") if call else "Sent by you"})
 
+    def tick(self, line):
+        """Counts the time since the previous record: before something Claude wrote it was thinking, before a result a tool was running.
+        A message that comes when no tool was running ends a rest, which counts for nobody. Reads the raw line, because every line of a long log passes here."""
+        who = self.WHO.search(line)
+        if not who or who[1] == b"progress":
+            return
+        mine, stamps = who[1] == b"assistant", self.STAMP.finditer(line)
+        stamp = next(stamps, None)
+        for stamp in stamps if mine else ():  # Claude's own words come before the time, a tool's result after it
+            pass
+        t = epoch(stamp[1].decode("ascii", "replace")) if stamp else None
+        if not t:
+            return
+        c, result = self.clock, not mine and b'"tool_result"' in line
+        fresh = c["over"] and not mine and not result
+        gap = max(0, t - c["t"]) if c["t"] and not fresh else 0
+        if fresh:
+            c["turn"] = [0, 0]
+        for sums in (c["turn"], c["all"]):
+            sums[result] += gap
+        for x in self.plan["items"] if self.plan else ():
+            if x["status"] == "in_progress":
+                x["spent"] = x.get("spent", 0) + gap
+        c.update(t=max(t, c["t"] or 0), on="tools" if mine and b'"tool_use"' in line else "think", over=(b'"tool_use"' not in line or b'"SubagentHandback"' in line) if mine else c["over"] if result else b"[Request interrupted" in line)
+
     def planned(self, i, e):
         """The desktop app's checklist: the whole list, or what changed in it."""
         if isinstance(i.get("items"), list):
+            spent = {x["text"]: x["spent"] for x in (self.plan or {"items": []})["items"] if "spent" in x}
             self.plan = {"intro": str(i.get("intro") or "")[:300], "items": [{"text": str(x.get("content") or "")[:200], "status": x.get("status")} for x in i["items"][:20]]}
+            for x in self.plan["items"]:
+                if x["text"] in spent:
+                    x["spent"] = spent[x["text"]]
         elif self.plan:
             items = self.plan["items"]
             now = [x for x in items if x["status"] == "in_progress"]
@@ -482,6 +514,11 @@ class Office:
         sent = [r["text"].strip() for r in self.requests if r["agent"] == aid and r["action"] == "message"]
         return [{"t": x["t"], "text": x["text"], "answer": any(s in got for s in sent for got in x["to"])} for x in t.replies]
 
+    def said(self):
+        """Claude's closing answer in the chat, until the user writes again or Claude goes back to work."""
+        last = self.lead.chat[-1] if self.lead.end == "done" and self.lead.chat else {"who": "me"}
+        return {"t": last["t"], "text": short(last["text"])} if last["who"] == "them" else None
+
     def talk(self, aid, t):
         """Where the user's latest message to this agent is now, and the agent's latest answer."""
         answers = [a for a in self.answers(aid, t) if a["answer"]]
@@ -532,7 +569,7 @@ class Office:
             self.lead.update()
             return {"session": {"id": self.session, "project": Path(self.lead.cwd or "").name, "title": self.chat_name(), "opened": opened(saved(self.session)), "app": bool(app_link(self.session))},
                     "listening": time.time() - self.heard < 5, "now": time.time(), "page": int(PAGE.stat().st_mtime),
-                    "lead": {"activity": self.lead.activity(), "last": self.lead.last, "resting": self.lead.end is not None},
+                    "lead": {"activity": self.lead.activity(), "last": self.lead.last, "resting": self.lead.end is not None, "said": self.said(), "clock": self.album("lead", self.main).clock},
                     "agents": self.people(), "requests": [r for n, r in enumerate(self.requests, 1)
                                                           if r["status"] in ("queued", "seen") or n > len(self.requests) - 40]}
 
@@ -541,12 +578,12 @@ class Office:
             if aid == "lead":
                 t = self.lead.update()
                 return {"id": aid, "brief": "", "report": t.report, "replies": [], "chat": self.talked(), "events": t.events,
-                        "plan": self.album(aid, self.main).plan, "suggest": read_json(STATE / f"{self.session}.suggest.json", None)}
+                        "plan": self.album(aid, self.main).plan, "clock": self.album(aid, self.main).clock, "suggest": read_json(STATE / f"{self.session}.suggest.json", None)}
             t = dict(self.look()).get(aid)
             if not t:
                 return None
             replies = self.answers(aid, t)
-            return {"id": aid, "plan": self.album(aid, t.path).plan, "brief": t.brief or "", "events": t.events, "replies": [r for r in replies if r["answer"]][-20:],
+            return {"id": aid, "plan": self.album(aid, t.path).plan, "clock": self.album(aid, t.path).clock, "brief": t.brief or "", "events": t.events, "replies": [r for r in replies if r["answer"]][-20:],
                     "report": next((r["text"] for r in reversed(replies) if not r["answer"]), t.report)}
 
     def album(self, aid, path):

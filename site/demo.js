@@ -82,7 +82,8 @@ window.OFFICE_DEMO = (() => {
   const pictures = t => ROOM ? [] : all().filter(a => a.from < t).flatMap(a => events(a, t).filter(e => e.kind === 'run').slice(-5).map(e => ({ agent: a.id, key: e.call.slice(1) + '-0', t: e.t, name: `bakery-${e.call.slice(1)}.png`, call: e.call }))).sort((a, b) => a.t - b.t);
   // Files and checklists, made up as well; only the bakery has them.
   const files = t => ROOM ? [] : all().filter(a => a.from < t).flatMap(a => [['menu.html', 'changed', 34, 6], ['order-form.js', 'new', 88, 0], ['price list.xlsx', 'read', 0, 0]].map(([name, how, plus, minus], i) => ({ agent: a.id, key: String(i), name, how, plus: plus && plus + a.seed % 9, minus, path: 'C:\\Projects\\harbor-street-bakery\\' + name, calls: [], t: T0 - 60 * (i + 1) })));
-  const plan = (texts, n) => ({ intro: '', items: texts.map((text, i) => ({ text, status: i < n ? 'completed' : i === n ? 'in_progress' : 'pending' })) });
+  const plan = (texts, n, spent = 60) => ({ intro: '', items: texts.map((text, i) => ({ text, status: i < n ? 'completed' : i === n ? 'in_progress' : 'pending', ...(i <= n && { spent: i < n ? spent : spent / 3 }) })) });
+  const clock = (s, t, over) => ({ t, on: 'tools', over, turn: [s * .4, s * .6], all: [s * .4, s * .6] }); // made up as well
   const lead = (r, now) => ({ activity: r.act ? { kind: r.act[0], text: r.act[1] } : null, last: r.act ? now : now - 900, resting: !r.act });
 
   return (path, body) => {
@@ -94,15 +95,15 @@ window.OFFICE_DEMO = (() => {
     if (path === '/api/history') return { history: old };
     const past = PAST && old.find(e => e.id === PAST);
     if (path === '/api/state') return past ? { session: { id: past.id, project: past.project, title: past.title }, listening: false, now, past: true, lead: { activity: null, last: past.last, resting: true }, agents: past.agents, requests: [] }
-      : { session: { id: 'demo-' + ROOM, project: room.project, title: room.title }, listening: true, now, lead: lead(room, now), agents: all().filter(a => a.from < t).map(a => live(a, a.id, t, now)), requests: asks };
+      : { session: { id: 'demo-' + ROOM, project: room.project, title: room.title }, listening: true, now, lead: { ...lead(room, now), clock: clock(260 + t, now) }, agents: all().filter(a => a.from < t).map(a => live(a, a.id, t, now)), requests: asks };
     if (path === '/api/pictures') return { pictures: past ? [] : pictures(t), files: past ? [] : files(t) };
     if (path.startsWith('/api/changes')) return { more: 0, changes: [{ t: T0 - 90, how: '', parts: [{ old: 12, new: 12, lines: [' <section id="menu">', '-  <h2>Our Products</h2>', '+  <h2>Fresh today</h2>', '+  <p>Baked every morning from 5 o\'clock.</p>', '   <ul class="cakes">'] }] }] };
     if (path.startsWith('/api/picture?')) return { url: sketch(+path.match(/key=(\d+)/)[1]) };
     const id = path.split('=').pop();
-    if (id === 'lead') return past ? { id, report: past.found, replies: [], events: [], chat: [{ t: past.first, who: 'me', text: past.title + ', please.' }, { t: past.last, who: 'them', text: past.found }] } : { id, plan: ROOM ? null : { ...plan(['Agree on the pages', 'Hand out the work', 'Review each part', 'Put the site together'], 2), intro: 'I will split the bakery website between the team, then put it together.' }, suggest: ROOM ? null : { t: T0 - 5, text: 'Can the order form take pickup times too?' }, report: '', replies: [], events: Array.from({ length: 5 }, (_, i) => ({ t: Math.floor(T0) - 40 + i * 8, kind: 'read', text: (room.act || ['', 'Waiting for you'])[1] })), chat: room.say.map(([who, text], i) => ({ t: T0 - 900 + i * 60, who, text })) };
+    if (id === 'lead') return past ? { id, report: past.found, replies: [], events: [], chat: [{ t: past.first, who: 'me', text: past.title + ', please.' }, { t: past.last, who: 'them', text: past.found }] } : { id, plan: ROOM ? null : { ...plan(['Agree on the pages', 'Hand out the work', 'Review each part', 'Put the site together'], 2, 130), intro: 'I will split the bakery website between the team, then put it together.' }, clock: clock(260 + t, now), suggest: ROOM ? null : { t: T0 - 5, text: 'Can the order form take pickup times too?' }, report: '', replies: [], events: Array.from({ length: 5 }, (_, i) => ({ t: Math.floor(T0) - 40 + i * 8, kind: 'read', text: (room.act || ['', 'Waiting for you'])[1] })), chat: room.say.map(([who, text], i) => ({ t: T0 - 900 + i * 60, who, text })) };
     if (past) { const j = +id.split('-').pop(), a = past.team[j]; return { id, replies: [], brief: a.brief, report: past.found, events: [] }; }
     const a = all().find(x => x.id === id), s = live(a, id, t, now);
-    return { id, plan: ROOM ? null : plan(['Read what is there', 'Do the work', 'Check it in a browser', 'Write the report'], s.status === 'done' ? 4 : Math.min(3, Math.floor((t - a.from) / 60))), brief: a.brief, report: s.status === 'done' ? a.report : null, events: events(a, t), replies: asks.filter(r => r.agent === id && r.action === 'message' && now - r.at > 9).map(r => ({ t: r.at + 9, text: r.answer, answer: true })) };
+    return { id, plan: ROOM ? null : plan(['Read what is there', 'Do the work', 'Check it in a browser', 'Write the report'], s.status === 'done' ? 4 : Math.min(3, Math.floor((t - a.from) / 60))), clock: clock(s.last - s.started, s.last, s.status === 'done'), brief: a.brief, report: s.status === 'done' ? a.report : null, events: events(a, t), replies: asks.filter(r => r.agent === id && r.action === 'message' && now - r.at > 9).map(r => ({ t: r.at + 9, text: r.answer, answer: true })) };
   };
 })();
 addEventListener('DOMContentLoaded', () => { // says what this is, and where to get it
