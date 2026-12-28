@@ -153,6 +153,7 @@ main.closed canvas { filter: grayscale(.7) brightness(.6); }
 .desk:hover .plate, .desk:focus-visible .plate { background: #75492f; }
 .desk.sel .plate { background: var(--go); color: var(--ink); } .desk.sel .plate u { color: #4a3413; }
 #hire .plate { background: linear-gradient(#ffd976 0 2px, var(--go) 2px); color: var(--ink); } #hire .plate u { color: #4a3413; } #hire:hover .plate { background: #ffd976; }
+#codex .plate { --shirt: #8ff0e0; background: linear-gradient(#5d8f96 0 2px, #2f5a62 2px); color: #f3fbf6; } #codex .plate u { color: #cfe6e4; } #codex:is(:hover, :focus-visible) .plate { background: #3f747d; }
 #lead .plate { display: flex; justify-content: center; align-items: baseline; gap: 8px; border: 0; width: calc(58 * var(--px)); background: linear-gradient(#fff0bd 0 2px, #f0c257 2px calc(100% - 3px), #b98122 0); color: #3a2510; } #lead .plate s { white-space: nowrap; text-decoration: none; font-weight: 700; font-size: calc(var(--fs) - 1px); } #lead .plate::before, #lead .plate::after { content: "★"; font-size: calc(var(--fs) - 2px); color: #8a5a10; }
 #lead:hover .plate { filter: brightness(1.08); } #lead .led { width: calc(60 * var(--px)); }
 .note { position: absolute; left: 50%; transform: translateX(-50%) rotate(-1.5deg); max-width: 88%; padding: 1px 7px 2px; background: #d3e3ef;
@@ -281,6 +282,7 @@ details[open] > summary { box-shadow: 0 -14px var(--paper); } details[open] > su
     <div id="room">
       <canvas id="art" aria-hidden="true"></canvas>
       <button type="button" class="desk" id="lead" data-id="lead"><span class="led" data-s="quiet"><i></i><b><span></span></b></span><span class="bubble" hidden><b></b></span><svg id="bang" viewBox="0 0 7 14" shape-rendering="crispEdges" aria-hidden="true" hidden><path fill="#2b2033" d="M1 0h5v1h1v7H6v1h1v4H6v1H1v-1H0V9h1V8H0V1h1z"/><path fill="#ffd13b" d="M1 1h5v6H5v1H2V7H1zM1 10h5v3H1z"/><path fill="#fff3b8" d="M2 1h1v5H2zM2 10h1v1H2z"/></svg><span class="plate"><b>Claude</b><s>Team lead</s></span></button>
+      <button type="button" class="desk" id="codex" hidden><span class="led" data-s="done"><i></i><b><span></span></b></span><span class="bubble" hidden><b></b></span><span class="note" hidden></span><span class="plate"><b>Codex Wing →</b><u></u></span></button>
       <button type="button" class="desk" id="hire" data-id="hire"><span class="bubble" hidden><b></b></span><span class="plate"><b>+ Hire someone</b><u>Give a new agent a job</u></span></button>
       <p id="empty" hidden><b>No agents yet</b><br>Hire one here, or wait for Claude to bring in help.</p>
     </div>
@@ -536,6 +538,16 @@ function extras(x, d, seed, t, status) { // small things at the right end of the
   else { ['#4d6496', '#dc9668', '#6c9a6b'].forEach((c, i) => box(x + 43 - i % 2, d + 1 - i * 3, 9, 4, c)); }
 }
 
+function robot(x, d, mood, t) { // Codex: x is its left edge, d the top of the desk
+  const up = mood === 'working' && Math.floor(t * 4) % 2 ? 1 : 0, y = d - 26 + (mood === 'idle' ? 2 : up), blink = Math.floor(t * 8) % 29 === 0, lamp = { working: '#86f5ae', quiet: '#ffcb62', bad: '#ff8a75', idle: '#8d8093' }[mood];
+  box(x + 1, d - 10, 16, 11, '#3f8583'); P('#6bb0a8', x + 2, d - 9, 14, 1); P('#2d6566', x + 6, d - 6, 6, 4); P(lamp, x + 8, d - 5, 2, 2); P(INK, x + 6, y + 14, 6, 3); P('#8a7f8f', x + 7, y + 14, 4, 3);
+  P(INK, x + 8, y - 4, 2, 4); box(x + 7, y - 7, 4, 4, lamp); for (const e of [-3, 18]) { box(x + e, y + 4, 4, 6, '#6bb0a8'); }
+  box(x - 1, y, 20, 15, '#e6ecec'); P('#ffffff', x + 1, y + 1, 16, 1); P('#b9c6c9', x + 1, y + 13, 16, 1); box(x + 1, y + 3, 16, 9, '#22313d');
+  const eye = '#8ff0e0'; for (const e of [4, 11]) { if (mood === 'bad') { P('#ff9a86', x + e, y + 6); P('#ff9a86', x + e + 2, y + 6); P('#ff9a86', x + e + 1, y + 7); P('#ff9a86', x + e, y + 8); P('#ff9a86', x + e + 2, y + 8); } else if (mood === 'idle' || blink) P(eye, x + e, y + 8, 3, 1); else P(eye, x + e + (mood === 'quiet' ? Math.floor(t) % 2 : 0), y + 6 + (mood === 'working' ? 1 : 0), 2, 3); }
+  if (mood === 'idle') for (let i = 0; i < 2; i++) { const u = (t * .4 + i * .5) % 1; sprite(Z, x + 20 + i * 4, d - 26 - Math.round(u * 6) - i * 5, { z: '#fbf6ec' }); }
+  if (mood === 'quiet') for (let i = 0; i < 3; i++) P(i === Math.floor(t * 2) % 4 ? '#ffcb62' : '#fbf6ec', x + 5 + i * 4, y - 12, 2, 2);
+}
+
 /* ---------- Furniture ---------- */
 /* ---------- Break room: (x, y) is the top left; the ...Live parts are drawn over the still ones on every frame. ---------- */
 function sofa(x, y) { // 46 x 26
@@ -653,7 +665,7 @@ const people = new Map(); // id -> { a, look, enter, leave, el }
 let aim = { cell: 81, cw: 60, w: 0, h: 0, rail: 0 }, rail = 0; // rail: room kept free for the scrollbar
 const spot = i => { const row = Math.floor(i / cols), inRow = Math.min(cols, seats() - row * cols); return { x: (i % cols - (inRow - 1) / 2) * aim.cw, y: TOP + row * aim.cell }; };
 const leftOf = q => Math.round((W >> 1) + q.x - cw / 2);
-const hireDesk = { el: $('hire') }, desks = () => PAST ? [...people.values()] : [...people.values(), hireDesk], seats = () => Math.max(1, people.size + (PAST ? 0 : 1)); // each keeps its place now (x, y) and where it is going (tx, ty)
+const hireDesk = { el: $('hire') }, codexDesk = { el: $('codex') }, wing = () => !!(state && state.codex && (!PAST || state.codex.jobs)), desks = () => [...people.values(), ...(wing() ? [codexDesk] : []), ...(PAST ? [] : [hireDesk])], seats = () => Math.max(1, desks().length); // each keeps its place now (x, y) and where it is going (tx, ty)
 
 function sky(h) { return h < 6 || h >= 20 ? ['#262a52', '#39407a', ''] : h < 8 ? ['#8fa6cf', '#f4c3a0', '#ffd9a0'] : h < 17 ? ['#86bfe0', '#c4e2ea', '#fff0b8'] : ['#7b6da8', '#f0a07a', '#ffb070']; }
 function windowAt(x, h) {
@@ -899,8 +911,8 @@ function layout() {
   const c = $('art'); c.width = W; c.height = H; c.style.width = W * px + 'px'; c.style.height = H * px + 'px'; $('room').style.height = Math.max(m.clientHeight, Math.floor(H * px)) + 'px';
   $('room').style.transform = `translateX(${Math.round((wide / 2 - (W >> 1) * px) * dpr) / dpr}px)`; $('room').style.width = W * px + 'px';
   const root = document.documentElement.style; root.setProperty('--px', px + 'px'); root.setProperty('--fs', now1.fs + 'px');
-  at($('lead'), (W >> 1) - 32, 0, 64, 70, 22); $('lead').querySelector('.led').style.top = 4 * px + 'px'; $('lead').querySelector('.plate').style.top = 57 * px + 'px'; $('empty').style.top = (TOP + CELL) * px + 'px';
-  const key = [people.size, cols, !!swing].join(), slide = !calm.matches && settledIn && (swing || key !== was); was = key; let moved = false;
+  at($('lead'), (W >> 1) - 32, 0, 64, 70, 22); $('lead').querySelector('.led').style.top = 4 * px + 'px'; $('lead').querySelector('.plate').style.top = 57 * px + 'px'; $('empty').style.top = (TOP + Math.ceil(n / cols) * CELL) * px + 'px';
+  const key = [n, cols, !!swing].join(), slide = !calm.matches && settledIn && (swing || key !== was); was = key; let moved = false;
   desks().forEach((q, i) => {
     const to = spot(i), fresh = q.tx === undefined; q.el.style.setProperty('--tail', q === hireDesk ? 0 : 5);
     if (fresh || !slide && (to.x !== q.tx || to.y !== q.ty)) { q.x = to.x; q.y = to.y; q.from = [q.x, q.y]; } else if (to.x !== q.tx || to.y !== q.ty) moved = true;
@@ -943,7 +955,7 @@ function paint(ms = performance.now()) {
   if (dirty) layout();
   if (sliding) { const u = Math.max(0, Math.min(1, (ms - sliding) / slideMs)), e = glide(u); for (const q of desks()) { q.x = mix(q.from[0], q.tx, e); q.y = mix(q.from[1], q.ty, e); place(q); } if (u === 1) sliding = 0; }
   if (swing) { const q = swing.desk, to = q && q.ty !== undefined ? Math.max(0, (q.ty + aim.cell / 2) * aim.px - swing.tall / 2) : 0; $('main').scrollTop = mix(swing.top, to, glide(Math.min(1, (ms - swing.t0) / SWING))); }
-  const now = Date.now() / 1000, t = calm.matches || closed ? 2 : ms / 1000, hour = new Date().getHours(), key = [W, H, rail, hour, people.size, cols].join();
+  const now = Date.now() / 1000, t = calm.matches || closed ? 2 : ms / 1000, hour = new Date().getHours(), key = [W, H, rail, hour, seats(), cols].join();
   if (key !== bgKey || restless) { paintRoom(hour, ms); bgKey = key; }
   g = $('art').getContext('2d'); g.drawImage(bg, 0, 0);
   const mid = W >> 1, la = state && state.lead && state.lead.activity || {}, resting = !state || now + clockSkew - (state.lead && state.lead.last || 0) > 120 ? PAST ? 'stopped' : 'quiet' : 'working';
@@ -971,6 +983,9 @@ function paint(ms = performance.now()) {
   if (!PAST) { const s = { x: leftOf(hireDesk), y: Math.round(hireDesk.y) }, x = s.x + ((cw - CUBE) >> 1), y = s.y + 17, d = y + 29, wait = mailOf('hire');
     draw.push([y, () => { cubeBack(x, y, 5); cubeSides(x, y); chair(x + 24, d - 15); }, hireDesk]);
     draw.push([y + 40, () => { deskTop(x + 1, d, CUBE - 2); box(x + 5, d - 12, 15, 14, '#fbf6ec'); const c = wait && Math.floor(t * 2) % 2 ? '#8a7f8f' : '#f2b632'; P(c, x + 11, d - 9, 3, 9); P(c, x + 8, d - 6, 9, 3); }, hireDesk]); }
+  if (wing()) { const s = { x: leftOf(codexDesk), y: Math.round(codexDesk.y) }, x = s.x + ((cw - CUBE) >> 1), y = s.y + 17, d = y + 29, on = state.codex.running.length && !PAST, st = on ? 'working' : 'stopped';
+    draw.push([y, () => { cubeBack(x, y, 11); cubeSides(x, y); robot(x + 23, d, on ? 'working' : 'idle', t); }, codexDesk]);
+    draw.push([y + 40, () => { deskTop(x + 1, d, CUBE - 2); monitor(x + 3, d - 14, st, 'read', t, 8); if (on) for (const [i, dx] of [[0, 24], [1, 35]]) box(x + dx, d + 1 - (Math.floor(t * 8) % 2 === i ? 1 : 0), 5, 4, '#e6ecec'); }, codexDesk]); }
   draw.sort((a, b) => a[0] - b[0]); const pick = desks().find(q => chosen(q.el) || chosen(q.tag)), own = draw.filter(d => pick && d[2] === pick);
   if (own.length) ringed(() => own.forEach(d => d[1]())); draw.forEach(d => d[1]()); post.forEach(q => letter(...q));
 }
@@ -1150,7 +1165,7 @@ function showHall(list) {
     const [, b, now, team, project] = c.el.children; put(b, o.title || 'An unnamed chat'); c.el.title = (o.title || 'An unnamed chat') + '\nChat ID: ' + o.id;
     c.el.toggleAttribute('data-news', !!newsIn(o)); c.el.onclick = () => walkIn(o);
     put(now, newsIn(o) ? newsIn(o).text : o.lead.resting ? 'Claude is ready when you are' : o.now - o.lead.last > 120 ? 'Claude is quiet' : 'Claude: ' + (o.lead.activity && o.lead.activity.text || 'Working'));
-    put(team, tallied(o.agents) ? 'Agents: ' + tallied(o.agents) : 'No agents'); put(project, 'Project: ' + (o.project || 'unknown') + (o.here ? ' · you came from here' : ''));
+    put(team, (tallied(o.agents) ? 'Agents: ' + tallied(o.agents) : 'No agents') + (o.codex && o.codex.jobs ? ` · Codex: ${o.codex.running.length ? o.codex.running.length + ' working' : o.codex.jobs + ' done'}` : '')); put(project, 'Project: ' + (o.project || 'unknown') + (o.here ? ' · you came from here' : ''));
   });
   const all = list.flatMap(o => o.agents); put($('counts'), `${list.length} open` + (all.length ? ` · ${all.filter(a => a.status === 'working').length} of ${all.length} agents working` : ''));
 }
@@ -1189,10 +1204,18 @@ $('fuel-now').onclick = async () => {
 const serverNow = () => Date.now() / 1000 + clockSkew;
 const doing = a => a.status === 'done' ? 'All done' : a.status === 'stopped' ? 'Stopped' : a.status === 'quiet' ? 'Quiet for ' + span(serverNow() - a.last) : a.activity && a.activity.text || 'Working';
 
+// The key goes out only right after the server has shown that it knows it: once an office is closed, any program can end up on its port.
+async function prove(k = KEY) {
+  const hex = a => [...new Uint8Array(a)].map(b => b.toString(16).padStart(2, '0')).join(''), nonce = hex(crypto.getRandomValues(new Uint8Array(16))), utf = s => new TextEncoder().encode(s);
+  const key = await crypto.subtle.importKey('raw', utf(k), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), good = hex(await crypto.subtle.sign('HMAC', key, utf(`agent-office ${location.port} ${nonce}`)));
+  const got = await (await fetch('/api/hello?' + nonce, { cache: 'no-store', signal: AbortSignal.timeout(8000) })).json().catch(() => null);
+  if (!got || got.proof !== good) throw new TypeError('The office is closed.'); // a TypeError, like a failed connection: the page says it is closed and tries again
+}
 async function api(path, body) {
   if (DEMO) return (window.OFFICE_DEMO || demo)(path, body); // a site can bring its own made-up office
   if (PAST && !body && /state|agent|picture/.test(path)) path += (path.includes('?') ? '&' : '?') + 'past=' + encodeURIComponent(PAST);
-  const r = await fetch(path, { method: body ? 'POST' : 'GET', cache: 'no-store', signal: AbortSignal.timeout(path === '/api/usage' ? 40000 : 8000), headers: { 'X-Office-Key': KEY, ...(body && { 'Content-Type': 'application/json' }) }, body: body && JSON.stringify(body) });
+  await prove();
+  const r = await fetch(path, { method: body ? 'POST' : 'GET', cache: 'no-store', signal: AbortSignal.timeout({ '/api/usage': 40000, '/api/codex': 30000 }[path] || 8000), headers: { 'X-Office-Key': KEY, ...(body && { 'Content-Type': 'application/json' }) }, body: body && JSON.stringify(body) });
   if (r.ok && /^image/.test(r.headers.get('Content-Type'))) return { url: URL.createObjectURL(await r.blob()) }; const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'The office could not take that request.'); return j;
 }
 const pending = r => r.status === 'queued' || r.status === 'seen';
@@ -1212,7 +1235,7 @@ function addDesk(a, walkIn) {
 }
 const drafting = () => ear || $('msg').value || $('re-text').value || $('hi-text').value || Object.values(drafts).some(Boolean);
 function show(s) {
-  if (state && s.page !== state.page && !drafting()) return location.reload(); // the page was updated
+  if (state && s.page !== state.page && !drafting() && !moved()) return location.reload(); // the page was updated
   const first = !state; state = s; clockSkew = s.now - Date.now() / 1000; fillFuel(s.usage);
   for (const a of s.agents) {
     const p = people.get(a.id);
@@ -1240,6 +1263,9 @@ function show(s) {
   led($('lead'), PAST ? 'stopped' : s.lead && s.lead.resting ? 'done' : 'working', word); bubble($('lead'), told || quip, L.mail, fresh);
   put($('lead').querySelector('.plate s'), !PAST && s.lead && !s.lead.resting && leadTime() ? leadTime() : 'Team lead'); $('lead').setAttribute('aria-label', 'Claude, team lead. ' + (told || word));
   bubble($('hire'), out ? 'Finding someone' : '', out);
+  if ($('codex').hidden === wing()) { $('codex').hidden = !wing(); dirty = true; }
+  if (wing()) { const { jobs, running: now } = s.codex, n = PAST ? 0 : now.length, all = `${jobs} job${jobs === 1 ? '' : 's'} from this chat`; led($('codex'), n ? 'working' : 'done', n > 1 ? `${n} jobs running` : n ? now[0] : jobs ? 'Ready for a job' : 'No jobs yet');
+    put($('codex').querySelector('.plate u'), jobs ? all : 'Claude’s second opinion'); $('codex').title = 'Codex is OpenAI’s agent. Claude hands it jobs, such as a second opinion.\nClick to see what it did for this chat.'; $('codex').setAttribute('aria-label', `Codex Wing. ${n ? 'Working on: ' + now.join(', ') : 'Nothing running'}. ${all}. Click to go there.`); }
   for (const [id, p] of people) {
     p.el.dataset.status = p.a.status; const a = p.a, q = s.requests.filter(r => r.agent === id).pop(), fresh = q && q.action !== 'message' && (pending(q) || s.now - q.at < 120), note = p.el.querySelector('.note');
     const waits = q && pending(q) && { stop: 'Stopping', reassign: 'Handing over' }[q.action], answered = !p.leave && !a.leaving && !a.mail && unread(a); news += answered;
@@ -1250,7 +1276,7 @@ function show(s) {
     note.hidden = !fresh || p.leave || a.leaving; if (fresh) put(note, VERB[q.action] + ': ' + STEP[q.status]);
     p.el.setAttribute('aria-label', `${a.name}, ${a.role || a.type}. ${a.status}. ${doing(a)}.${answered ? ' New reply.' : ''}${fresh ? ` ${VERB[q.action]} ${q.status}.` : ''}`);
   }
-  for (const el of document.querySelectorAll('.desk')) { el.classList.toggle('sel', el.dataset.id === openId); el.setAttribute('aria-expanded', el.dataset.id === openId); }
+  for (const el of document.querySelectorAll('.desk[data-id]')) { el.classList.toggle('sel', el.dataset.id === openId); el.setAttribute('aria-expanded', el.dataset.id === openId); }
   news += elsewhere.length; document.title = (news ? `(${news}) ` : '') + $('chat-name').textContent + ' · Agent Office';
   $('empty').hidden = people.size > 0;
   if (openId) fillPanel();
@@ -1264,7 +1290,7 @@ async function poll() {
   clearTimeout(timer); const mine = ++turn, late = () => mine !== turn;
   if (hall) {
     let trouble = '';
-    try { const d = await api('/api/offices'); if (late()) return; closed = false; showHall(d.offices); showPast(); fetchPast(); arrived(); if (shown && d.page !== shown && !drafting()) return location.reload(); shown = d.page; }
+    try { const d = await api('/api/offices'); if (late()) return; closed = false; showHall(d.offices); showPast(); fetchPast(); arrived(); if (shown && d.page !== shown && !drafting() && !moved()) return location.reload(); shown = d.page; }
     catch (e) { if (late()) return; arrived(); closed = e instanceof TypeError || e.name === 'TimeoutError'; trouble = closed ? 'The office this page came from is closed. Click another office that is still open.' : 'The offices could not be listed. ' + e.message; }
     put($('notice'), trouble); $('notice').hidden = !trouble; $('hall').classList.toggle('closed', closed);
     timer = setTimeout(poll, closed ? 5000 : 2000); return;
@@ -1657,6 +1683,10 @@ $('copy-id').onclick = async () => {
 };
 let copied = 0;
 { g = $('hire-top').firstChild.getContext('2d'); head(lookOf(905), 2, 7, 'happy'); }
+$('codex').onclick = async () => {
+  bubble($('codex'), 'Opening the door', true); try { location.href = (await api('/api/codex', PAST ? { past: PAST } : {})).url; } catch (e) { bubble($('codex'), e.message); put($('say'), e.message); }
+};
+addEventListener('pageshow', () => bubble($('codex'), '')); // back from the wing
 $('lead').onclick = () => openPanel('lead'); $('hire').onclick = $('hire-top').onclick = () => openPanel('hire');
 $('f-re').onsubmit = async e => {
   e.preventDefault(); const id = openId, more = {}; for (const k of ['role', 'text', 'effort', 'model']) { const v = $('re-' + k).value.trim(); if (v) more[k] = v; }
@@ -1674,7 +1704,14 @@ $('edge').onpointerdown = e => { e.preventDefault(); $('edge').setPointerCapture
 $('edge').onpointermove = e => { if ($('edge').hasPointerCapture(e.pointerId)) widen(Math.round(Math.max(380, innerWidth - e.clientX - 7))); };
 $('edge').onkeydown = e => { const d = { ArrowLeft: 40, ArrowRight: -40 }[e.key]; if (d) widen(Math.max(380, $('panel').offsetWidth + d)); };
 addEventListener('keydown', e => { if (e.key !== 'Escape' || entering || document.querySelector('dialog[open]')) return; if (hall) $('all-top').click(); else if (openId) closePanel(); });
-addEventListener('hashchange', () => { if (!DEMO && keyNow() !== KEY || pastNow() !== PAST) return location.reload(); enterHall(); poll(); });
+const moved = () => !DEMO && keyNow() !== KEY || pastNow() !== PAST;
+let again;
+async function reopen() { // a page loaded from another program could read the key in the address
+  clearTimeout(again); if (!moved()) return; const k = keyNow(), p = pastNow(), same = () => k === keyNow() && p === pastNow(); // moved on meanwhile: that has its own check
+  if (k) try { await prove(k); } catch { if (same()) { clearTimeout(again); again = setTimeout(reopen, 5000); poll(); } return; }
+  if (same()) location.reload();
+}
+addEventListener('hashchange', () => { if (moved()) return reopen(); enterHall(); poll(); });
 new ResizeObserver(redraw).observe($('main'));
 
 /* ---------- Opening: Claude walks in while the lights go on ---------- */

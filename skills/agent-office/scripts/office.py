@@ -25,6 +25,8 @@ from urllib.parse import parse_qs
 CLAUDE = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
 STATE = CLAUDE / "state" / "agent-office"
 PAGE = Path(__file__).resolve().parent.parent / "page" / "index.html"
+CODEX = Path(__file__).resolve().parents[2] / "orchestrate" / "scripts" / "delegate.py"  # hands jobs to Codex; optional, without it the office has no Codex desk
+JOBS = Path(os.environ.get("DELEGATION_STATE_DIR") or Path.home() / ".claude" / "state" / "delegation")
 QUIET, IDLE_EXIT, MAX_TEXT = 120, 3600, 4000
 ACTIONS, MODELS, EFFORTS = {"message", "stop", "fire", "reassign", "hire", "ask"}, {"opus", "sonnet", "haiku", "fable"}, {"medium", "high", "xhigh", "max"}
 NAMES = """Juniper Biscuit Pixel Mango Olive Rocket Waffles Clover Ziggy Pepper Marble Noodle Hazel Turbo Poppy Gizmo
@@ -592,7 +594,7 @@ class Office:
         with self.lock:
             self.lead.update()
             return {"session": {"id": self.session, "project": Path(self.lead.cwd or "").name, "title": self.chat_name(), "opened": opened(saved(self.session)), "app": bool(app_link(self.session))},
-                    "listening": time.time() - self.heard < 5, "now": time.time(), "usage": read_json(STATE / "usage.json", None), "page": int(PAGE.stat().st_mtime),
+                    "codex": codex_jobs(self.session), "listening": time.time() - self.heard < 5, "now": time.time(), "usage": read_json(STATE / "usage.json", None), "page": int(PAGE.stat().st_mtime),
                     "lead": {"activity": self.lead.activity(), "last": self.lead.last, "resting": self.lead.end is not None, "said": self.said(), "news": self.news(), "clock": self.album("lead", self.main).clock},
                     "agents": self.people(), "requests": [r for n, r in enumerate(self.requests, 1)
                                                           if r["status"] in ("queued", "seen") or n > len(self.requests) - 40]}
@@ -793,7 +795,7 @@ def handler(office, key, used):
                 if not isinstance(body, dict):
                     raise ValueError("Not a request.")
                 act = {"/api/request": office.ask, "/api/take": lambda b: office.take(),
-                       "/api/usage": lambda b: check_usage(), "/api/noticed": office.notice, "/api/seen": office.seen, "/api/done": office.close, "/api/open": lambda b: open_chat(b.get("past") or office.session),
+                       "/api/usage": lambda b: check_usage(), "/api/noticed": office.notice, "/api/seen": office.seen, "/api/done": office.close, "/api/open": lambda b: open_chat(b.get("past") or office.session), "/api/codex": lambda b: open_wing(b.get("past") or office.session),
                        "/api/file": lambda b: (look_back(b["past"]) if isinstance(b.get("past"), str) else office).open_file(b)}.get(self.path)
                 self.reply(200, act(body)) if act else self.reply(404, {"error": "Not found."})
             except ValueError as e:
@@ -881,7 +883,7 @@ def peek(session):
 
 def summary(s, info):
     return {"id": s["session"]["id"], "title": s["session"]["title"], "project": s["session"]["project"], "url": address(info),
-            "now": s["now"], "lead": s["lead"], "agents": [{k: a[k] for k in ("id", "name", "seed", "status", "activity")} for a in s["agents"] if not a["fired"]]}
+            "now": s["now"], "lead": s["lead"], "codex": s.get("codex"), "agents": [{k: a[k] for k in ("id", "name", "seed", "status", "activity")} for a in s["agents"] if not a["fired"]]}
 
 
 def all_offices(office, info):
@@ -905,6 +907,43 @@ def all_offices(office, info):
             latest[i] = look.result()
     found = [latest[i] for i in others if latest.get(i)]
     return sorted([{**summary(office.state(), info), "here": True}, *found], key=lambda o: (o["title"].lower(), o["id"]))
+
+
+def codex_jobs(session):
+    """The jobs this chat gave to Codex, for its desk here; None if this computer has no Codex delegation."""
+    if not CODEX.exists():
+        return None
+    jobs, now = [], []
+    for f in (JOBS / "runs").glob("*/chat"):
+        try:
+            if f.read_text(encoding="utf-8").strip() != session:
+                continue
+            jobs.append(f.parent.name)
+            if not (f.parent / "done").exists() and time.time() - (f.parent / "live").stat().st_mtime < 30:  # touched every second while it runs
+                meta = read_json(f.parent / "meta.json", {})
+                now.append(str(isinstance(meta, dict) and meta.get("title") or "A job from Claude"))
+        except (OSError, ValueError):
+            continue
+    return {"jobs": len(jobs), "running": now}
+
+
+def open_wing(session):
+    """The address of the Codex Wing, at this chat's jobs. It is opened if it is closed."""
+    if not CODEX.exists() or not isinstance(session, str) or not re.fullmatch(r"[\w-]{8,64}", session):
+        raise ValueError("There is no Codex Wing on this computer.")
+    started = None
+    for _ in range(40):
+        info = read_json(JOBS / "codex-view.json", None)
+        try:
+            call(info, "/api/hello?" + "0" * 32, timeout=3)
+            return {"url": f"{address(info)}&chat={session}"}
+        except (OSError, ValueError, KeyError, TypeError, http.client.HTTPException):
+            pass
+        if not started:
+            started = subprocess.Popen([sys.executable, str(CODEX), "view"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), start_new_session=os.name != "nt")
+        time.sleep(0.25)
+    raise ValueError("The Codex Wing did not open. Try again.")
 
 
 def opened(info):

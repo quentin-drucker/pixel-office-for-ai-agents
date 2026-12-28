@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Self-test: a made-up session in a temp folder, the real server, real HTTP."""
-import json, os, re, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request
+import json, os, re, shutil, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -21,7 +21,7 @@ def rec(kind, content, **msg):
 
 
 with tempfile.TemporaryDirectory() as tmp:
-    env = dict(os.environ, CLAUDE_CONFIG_DIR=tmp, CLAUDE_CODE_SESSION_ID=SID)
+    env = dict(os.environ, CLAUDE_CONFIG_DIR=tmp, CLAUDE_CODE_SESSION_ID=SID, DELEGATION_STATE_DIR=str(Path(tmp, "delegation")))
     sub = Path(tmp, "projects", "p", SID, "subagents")
     sub.mkdir(parents=True)
     Path(tmp, "projects", "p", SID + ".jsonl").write_text(rec("assistant", [{"type": "text", "text": "Leading"}]), encoding="utf-8")
@@ -249,7 +249,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
 with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) if sys.version_info >= (3, 10) else tempfile.TemporaryDirectory() as tmp:
     # two chats of the same project, each with its own office
-    env, chats, procs = dict(os.environ, CLAUDE_CONFIG_DIR=tmp), ("chat-one-0001", "chat-two-0002"), []
+    env, chats, procs = dict(os.environ, CLAUDE_CONFIG_DIR=tmp, DELEGATION_STATE_DIR=str(Path(tmp, "delegation"))), ("chat-one-0001", "chat-two-0002"), []
     folder = Path(tmp, "projects", "p")
     for c in chats:
         (folder / c).mkdir(parents=True)
@@ -289,6 +289,23 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) if sys.version_info
             check("one office's key does not open the other", e.code == 403, e.code)
         both = ask(one, "/api/offices")["offices"]
         check("all offices, from any of them", sorted(o["url"] for o in both) == sorted([one, two]) and [o["id"] for o in both if o.get("here")] == [chats[0]], both)
+        codex = HERE.parent / "orchestrate" / "scripts" / "delegate.py"
+        if codex.exists():
+            for name, chat in (("job-a", chats[0]), ("job-b", chats[0]), ("job-c", chats[1])):
+                job = Path(tmp, "delegation", "runs", name)
+                job.mkdir(parents=True)
+                (job / "chat").write_text(chat, encoding="utf-8")
+                (job / "meta.json").write_text(json.dumps({"title": "Title of " + name}), encoding="utf-8")
+            (Path(tmp, "delegation", "runs") / "job-a" / "live").write_text("1", encoding="utf-8")
+            got = ask(one, "/api/state")["codex"]
+            check("an office counts its own chat's Codex jobs", got == {"jobs": 2, "running": ["Title of job-a"]}, got)
+            check("the list of offices tells it too", [o["codex"]["jobs"] for o in sorted(ask(one, "/api/offices")["offices"], key=lambda o: o["id"])] == [2, 1])
+            procs.append(subprocess.Popen([sys.executable, str(codex), "view"], env=env, stdout=subprocess.PIPE, text=True))
+            wing = procs[-1].stdout.readline().strip().split("&chat=")[0]
+            check("its door leads to the Codex Wing, at this chat", ask(one, "/api/codex", {})["url"] == f"{wing}&chat={chats[0]}")
+        else:
+            check("without Codex there is no Codex desk", ask(one, "/api/state")["codex"] is None)
+
         def finish(chat, text):
             with (folder / f"{chat}.jsonl").open("a", encoding="utf-8") as f:
                 f.write(json.dumps({"type": "assistant", "uuid": text, "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S.999Z", time.gmtime()), "message": {"role": "assistant", "stop_reason": "end_turn", "content": [{"type": "text", "text": text}]}}) + "\n")
@@ -330,6 +347,31 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) if sys.version_info
         r = subprocess.run([sys.executable, str(OFFICE), "done", "r1", "--session", "chat-fake-0005"], env=env, capture_output=True, text=True, timeout=30)
         fake.shutdown()
         check("a key is never sent to another program on an old port", listed == 2 and len(got) >= 2 and "secret-key" not in str(got) and r.returncode, got)
+        chrome = next((c for c in (shutil.which("chrome"), shutil.which("google-chrome"), shutil.which("msedge"), "C:/Program Files/Google/Chrome/Application/chrome.exe",
+                                   "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome") if c and Path(c).exists()), None)
+        if chrome:
+            def browse(address, profile):  # the page as a real browser shows it after a few seconds
+                return subprocess.run([chrome, "--headless", "--disable-gpu", "--no-first-run", f"--user-data-dir={Path(tmp, profile)}", "--virtual-time-budget=4000", "--dump-dom", address],
+                                      capture_output=True, text=True, encoding="utf-8", timeout=60).stdout
+
+            asked = []
+
+            class Copycat(Impostor):  # the same page, but a server that does not know the key
+                def do_GET(self):
+                    asked.append((self.path, str(self.headers)))
+                    self.send_response(200)
+                    self.end_headers()
+                    self.wfile.write((HERE / "page" / "index.html").read_bytes() if self.path == "/" else b'{"proof": "guess"}')
+                do_POST = do_GET
+
+            fake = HTTPServer(("127.0.0.1", 0), Copycat)
+            threading.Thread(target=fake.serve_forever, daemon=True).start()
+            dom = browse(f"http://127.0.0.1:{fake.server_port}/#k=secret-key", "b1")
+            fake.shutdown()
+            check("the page never sends its key to another program", any(p.startswith("/api/hello?") for p, _ in asked) and "secret-key" not in str(asked) and re.search(r'id="notice"[^>]*>The office is closed\.', dom), asked)
+            check("the page opens a real office", "Renamed in the terminal" in browse(one, "b2"))
+        else:
+            print("skip the page in a browser: no Chrome or Edge found")
         for n in range(40):  # addresses that never answer (nothing listens on port 9)
             (Path(tmp) / "state" / "agent-office" / f"chat-old-{n:04}.json").write_text(json.dumps({"port": 9, "key": "x"}), encoding="utf-8")
         before = time.time()
