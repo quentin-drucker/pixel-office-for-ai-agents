@@ -23,6 +23,7 @@ small office: who is working, on what, and who is done. Click one to read its wo
 | **Talk** | Ctrl+D turns on voice typing. The browser's online service does the listening, after telling you so once. Switch to **Private** to keep your voice on your computer where the browser can, with more mistakes. |
 | **Listen** | Quiet office sounds for clicks, messages, arrivals and new answers. The **Sound** button in the top bar turns them off (or press M) and has a volume slider. |
 | **Plan ahead** | A battery shows what is left of your Claude plan. Hover for each limit and its reset time. It updates every 5 minutes or on a click, without using any of the plan. |
+| **Settings** | The gear changes sound, small talk, movement, notices and more, for one chat or for all of them. |
 | **Look** | Screenshots an agent worked with appear beside its steps. Click one to enlarge it and page through all of them. Color codes get a swatch. |
 | **Steer** | Message, reassign, stop or fire an agent, or hire a new one. |
 | **Talk to Claude** | Click the big desk. It is the same conversation as your chat. |

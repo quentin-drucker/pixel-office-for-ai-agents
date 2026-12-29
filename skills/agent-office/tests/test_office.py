@@ -471,6 +471,20 @@ with tempfile.TemporaryDirectory() as tmp:  # the history and the shared convers
     office.app_seen[0] = 0
     office.open_chat(old)
     check("a chat opens in the desktop app", went == ["claude://claude.ai/epitaxy/local_app-id-0001"], went)
+    put = lambda who, name, value, everywhere=False: office.set_setting(who, {"name": name, "value": value, "all": everywhere})
+    fresh = office.settings("chat-set-0001")
+    put("chat-set-0001", "talk", False, True), put("chat-set-0001", "volume", 20), put("chat-set-0001", "motion", False), put("chat-set-0001", "motion", None), put("chat-set-0001", "opens", False, True)
+    a, b = office.settings("chat-set-0001"), office.settings("chat-set-0002")
+    check("settings hold for all offices, or for one until it follows again", fresh["all"]["talk"] and fresh["all"]["opens"] and not fresh["here"] and a["here"] == {"volume": 20} and not b["here"] and a["all"] == b["all"] and not a["all"]["talk"] and a["all"]["volume"] == 60 and (office.STATE / "off").exists(), (a, b))
+    refused = 0
+    for name, value, everywhere in (("talk", 1, True), ("volume", 101, True), ("volume", True, True), ("talk", None, True), ("opens", False, False), ("../x", True, True), (["talk"], True, True), (None, None, False)):
+        try:
+            put("chat-set-0001", name, value, everywhere)
+        except ValueError:
+            refused += 1
+    check("odd settings are refused", refused == 8 and office.settings("chat-set-0001") == a, refused)
+    (office.STATE / "prefs.json").write_text('{"all": {"talk": "x"}, "chats": 5}', encoding="utf-8")
+    check("a damaged settings file does no harm", office.settings("chat-set-0001")["all"]["talk"] is True and put("chat-set-0001", "talk", False)["here"] == {"talk": False})
     refused = 0
     for odd in ("chat-unknown-1", "https://evil.example", ["x"], {"a": 1}):
         try:

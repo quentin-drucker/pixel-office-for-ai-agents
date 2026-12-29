@@ -767,11 +767,11 @@ def handler(office, key, used):
             except (OSError, ValueError):
                 return self.reply(404, {"error": "That office is no longer stored."})
             if path == "/api/state":
-                return self.reply(200, room.state())
+                return self.reply(200, {**room.state(), "settings": settings(office.session)})
             if path == "/api/history":
                 return self.reply(200, {"history": history()})
             if path == "/api/offices":
-                return self.reply(200, {"offices": all_offices(office, {"port": self.server.server_address[1], "key": key}), "page": int(PAGE.stat().st_mtime)})
+                return self.reply(200, {"offices": all_offices(office, {"port": self.server.server_address[1], "key": key}), "settings": settings(office.session), "page": int(PAGE.stat().st_mtime)})
             if path == "/api/pictures":
                 return self.reply(200, {"pictures": room.pictures(), "files": room.files()})
             if path == "/api/changes":
@@ -795,7 +795,7 @@ def handler(office, key, used):
                 if not isinstance(body, dict):
                     raise ValueError("Not a request.")
                 act = {"/api/request": office.ask, "/api/take": lambda b: office.take(),
-                       "/api/usage": lambda b: check_usage(), "/api/noticed": office.notice, "/api/seen": office.seen, "/api/done": office.close, "/api/open": lambda b: open_chat(b.get("past") or office.session), "/api/codex": lambda b: open_wing(b.get("past") or office.session),
+                       "/api/usage": lambda b: check_usage(), "/api/setting": lambda b: set_setting(office.session, b), "/api/noticed": office.notice, "/api/seen": office.seen, "/api/done": office.close, "/api/open": lambda b: open_chat(b.get("past") or office.session), "/api/codex": lambda b: open_wing(b.get("past") or office.session),
                        "/api/file": lambda b: (look_back(b["past"]) if isinstance(b.get("past"), str) else office).open_file(b)}.get(self.path)
                 self.reply(200, act(body)) if act else self.reply(404, {"error": "Not found."})
             except ValueError as e:
@@ -1135,6 +1135,54 @@ def wait_for(session):
 
 def address(info):
     return f"http://127.0.0.1:{info['port']}/#k={info['key']}"
+
+
+SWITCHES = ("motion", "talk", "intro", "suggest", "others", "battery")  # all on unless switched off
+
+
+def settings(session):
+    """What the user set for all offices on this computer, and what differs in this one."""
+    kept = read_json(STATE / "prefs.json", None)
+    kept = kept if isinstance(kept, dict) else {}
+    chats = kept.get("chats") if isinstance(kept.get("chats"), dict) else {}
+    good = lambda d: {k: v for k, v in d.items() if fits(k, v)} if isinstance(d, dict) else {}
+    return {"all": {**dict.fromkeys(SWITCHES, True), "volume": 60, **good(kept.get("all")), "opens": not (STATE / "off").exists()}, "here": good(chats.get(session))}
+
+
+def fits(name, value):
+    return isinstance(value, bool) if name in SWITCHES else name == "volume" and type(value) is int and 0 <= value <= 100
+
+
+def set_setting(session, b):
+    """Keeps one setting, for all offices or only for this one. No value: this office follows the shared one again."""
+    name, value, everywhere = b.get("name"), b.get("value"), b.get("all") is True
+    STATE.mkdir(parents=True, exist_ok=True)
+    if everywhere and name == "opens" and isinstance(value, bool):
+        (STATE / "off").unlink(missing_ok=True) if value else (STATE / "off").touch()
+        return settings(session)
+    if not isinstance(name, str) or not (fits(name, value) or value is None and not everywhere and (name in SWITCHES or name == "volume")):
+        raise ValueError("There is no such setting.")
+    # ponytail: two offices saving in the same instant could lose one click; add a lock file if that ever happens
+    with setting:
+        kept = read_json(STATE / "prefs.json", None)
+        kept = kept if isinstance(kept, dict) else {}
+        chats = kept.get("chats") if isinstance(kept.get("chats"), dict) else {}
+        mine = kept.get("all") if everywhere else chats.pop(session, None)
+        mine = {k: v for k, v in (mine if isinstance(mine, dict) else {}).items() if k != name}
+        if value is not None:
+            mine[name] = value
+        if everywhere:
+            kept["all"] = mine
+        elif mine:
+            chats[session] = mine
+        kept["chats"] = dict(list(chats.items())[-300:])
+        tmp = STATE / f"prefs.{os.getpid()}.tmp"
+        tmp.write_text(json.dumps(kept), encoding="utf-8")
+        os.replace(tmp, STATE / "prefs.json")
+    return settings(session)
+
+
+setting = threading.Lock()
 
 
 def keep_usage(limits):
