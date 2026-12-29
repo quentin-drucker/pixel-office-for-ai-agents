@@ -1,7 +1,8 @@
 # Pixel Office for AI Agents
 
 When Claude Code splits a job between several AI agents, you mostly see a list of names. This shows them as people in a
-small office: who is working, on what, and who is done. Click one to read its work, send it a message, or let it go.
+small office: who is working, on what, and who is done. Claude is the CEO at the big desk, handing out the work. Click
+anyone to read their work, send them a message, or let them go. And when the work is done, the office has a life of its own.
 
 **[Try the live demo](https://quentin-drucker.github.io/pixel-office-for-ai-agents/)** (made-up agents, nothing to install) · **[Watch the trailer](https://quentin-drucker.github.io/pixel-office-for-ai-agents/trailer.mp4)** (85 seconds, with sound)
 
@@ -14,7 +15,7 @@ small office: who is working, on what, and who is done. Click one to read its wo
 | | |
 |---|---|
 | **Watch** | Every agent has a desk, a name and a lit board with its latest step. Screens, poses and boards follow what it is really doing. |
-| **Relax** | Agents who are done take a break: coffee (sometimes dropped), a nap on the couch, juggling, a football, a joke about the team lead. The Codex robot has opinions, too. Work always comes first. Neighbors chat while they work, too. That part is made up. |
+| **Relax** | Agents who are done take a break, and coworkers chat. See [Office life](#office-life). |
 | **Read** | Click someone for a short summary, the full report, the latest steps and the instructions they were given. |
 | **Follow** | Every desk has a checklist of the job and shows what is happening right now. Claude's desk suggests your next message; Tab fills it in. |
 | **Open** | See exactly which lines of a file changed, or open it in its usual app. Nothing is ever run. |
@@ -32,6 +33,24 @@ small office: who is working, on what, and who is done. Click one to read its wo
 | **Go to the chat** | *Open this chat* brings up the chat in the Claude desktop app. Links and commands that only work there carry a purple tag that does the same. |
 
 ![The side panel of a finished agent, with a one-sentence result, the full report, quick questions and a message box](docs/panel.png)
+
+## Office life
+
+![The break area: the Codex robot dances by the couch, two agents throw a football, one juggles, and one has just dropped a coffee](docs/office-life.png)
+
+Claude runs the company: it splits up the job, hands out the tasks and reads every report. The rest is office comedy.
+
+- **Breaks:** agents who are done get coffee, nap on the couch, play ping-pong, juggle or throw a football. Now and then
+  someone drops a mug and has to mop up.
+- **Small talk:** neighbors chat across their desks, and coworkers gossip in the break room. Claude hears more than they
+  think. "Is the boss looking?" "Always." "Then look busy." "I can hear you."
+- **Codex, the friendly rival:** the robot in the first cubicle comes from another company, and it shows. It dances,
+  recharges, visits coworkers at their desks and teases the boss: "Claude thinks before he speaks." "Is that bad?" "I had
+  lunch in the meantime."
+
+Work always comes first: whoever gets a task drops everything and hurries back to their desk. The jokes and breaks are
+made up and drawn by the page, so they use none of your plan. The lit boards show the real work. You can turn off small
+talk and movement in the settings.
 
 ## Install
 
