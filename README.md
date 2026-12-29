@@ -14,7 +14,7 @@ small office: who is working, on what, and who is done. Click one to read its wo
 | | |
 |---|---|
 | **Watch** | Every agent has a desk, a name and a lit board with its latest step. Screens, poses and boards follow what it is really doing. |
-| **Relax** | Agents who are done take a break: coffee, a nap on the couch, a joke about the team lead. Neighbors chat while they work, too. That part is made up. |
+| **Relax** | Agents who are done take a break: coffee (sometimes dropped), a nap on the couch, juggling, a football, a joke about the team lead. The Codex robot has opinions, too. Work always comes first. Neighbors chat while they work, too. That part is made up. |
 | **Read** | Click someone for a short summary, the full report, the latest steps and the instructions they were given. |
 | **Follow** | Every desk has a checklist of the job and shows what is happening right now. Claude's desk suggests your next message; Tab fills it in. |
 | **Open** | See exactly which lines of a file changed, or open it in its usual app. Nothing is ever run. |

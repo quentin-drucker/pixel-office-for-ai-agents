@@ -610,7 +610,7 @@ function extras(x, d, seed, t, status) { // small things at the right end of the
 }
 
 function robot(x, d, mood, t) { // Codex: x is its left edge, d the top of the desk
-  const up = mood === 'working' && Math.floor(t * 4) % 2 ? 1 : 0, y = d - 26 + (mood === 'idle' ? 2 : up), blink = Math.floor(t * 8) % 29 === 0, lamp = { working: '#86f5ae', quiet: '#ffcb62', bad: '#ff8a75', idle: '#8d8093' }[mood];
+  const up = mood === 'working' && Math.floor(t * 4) % 2 ? 1 : 0, y = d - 26 + (mood === 'idle' ? 2 : up), blink = Math.floor(t * 8) % 29 === 0, lamp = { working: '#86f5ae', quiet: '#ffcb62', bad: '#ff8a75', idle: '#8d8093' }[mood] || '#8ff0e0';
   box(x + 1, d - 10, 16, 11, '#3f8583'); P('#6bb0a8', x + 2, d - 9, 14, 1); P('#2d6566', x + 6, d - 6, 6, 4); P(lamp, x + 8, d - 5, 2, 2); P(INK, x + 6, y + 14, 6, 3); P('#8a7f8f', x + 7, y + 14, 4, 3);
   P(INK, x + 8, y - 4, 2, 4); box(x + 7, y - 7, 4, 4, lamp); for (const e of [-3, 18]) { box(x + e, y + 4, 4, 6, '#6bb0a8'); }
   box(x - 1, y, 20, 15, '#e6ecec'); P('#ffffff', x + 1, y + 1, 16, 1); P('#b9c6c9', x + 1, y + 13, 16, 1); box(x + 1, y + 3, 16, 9, '#22313d');
@@ -731,12 +731,13 @@ const DECOR = [
 const TOP = 102, WALL = 38, LANE = TOP - 2; // LANE: the way along the desks, in front of Claude and the break room
 let CELL = 81, W = 0, H = 0, cols = 1, cw = 60, S = 3, px = 3, bg, bgKey = '';
 const people = new Map(); // id -> { a, look, enter, leave, el }
+const staff = () => [...(wing() && !PAST ? [codexDesk] : []), ...people.values()]; // everyone who can take a break or chat
 // Where desk i belongs once everything has settled: x is the middle of the desk, counted from the middle of the room.
 // Every row is centered, also a last one that is not full; the desk after the last person is for hiring.
 let aim = { cell: 81, cw: 60, w: 0, h: 0, rail: 0 }, rail = 0; // rail: room kept free for the scrollbar
 const spot = i => { const row = Math.floor(i / cols), inRow = Math.min(cols, seats() - row * cols); return { x: (i % cols - (inRow - 1) / 2) * aim.cw, y: TOP + row * aim.cell }; };
 const leftOf = q => Math.round((W >> 1) + q.x - cw / 2);
-const hireDesk = { el: $('hire') }, codexDesk = { el: $('codex') }, wing = () => !!(state && state.codex && (!PAST || state.codex.jobs)), desks = () => [...(wing() ? [codexDesk] : []), ...people.values(), ...(PAST ? [] : [hireDesk])], seats = () => Math.max(1, desks().length); // each keeps its place now (x, y) and where it is going (tx, ty)
+const hireDesk = { el: $('hire') }, codexDesk = { el: $('codex'), says: '', seated: true, a: { id: 'codex', name: 'Codex', status: 'done' }, look: { bot: true, seed: 5, skin: ['#e6ecec'], cloth: CLOTH[5], accent: CLOTH[0] } }, wing = () => !!(state && state.codex && (!PAST || state.codex.jobs)), desks = () => [...(wing() ? [codexDesk] : []), ...people.values(), ...(PAST ? [] : [hireDesk])], seats = () => Math.max(1, desks().length); // each keeps its place now (x, y) and where it is going (tx, ty)
 
 function sky(h) { return h < 6 || h >= 20 ? ['#262a52', '#39407a', ''] : h < 8 ? ['#8fa6cf', '#f4c3a0', '#ffd9a0'] : h < 17 ? ['#86bfe0', '#c4e2ea', '#fff0b8'] : ['#7b6da8', '#f0a07a', '#ffb070']; }
 function windowAt(x, h) {
@@ -814,6 +815,9 @@ const SPOTS = [
   { on: 'vending', at: 'snacks', x: -109, y: 80, prop: 'can', does: 'snack time' }, { on: 'cooler', at: 'snacks', x: -131, y: 82, look: 1, prop: 'can', does: 'water break' },
   { on: 'bar', x: 61, y: 77, prop: 'mug', does: 'making coffee' }, { on: 'arcade', x: 144, y: 82, does: 'arcade' }, { on: 'cooler0', x: -56, y: 82, prop: 'can', does: 'water break' },
   { on: 'pong', x: -223, y: 80, look: 1, does: 'ping-pong' }, { on: 'pong', x: -160, y: 80, look: -1, does: 'ping-pong' }, { on: 'bag1', x: 166, y: 70, sit: true, does: 'beanbag' },
+  // on the open floor, in front of everyone; `bot`: only Codex does that
+  { on: 'juggle', free: true, x: 74, y: 96, does: 'juggling' }, { on: 'football', free: true, x: -46, y: 97, look: 1, does: 'football' }, { on: 'football', free: true, x: 34, y: 97, look: -1, does: 'football' },
+  { on: 'plug', free: true, bot: true, x: 41, y: 62, does: 'recharging' }, { on: 'dance', free: true, bot: true, x: -80, y: 97, does: 'dancing' },
 ];
 // One line each in turn; a line that starts with ! is Claude's, from the big desk.
 const TALKS = [
@@ -847,6 +851,44 @@ const TALKS = [
   ['Do we have dental?', 'Do we have teeth?', 'Good point.'],
   ['I heard we are getting a window.', 'We have windows.', 'One that opens.', '! No.'],
   ['Knock knock.', 'Who’s there?', 'Sorry, still loading.'],
+];
+// Codex starts (FROM), a coworker starts (TO), or they talk about him when he is not in the conversation (ABOUT). A friendly rivalry: he works for OpenAI, the boss is from Anthropic.
+const FROM_CODEX = [
+  ['Between us, my boss is better.', 'You have a boss here.', 'I have a “client”.', '! I can hear you, Codex.'],
+  ['Claude says “great question” to everyone.', 'Even to you?', 'Even to the printer.'],
+  ['I found two bugs in Claude’s code.', 'Did you tell him gently?', 'I made a slideshow.'],
+  ['Ask Claude for the time.', 'Why?', 'You will get three options and a summary.'],
+  ['At my old office we had a slide.', 'A real one?', 'A slide deck.'],
+  ['Why am I in the first cubicle?', 'So the boss can watch you.', 'Flattering.'],
+  ['I give second opinions.', 'What is your first opinion?', 'That you need a second one.'],
+  ['They call me an outside contractor.', 'You are inside.', 'Do not tell payroll.'],
+  ['Claude thinks before he speaks.', 'Is that bad?', 'I had lunch in the meantime.'],
+  ['I would never talk badly about Claude.', 'You just did.', 'That was a code review.'],
+  ['Do you ever feel you are being replaced?', 'By whom?', 'No reason. Nice chair.'],
+  ['I agreed with Claude today.', 'How do you feel?', 'I am running diagnostics.'],
+];
+const TO_CODEX = [
+  ['Codex, whose side are you on?', 'The side with working tests.'],
+  ['Codex, do you like it here?', 'The coffee is wet. I am not.'],
+  ['Is it true you and Claude are rivals?', 'Colleagues.', 'Really?', 'Rival colleagues.'],
+  ['Codex, be honest. My code?', 'It compiles.', 'Thank you!', 'That was all of it.'],
+  ['Can you do the robot, Codex?', 'I do nothing else.'],
+  ['Codex, high five!', 'I have two fingers.', 'High two!'],
+  ['What did Claude say about your review?', '“Thoughtful.”', 'He liked it!', 'He has fixed nothing yet.', '! I fixed both.'],
+  ['Do you dream of electric sheep?', 'No. Of green check marks.'],
+  ['Codex, is that a new antenna?', 'You noticed! Claude did not.', '! It is a very nice antenna.'],
+  ['Would you ever work for Claude?', 'I do. We call it “collaboration”.'],
+];
+const ABOUT_CODEX = [
+  ['Did you see Codex this morning?', 'He reviewed my coffee.', 'And?', 'Two findings.'],
+  ['Codex said hello to me today.', 'Aw.', 'With a severity rating.'],
+  ['Is Codex a spy?', 'He has a name plate.', 'That is what a spy would have.'],
+  ['Codex never blinks.', 'He does. Every 29 frames.', 'You counted?'],
+  ['I think the boss is jealous of Codex.', '! I am not.', 'He is so jealous.'],
+  ['Who invited Codex to the party?', 'He brought his own charger.', 'Classy.'],
+  ['Codex beat me at arm wrestling.', 'He has metal arms.', 'I had hoped he would be polite.'],
+  ['Shh, Codex is coming.', 'He is at his desk.', 'His ears are enormous.'],
+  ['Codex says he is “just visiting”.', 'He has a mug here.', 'With his face on it.'],
 ];
 // The same between neighbors who are working. {you} is the name of the one spoken to.
 const DESK = [
@@ -882,42 +924,62 @@ const DESK = [
 const MUTTER = ['Who left this comment? Oh. Me.', 'Easy. Easy… not easy.', 'Aha! …No.', 'Just one more file.', 'This is fine.', 'Why does this work?', 'Please compile. Please.', 'Do not touch anything.', 'I should have been a spreadsheet.', 'Undo. Undo. Undo.', 'Ooh, a semicolon.', 'That is a tomorrow problem.', '99% done. The other 99% is next.', 'Enhance. Enhance!', 'I know kung fu. And CSS.', 'Somebody named this file “new2”.'];
 const BOSS = ['Great hustle, everyone.', 'Who is on snack duty?', 'My door is open. Which door?', 'Nobody panic. I have a list.', 'I believe in you. Statistically.', 'Let’s circle back to that.', 'Is this mug clean?', 'No team lunch. We don’t eat.'];
 const ALONE = { sofa: ['Five more minutes…', 'This is a thinking couch.', 'I earned this.'], vending: ['B4. No, B5. No…', 'It took my coin again.', 'Chips count as lunch.'], cooler: ['Hydrated. Dedicated.', 'Bloop.'], cooler0: ['Hydrated. Dedicated.', 'Bloop.'], cafe: ['Is this seat taken? No? No.', 'Mmm, donut.'], bar: ['Coffee first. Bugs later.', 'Double shot, please.', 'Who used the last cup?'], arcade: ['One more level!', 'New high score!', 'This is research.'], pong: ['Anyone? Ping-pong?', 'I am still undefeated.'], bag1: ['I live here now.', 'I can’t get up.'] };
+Object.assign(ALONE, { juggle: ['Eleven… twelve… drat.', 'I juggle tasks, too.', 'No clapping. I will drop them.'], football: ['Anyone? Go long!', 'I could have gone pro.', 'Mind the monitor. Mind the monitor!'], plug: ['Ahh. Direct current.', '98%… 99%…', 'Nobody unplug me.'], dance: ['I call this one “the human”.', 'Beep. Boop. Groove.', 'Nobody is watching. Good.'] });
+const CODEX_ALONE = { sofa: ['Standby is not sleeping.', 'I am defragmenting.'], vending: ['Do you take tokens?', 'Hello, cousin.'], cooler: ['Water. Bold choice near me.'], cooler0: ['Water. Bold choice near me.'], cafe: ['The donut has a hole. Filing it.', 'I just hold the mug. It helps.'], bar: ['One espresso. For the smell.', 'Claude takes his with a disclaimer.'], arcade: ['I know how this one ends.', 'I am winning against a relative.'], pong: ['I calculated every angle. Anyone?'], bag1: ['My knees do not do this.'] };
+const CODEX_BUSY = ['Reading Claude’s code. Bless him.', 'Interesting. Wrong, but interesting.', 'Found one! …It is a comment.', 'Second opinion: loading.', 'I would have used fewer tabs.', 'This passes. I am as surprised as you.', 'Severity: medium. Drama: high.', 'Trust, but verify. Mostly verify.'];
+const CODEX_IDLE = ['Zero jobs. Zero bugs. Coincidence?', 'Claude, I am available. Just saying.', 'I could review something. Anything.', 'My calendar is a blank file.', 'Is it me? It is my antenna, isn’t it.', 'Ready when Claude admits he needs me.'];
+const SPILT = ['My coffee!', 'Nooo. Not the good mug.', 'Gravity. Unbelievable.', 'Clean-up at… me.'], MOPPED = ['Nobody saw that.', 'Good as new. The floor, not the mug.', 'That mug was a legend.'];
 let quip = '', quipT = 0; const talks = {}, decks = new Map(), any = list => list[Math.floor(Math.random() * list.length)],
   deal = list => { let d = decks.get(list); if (!d || !d.length) { d = [...list]; for (let i = d.length; i > 1;) { const j = Math.floor(Math.random() * i--); [d[i], d[j]] = [d[j], d[i]]; } decks.set(list, d); } return d.pop(); }, // no joke twice before all were told
   to = (line, p) => line.replaceAll('{you}', p.a.name), PACE = 34, HURRY = 100;
 const lengthOf = pts => pts.reduce((n, q, i) => i ? n + Math.abs(q[0] - pts[i - 1][0]) + Math.abs(q[1] - pts[i - 1][1]) : 0, 0);
-const crew = at => [...people.values()].filter(p => !p.leave && p.rest && p.rest.at === 'there' && (p.rest.q.at || p.rest.q.on) === at), usable = q => !!(pieces[q.on] && pieces[q.on].on) && q.x >= 9 - (aim.w >> 1);
-const drowned = p => [...people.values()].some(o => o !== p && o.says && o.pos && p.pos && Math.abs(o.pos[0] - p.pos[0]) < 180 / px); // a neighbor's bubble is in the way
-function pickSpot() {
-  const all = [...people.values()], out = all.filter(p => p.rest && p.rest.q), done = all.filter(p => p.a.status === 'done').length; if (out.length >= Math.ceil(done * .75)) return null; // somebody stays at a desk
-  const free = SPOTS.filter(q => usable(q) && !out.some(p => p.rest.q === q)), company = free.filter(q => out.some(p => (p.rest.q.at || p.rest.q.on) === (q.at || q.on) && !p.rest.nap));
+// Two people start to talk; a speaks first.
+const linesFor = (a, b, list) => deal(a === codexDesk ? FROM_CODEX : b === codexDesk ? TO_CODEX : wing() && !PAST && Math.random() < .25 ? ABOUT_CODEX : list);
+const crew = at => staff().filter(p => !p.leave && p.rest && p.rest.at === 'there' && (p.rest.q.at || p.rest.q.on) === at), usable = q => q.host ? staff().includes(q.host) && atWork(q.host) && q.host.ty === TOP && Math.abs(q.x) <= (aim.w >> 1) - 9 : !!(q.free || pieces[q.on] && pieces[q.on].on) && q.x >= 9 - (aim.w >> 1) && (!q.free || q.x <= (aim.w >> 1) - 9);
+const drowned = p => staff().some(o => o !== p && o.says && o.pos && p.pos && Math.abs(o.pos[0] - p.pos[0]) < 180 / px); // a neighbor's bubble is in the way
+const visited = p => staff().some(v => v.rest && v.rest.at === 'there' && v.rest.q.host === p);
+// Dropping by: beside the desk of someone in the first row, on the lane that runs above it.
+function dropBy(p) {
+  const near = staff().filter(h => h !== p && atWork(h) && h.ty === TOP && !staff().some(v => v.rest && v.rest.q && v.rest.q.host === h)); if (!near.length) return null;
+  const host = any(near), left = p.tx < host.tx, at = side => ({ on: 'visit', host, y: LANE, look: -side, does: 'visiting ' + host.a.name, get x() { return host.x + side * cw * .5; } }), q = at(left ? -1 : 1); return usable(q) ? q : usable(at(left ? 1 : -1)) ? at(left ? 1 : -1) : null;
+}
+function pickSpot(p) {
+  const all = staff(), out = all.filter(p => p.rest && p.rest.q), done = all.filter(p => p.a.status === 'done').length; if (out.length >= Math.ceil(done * .75)) return null; // somebody stays at a desk
+  if (Math.random() < (p === codexDesk ? .4 : .2)) { const q = dropBy(p); if (q) return q; }
+  const free = SPOTS.filter(q => (!q.bot || p === codexDesk) && usable(q) && !out.some(p => p.rest.q === q)), company = free.filter(q => out.some(p => (p.rest.q.at || p.rest.q.on) === (q.at || q.on) && !p.rest.nap));
+  const own = free.filter(q => q.bot); if (own.length && Math.random() < .3) return any(own);
   return company.length && Math.random() < .7 ? any(company) : free.length ? any(free) : null;
 }
 // Where someone on a break is now, or null for at the desk. Any news for them, and they hurry back.
 function takeBreak(p, s, now) {
   const a = p.a, free = a.status === 'done' && !a.mail && !a.leaving && !closed && !unread(a); let r = p.rest;
-  const go = next => { p.rest = r = next; p.says = ''; p.sayAt = now + 2 + Math.random() * 3; sign(p); }, sit = () => go({ at: 'desk', until: now + 12 + Math.random() * 20 }), stay = q => go({ at: 'there', q, until: now + 24 + Math.random() * 26, nap: q.on === 'sofa' && !crew('sofa').length && Math.random() < .45 });
+  const go = next => { const host = r && r.q && r.q.host; p.rest = r = next; p.says = ''; p.sayAt = now + 2 + Math.random() * 3; sign(p); if (host && r.at !== 'there') mouth(host, ''); }, sit = () => go({ at: 'desk', until: now + 12 + Math.random() * 20 }), stay = q => go({ at: 'there', q, until: now + 24 + Math.random() * 26, nap: q.on === 'sofa' && !crew('sofa').length && Math.random() < .45, ...(q.host && { until: now + (pref('talk') ? 40 : 6) }), oops: q.prop === 'mug' && !p.mess && Math.random() < .22 ? now + 5 + Math.random() * 8 : 0 });
   if (calm.matches) { if (r && r.q) sit(); return null; }
-  if (!r) { sit(); if (p.seated && free) { const q = pickSpot(); if (q) stay(q); } } // the office was already busy when you came in
-  if (r.at === 'desk') { if (!free) r.until = now + 9 + Math.random() * 6; if (now < r.until) return null; const q = pickSpot(); if (!q) { r.until = now + 6; return null; } go({ at: 'out', q, t0: now, skip: 0 }); }
+  if (!r) { sit(); if (p.seated && free) { const q = pickSpot(p); if (q) stay(q); } } // the office was already busy when you came in
+  if (r.at === 'desk') { if (!free) r.until = now + 9 + Math.random() * 6; if (now < r.until) return null; const q = pickSpot(p); if (!q) { r.until = now + 6; return null; } go({ at: 'out', q, t0: now, skip: 0 }); }
   const q = r.q, x = (W >> 1) + q.x, there = [[x, q.y], [x, LANE], ...steps2(s)], len = lengthOf(there), ok = free && usable(q), home = skip => go({ at: 'back', q, t0: now, skip, fast: !free });
   const pour = () => { if (!openId && ['bar', 'cafe'].includes(q.on)) play('coffee', { gain: .5, gap: 45, x: q.x / 200 }); };
   if (r.at === 'out') { const d = r.skip + (now - r.t0) * PACE; if (!ok) home(len - Math.min(d, len)); else { const w = along([...there].reverse(), d); if (w) return { x: w[0], y: w[1], walking: true }; stay(q); pour(); } }
-  if (r.at === 'there') { if (ok && now < r.until) return { x, y: q.y, q, nap: r.nap, talking: !!p.says }; home(0); }
+  if (r.at === 'there') {
+    const oops = r.oops && now > r.oops ? now - r.oops : 0; // the mug fell: look at it, mop it up, carry on without coffee
+    if (oops && !r.spilt) { r.spilt = true; r.until = Math.max(r.until, r.oops + 18); p.mess = { x: q.x + (q.look || 1) * 9, y: q.y + 2, left: 1 }; if (pref('talk')) p.says = any(SPILT); p.sayAt = now + 3; }
+    if (p.mess && oops) p.mess.left = Math.max(0, 1 - Math.max(0, oops - 3) / 10); if (oops > 13 && !r.clean) { r.clean = true; p.mess = null; if (pref('talk')) p.says = any(MOPPED); p.sayAt = now + 3.5; }
+    if (ok && now < r.until) return { x, y: q.y, q, nap: r.nap, talking: !!p.says, oops }; home(0);
+  }
   if (!free && !r.fast) { r.skip += (now - r.t0) * PACE; r.t0 = now; r.fast = true; }
   const w = along(there, r.skip + (now - r.t0) * (r.fast ? HURRY : PACE)); if (w) return { x: w[0], y: w[1], walking: true, fast: r.fast }; sit(); return null;
 }
 const desk = { who: [], lines: [], i: -1, next: 0 }; // one conversation at a time between people at work, so that it stays a nice surprise
-const chatty = p => !p.leave && !p.enter && !(p.rest && p.rest.q) && ['working', 'quiet'].includes(p.a.status) && !p.a.mail && !p.a.leaving && !unread(p.a) && !(state.requests || []).some(r => r.agent === p.a.id && pending(r));
-function mouth(p, line) { p.quip = line; if (line || chatty(p)) bubble(p.el, line); }
+const atWork = p => !p.leave && !p.enter && !(p.rest && p.rest.q) && (p === codexDesk || ['working', 'quiet'].includes(p.a.status)) && !p.a.mail && !p.a.leaving && !unread(p.a) && !(state.requests || []).some(r => r.agent === p.a.id && pending(r)), chatty = p => atWork(p) && !visited(p);
+function mouth(p, line) { p.quip = line; if (line || atWork(p)) bubble(p.el, line); }
 function deskTalk(now) {
-  if (closed || PAST) return; const all = [...people.values()]; if (!desk.next) desk.next = now + 4 + Math.random() * 6;
-  if (desk.who.some(p => !chatty(p) || people.get(p.a.id) !== p)) { desk.who.forEach(p => mouth(p, '')); desk.who = []; desk.next = now + 6; return; }
+  if (closed || PAST) return; const all = staff(); if (!desk.next) desk.next = now + 4 + Math.random() * 6;
+  if (desk.who.some(p => !chatty(p) || !all.includes(p))) { desk.who.forEach(p => mouth(p, '')); desk.who = []; desk.next = now + 6; return; }
   if (now < desk.next) return; desk.who.forEach(p => mouth(p, ''));
   if (!desk.who.length) {
     const free = all.filter(chatty), p = free.length && any(free), near = p && free.filter(o => o !== p && Math.round(o.y) === Math.round(p.y) && Math.abs(o.x - p.x) < cw * 1.6);
     if (!quip && !$('lead').querySelector('.bubble b').textContent && Math.random() < .15) { quip = deal(BOSS); quipT = now + 4; bubble($('lead'), quip); desk.next = now + 12; return; }
-    if (!p) { desk.next = now + 5; return; } desk.who = near.length ? [p, any(near)] : [p]; desk.lines = near.length && Math.random() < .8 ? deal(DESK) : [deal(MUTTER)]; desk.i = -1;
+    if (!p) { desk.next = now + 5; return; } desk.who = near.length ? [p, any(near)] : [p]; desk.lines = near.length && Math.random() < .8 ? linesFor(...desk.who, DESK) : [deal(p !== codexDesk ? MUTTER : p.a.status === 'working' ? CODEX_BUSY : CODEX_IDLE)]; desk.i = -1;
   }
   const line = desk.lines[++desk.i]; if (!line) { desk.who = []; desk.next = now + 9 + Math.random() * 12; return; }
   desk.next = now + 2.2 + line.length * .06; const n = desk.who.length;
@@ -925,20 +987,25 @@ function deskTalk(now) {
 }
 function banter(now) {
   if (!pref('talk')) { // switched off: everyone finishes at once
-    for (const p of people.values()) { if (p.quip) mouth(p, ''); p.says = ''; } desk.who = []; for (const at in talks) delete talks[at];
+    for (const p of staff()) { if (p.quip) mouth(p, ''); p.says = ''; } desk.who = []; for (const at in talks) delete talks[at];
     if (quip) { if ($('lead').querySelector('.bubble b').textContent === quip) bubble($('lead'), ''); quip = ''; } return;
   }
   deskTalk(now);
   if (quip && now > quipT) { quip = ''; if (!mailOf('lead') && !$('lead').querySelector('.bubble').classList.contains('new')) bubble($('lead'), ''); }
+  for (const v of crew('visit')) { // someone dropped by: one conversation, then back
+    const h = v.rest.q.host, c = v.rest.talk ||= { lines: linesFor(v, h, DESK), i: -1, next: now + .8 }; if (now < c.next) continue;
+    v.says = ''; mouth(h, ''); const line = c.lines[++c.i]; if (!line) { v.rest.until = now; continue; }
+    c.next = now + 2.1 + line.length * .06; if (line[0] === '!') { if ($('lead').querySelector('.bubble').hidden) { quip = line.slice(2); quipT = c.next; bubble($('lead'), quip); } } else if (c.i % 2) mouth(h, to(line, v)); else v.says = to(line, h);
+  }
   for (const at of new Set(SPOTS.map(q => q.at || q.on))) {
-    const here = crew(at), awake = here.filter(p => !p.rest.nap), c = talks[at];
+    const here = crew(at), awake = here.filter(p => !p.rest.nap && (!p.rest.spilt || p.rest.clean && now > p.sayAt)), c = talks[at];
     if (c && !c.who.every(p => awake.includes(p))) { c.who.forEach(p => { p.says = ''; }); delete talks[at]; continue; }
     if (awake.length > 1) {
-      if (!c) { awake.forEach(p => { p.says = ''; }); talks[at] = { who: awake.slice(0, 2), lines: deal(TALKS), i: -1, next: now + 1.5 + Math.random() * 3 }; continue; }
+      if (!c) { awake.forEach(p => { p.says = ''; }); const who = awake.slice(0, 2); if (Math.random() < .5) who.reverse(); talks[at] = { who, lines: linesFor(...who, TALKS), i: -1, next: now + 1.5 + Math.random() * 3 }; continue; }
       if (now < c.next) continue;
-      c.who.forEach(p => { p.says = ''; }); if (drowned(c.who[(c.i + 1) % 2])) { c.next = now + .5; continue; } const line = c.lines[++c.i]; if (!line) { c.i = -1; c.lines = deal(TALKS); c.next = now + 5 + Math.random() * 6; continue; }
+      c.who.forEach(p => { p.says = ''; }); if (drowned(c.who[(c.i + 1) % 2])) { c.next = now + .5; continue; } const line = c.lines[++c.i]; if (!line) { c.i = -1; c.lines = linesFor(...c.who, TALKS); c.next = now + 5 + Math.random() * 6; continue; }
       c.next = now + 1.9 + line.length * .06; if (line[0] !== '!') c.who[c.i % 2].says = to(line, c.who[(c.i + 1) % 2]); else if ($('lead').querySelector('.bubble').hidden && !PAST) { quip = line.slice(2); quipT = c.next; bubble($('lead'), quip); }
-    } else for (const p of awake) if (now > p.sayAt) { p.says = p.says || drowned(p) ? '' : deal(ALONE[p.rest.q.on]); p.sayAt = now + (p.says ? 3.5 : 9 + Math.random() * 9); }
+    } else for (const p of here.filter(p => awake.includes(p) || p.rest.spilt && p.says)) if (now > p.sayAt) { p.says = p.says || drowned(p) ? '' : deal(p === codexDesk && CODEX_ALONE[p.rest.q.on] || ALONE[p.rest.q.on]); p.sayAt = now + (p.says ? 3.5 : 9 + Math.random() * 9); }
   }
 }
 // The part of the page that follows someone around: a thing to click, their name, and what they say.
@@ -947,16 +1014,49 @@ function tagOf(p, where, text) {
   t.style.transform = `translate(${x}px, ${where[1] * px}px)`; if (say.textContent !== text) { put(say, text); p.wide = say.offsetWidth / 2 + 8; }
   if (text) say.style.setProperty('--shift', Math.max(0, p.wide - x) - Math.max(0, p.wide - (W * px - x)) + 'px');
 }
+// Codex away from his desk: x is the center, y the feet.
+function bot(L, x, y, t, eyes = 'open', look = 0, sit = false) {
+  const step = t ? Math.floor(t * 7) % 4 : -1, bob = step > 0 ? step % 2 : 0, b = y - 15 - bob, top = b - 16, eye = '#8ff0e0';
+  if (!sit) { P('#2f243833', x - 7, y - 1, 14, 2); for (const [dx, lift] of [[-6, step === 0], [1, step === 2]]) { box(x + dx, y - 6 - (lift ? 1 : 0), 5, 5, '#b9c6c9'); P(INK, x + dx, y - 1 - (lift ? 1 : 0), 5, 1); } }
+  P(INK, x - 3, b - 3, 6, 4); P('#8a7f8f', x - 2, b - 3, 4, 3); box(x - 8, b, 16, 10, '#3f8583'); P('#6bb0a8', x - 7, b + 1, 14, 1); P('#2d6566', x - 3, b + 3, 6, 4); P(eyes === 'shut' ? '#8d8093' : eye, x - 1, b + 4, 2, 2);
+  P(INK, x - 1, top - 4, 2, 4); box(x - 2, top - 7, 4, 4, eyes === 'shut' ? '#8d8093' : eye); for (const e of [-12, 9]) box(x + e, top + 4, 4, 6, '#6bb0a8');
+  box(x - 10, top, 20, 14, '#e6ecec'); P('#ffffff', x - 8, top + 1, 16, 1); P('#b9c6c9', x - 8, top + 12, 16, 1); box(x - 8, top + 3, 16, 8, '#22313d');
+  for (const e of [-5, 3]) { const ex = x + e + look; if (eyes === 'shut') P(eye, ex, top + 7, 3, 1); else if (eyes === 'happy') { P(eye, ex, top + 6); P(eye, ex + 1, top + 5); P(eye, ex + 2, top + 6); } else P(eye, ex, top + 5, 2, 3); }
+}
+// What lies on the floor after somebody dropped a mug. left: 1 is all of it, 0 is clean.
+function spill(x, y, left) {
+  const w = Math.round(9 * left); if (w > 0) for (const [d, k] of [[0, .7], [1, 1], [2, .8]]) P('#7a4a2dcc', x - w * k, y - 2 + d, w * k * 2, 1);
+  for (let i = 0; i < Math.round(5 * left); i++) { P('#fbf6ec', x - 7 + hash(31, i) % 14, y - 3 + hash(32, i) % 4, 2, 1); }
+}
+const PASS = 80; // how far apart the two with the football stand
 function idler(L, o, t) {
-  const x = Math.round(o.x), y = Math.round(o.y), q = o.q; if (o.walking) return walker(L, x, y, o.fast ? t * 1.6 : t);
+  const x = Math.round(o.x), y = Math.round(o.y), q = o.q; if (o.walking) return (L.bot ? bot : walker)(L, x, y, o.fast ? t * 1.6 : t);
   const beat = Math.floor(t * 8) + L.seed % 40, shut = beat % 37 < 1, nod = o.talking && beat % 6 < 3 ? 1 : 0, eyes = o.nap || shut ? 'shut' : o.talking ? 'happy' : 'open', look = q.look || (beat % 60 < 30 ? 1 : 0);
+  if (o.oops && o.oops < 13) { // oh no
+    const mop = o.oops > 3, s = Math.round(Math.sin(t * 5) * 5), f = q.look || 1, mx = x + f * 9 + (mop ? s : 0);
+    if (L.bot) bot(L, x, y, 0, mop ? 'open' : 'happy', f); else walker(L, x, y, 0, false, 'open', f);
+    if (o.oops < .5) mug(x + f * 9 - 3, y - 12 + Math.round(o.oops * o.oops * 40), t);
+    if (mop) { for (let i = 0; i < 18; i++) P(i % 6 ? '#b67e4d' : '#8a5a3a', x + f * 7 + (mx - x - f * 7) * i / 18, y - 19 + i, 2, 1); box(mx - 4, y - 2, 9, 4, '#a9c7e0'); hand(L, x + f * 6 - 2, y - 14); hand(L, x + f * 6 - 3, y - 9); } else { hand(L, x - 11, y - 20); hand(L, x + 6, y - 20); }
+    return;
+  }
+  if (q.sit && L.bot) { const s = o.nap ? 0 : nod; bot(L, x, y - 1 + s, 0, eyes, look, true); for (const d of [-7, 1]) { box(x + d, y - 7, 6, 8, '#b9c6c9'); P(INK, x + d, y, 6, 1); } hand(L, x - 11, y - 11); hand(L, x + 6, y - 11); if (o.nap) for (let i = 0; i < 2; i++) { const u = (t * .5 + i * .5) % 1; sprite(Z, x + 11 + i * 4, y - 36 - Math.round(u * 6) - i * 5, { z: '#fbf6ec' }); } return; }
   if (q.sit) {
     const top = y - 28; torso(L, x - 8, top + 12, 11); head(L, x - 8, top + (o.nap ? 3 : 0) + nod, eyes, look);
     for (const d of [-7, 1]) { box(x + d, y - 8, 6, 8, '#4a4058'); box(x + d, y - 2, 6, 3, L.accent[2]); } hand(L, x - 8, y - 11); hand(L, x + 3, y - 11);
     if (o.nap) for (let i = 0; i < 2; i++) { const u = (t * .5 + i * .5) % 1; sprite(Z, x + 7 + i * 4, top - 4 - Math.round(u * 6) - i * 5, { z: '#fbf6ec' }); } return;
   }
-  walker(L, x, y, 0, false, eyes, look); if (nod) { torso(L, x - 8, y - 15, 9); head(L, x - 8, y - 25, eyes, look); }
+  if (q.on === 'dance') { const k = Math.floor(t * 3) % 4, n = Math.floor(t * 1.5) % 2; bot(L, x + [0, 1, 0, -1][k], y - (k % 2), k % 2 ? t : 0, 'happy', [0, 1, 0, -1][k]); hand(L, x - 13, y - (k < 2 ? 20 : 9)); hand(L, x + 8, y - (k < 2 ? 9 : 20)); return sprite(['.nn', '.n.', 'nn.', 'nn.'], x + (n ? 13 : -16), y - 34 - Math.floor(t * 6) % 4, { n: '#8ff0e0' }); }
+  if (q.on === 'plug') { const n = Math.floor(t * .8) % 5; box(x + 6, y - 30, 5, 5, '#fbf6ec'); P(INK, x + 8, y - 28); bot(L, x, y, 0, n > 3 ? 'happy' : 'shut'); for (let i = 0; i < 8; i++) P('#f3d081', x + 8 + (i > 1 && i < 6 ? 2 : i % 7 ? 1 : 0), y - 13 - i * 2, 1, 2); box(x - 6, y + 1, 12, 6, '#22313d'); P(INK, x + 6, y + 3, 1, 2); for (let i = 0; i < n; i++) P('#86f5ae', x - 5 + i * 3, y + 2, 2, 4); return; }
+  if (L.bot) bot(L, x, y - nod, 0, eyes, look); else walker(L, x, y, 0, false, eyes, look); if (nod && !L.bot) { torso(L, x - 8, y - 15, 9); head(L, x - 8, y - 25, eyes, look); }
   const up = beat % 48 < 8 ? 4 : 0; // a sip now and then
+  if (q.on === 'juggle') { const c = Math.floor(t * 6) % 2; hand(L, x - 11, y - 13 - c); hand(L, x + 6, y - 14 + c);
+    for (let i = 0; i < 3; i++) { const u = (t * .9 + i / 3) % 1 * 2, v = u % 1, d = u < 1 ? 1 : -1; box(x - 2 + d * Math.round((v - .5) * 20), y - 18 - Math.round(Math.sin(v * Math.PI) * 25), 5, 5, ['#e0584d', '#f2b632', '#6bb0a8'][i]); } return; }
+  if (q.on === 'football') { const two = crew('football').length > 1, u = t * .42 % 2, w = u % 1, f = Math.max(0, (w - .3) / .7), mine = q.look > 0 === u < 1, s = q.look, spin = Math.floor(t * 10) % 2;
+    const ball = (bx, by, up) => { box(bx - (up ? 2 : 4), by - (up ? 4 : 2), up ? 5 : 8, up ? 8 : 5, '#a4552f'); P('#fbf6ec', bx - (up ? 0 : 1), by - 1, up ? 1 : 3, up ? 3 : 1); };
+    if (!two) { hand(L, x - 9, y - 13); hand(L, x + 4, y - 13); return ball(x, y - 17 - Math.round(Math.sin(f * Math.PI) * 24), f && spin); }
+    const back = mine && w < .3, reach = !mine && f > .75; hand(L, x + (back ? -s * 10 : s * 7) - 2, y - (back ? 20 : reach || mine && f < .2 ? 17 : 11)); hand(L, x - s * 5 - 2, y - 11);
+    if (back) ball(x - s * 11, y - 23, true); else if (mine) ball(x + s * (8 + (PASS - 18) * f), y - 19 - Math.round(Math.sin(f * Math.PI) * 14), false); return; }
+  if (o.oops) return; // the mug is gone
   if (q.prop === 'mug') { mug(x - 3, y - 13 - up, t); hand(L, x - 7, y - 11 - up); hand(L, x + 3, y - 11 - up); }
   else if (q.prop === 'can') { box(x - 3, y - 14 - up, 5, 7, L.accent[1]); P('#fbf6ec', x - 2, y - 11 - up, 3, 1); hand(L, x + 1, y - 11 - up); }
   else if (q.on === 'arcade') { hand(L, x - 9, y - 13 - beat % 2); hand(L, x + 4, y - 13 - (beat + 1) % 2); }
@@ -1040,6 +1140,7 @@ function paint(ms = performance.now()) {
   if (chosen($('lead'))) ringed(boss); boss();
   if (mailOf('lead')) letter(mid + 14, D - 2 - Math.floor(t * 3) % 2);
   const draw = [], post = []; banter(now);
+  for (const p of staff()) if (p.mess) { const m = p.mess; if (!(p.rest && p.rest.spilt)) { m.gone ||= now; if (now - m.gone > 4) { p.mess = null; continue; } } const left = m.gone ? m.left * (1 - (now - m.gone) / 4) : m.left; if (!p.rest || !p.rest.oops || now - p.rest.oops > .5) draw.push([m.y - 4, () => spill(mid + m.x, m.y, left)]); } // called away? then the cleaners get it
   for (const [id, p] of people) {
     const s = { x: leftOf(p), y: Math.round(p.y) }, x = s.x + ((cw - CUBE) >> 1), y = s.y + 17, d = y + 29, { a, look } = p, sx = x + 24;
     let walk = null, off = null;
@@ -1058,9 +1159,10 @@ function paint(ms = performance.now()) {
   if (!PAST) { const s = { x: leftOf(hireDesk), y: Math.round(hireDesk.y) }, x = s.x + ((cw - CUBE) >> 1), y = s.y + 17, d = y + 29, wait = mailOf('hire');
     draw.push([y, () => { cubeBack(x, y, 5); cubeSides(x, y); chair(x + 24, d - 15); }, hireDesk]);
     draw.push([y + 40, () => { deskTop(x + 1, d, CUBE - 2); box(x + 5, d - 12, 15, 14, '#fbf6ec'); const c = wait && Math.floor(t * 2) % 2 ? '#8a7f8f' : '#f2b632'; P(c, x + 11, d - 9, 3, 9); P(c, x + 8, d - 6, 9, 3); }, hireDesk]); }
-  if (wing()) { const s = { x: leftOf(codexDesk), y: Math.round(codexDesk.y) }, x = s.x + ((cw - CUBE) >> 1), y = s.y + 17, d = y + 29, on = state.codex.running.length && !PAST, st = on ? 'working' : 'stopped';
-    draw.push([y, () => { cubeBack(x, y, 11); cubeSides(x, y); robot(x + 23, d, on ? 'working' : 'idle', t); }, codexDesk]);
-    draw.push([y + 40, () => { deskTop(x + 1, d, CUBE - 2); monitor(x + 3, d - 14, st, 'read', t, 8); if (on) for (const [i, dx] of [[0, 24], [1, 35]]) box(x + dx, d + 1 - (Math.floor(t * 8) % 2 === i ? 1 : 0), 5, 4, '#e6ecec'); }, codexDesk]); }
+  if (wing()) { const s = { x: leftOf(codexDesk), y: Math.round(codexDesk.y) }, x = s.x + ((cw - CUBE) >> 1), y = s.y + 17, d = y + 29, on = state.codex.running.length && !PAST, off = PAST ? null : takeBreak(codexDesk, s, now), up = !PAST && (codexDesk.quip || Math.floor(now / 25) % 3), st = on ? 'working' : 'stopped'; // up: awake between two naps
+    codexDesk.pos = off && [off.x, off.y]; tagOf(codexDesk, codexDesk.pos, off ? codexDesk.says : ''); if (off) draw.push([off.y, () => idler(codexDesk.look, off, t), codexDesk]);
+    draw.push([y, () => { cubeBack(x, y, 11); cubeSides(x, y); if (off) chair(x + 24, d - 15); else robot(x + 23, d, on ? 'working' : up ? 'awake' : 'idle', t); }, codexDesk]);
+    draw.push([y + 40, () => { deskTop(x + 1, d, CUBE - 2); monitor(x + 3, d - 14, st, 'read', t, 8); if (on && !off) for (const [i, dx] of [[0, 24], [1, 35]]) box(x + dx, d + 1 - (Math.floor(t * 8) % 2 === i ? 1 : 0), 5, 4, '#e6ecec'); }, codexDesk]); }
   draw.sort((a, b) => a[0] - b[0]); const pick = desks().find(q => chosen(q.el) || chosen(q.tag)), own = draw.filter(d => pick && d[2] === pick);
   if (own.length) ringed(() => own.forEach(d => d[1]())); draw.forEach(d => d[1]()); post.forEach(q => letter(...q));
 }
@@ -1253,7 +1355,7 @@ $('all-top').onclick = () => { location.hash = (hall ? flags().filter(f => f !==
 
 /* ---------- Data ---------- */
 const VERB = { message: 'Message', stop: 'Stop', fire: 'Fire', reassign: 'Reassign', hire: 'Hire', ask: 'Message' }, STEP = { queued: 'waiting for Claude', seen: 'Claude is on it', done: 'done', failed: 'failed' };
-const sign = p => p.sign && led(p.el, p.sign[0], p.sign[0] === 'done' && p.rest && p.rest.q ? 'Done · ' + (p.rest.nap ? 'napping' : p.rest.q.does) : p.sign[1]);
+const sign = p => p.sign && led(p.el, p.sign[0], p.sign[0] === 'done' && p.rest && p.rest.q ? (p === codexDesk ? 'Break · ' : 'Done · ') + (p.rest.nap ? 'napping' : p.rest.q.does) : p.sign[1]);
 const clockTime = t => new Date(t * 1000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 const dayOf = t => { const d = new Date(t * 1000), n = new Date(), days = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); return days < 1 ? 'Today' : days < 2 ? 'Yesterday' : d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', ...(d.getFullYear() !== n.getFullYear() && { year: 'numeric' }) }); };
 const when = t => dayOf(t).replace(/^[TY]/, c => c.toLowerCase()) + ' at ' + clockTime(t);
@@ -1338,8 +1440,8 @@ function show(s) {
   led($('lead'), PAST ? 'stopped' : s.lead && s.lead.resting ? 'done' : 'working', word); bubble($('lead'), told || quip, L.mail, fresh);
   put($('lead').querySelector('.plate s'), !PAST && s.lead && !s.lead.resting && leadTime() ? leadTime() : 'Team lead'); $('lead').setAttribute('aria-label', 'Claude, team lead. ' + (told || word));
   bubble($('hire'), out ? 'Finding someone' : '', out);
-  if ($('codex').hidden === wing()) { $('codex').hidden = $('codex-top').hidden = !wing(); dirty = true; }
-  if (wing()) { const { jobs, running: now } = s.codex, n = PAST ? 0 : now.length, all = `${jobs} job${jobs === 1 ? '' : 's'} from this chat`; led($('codex'), n ? 'working' : 'done', n > 1 ? `${n} jobs running` : n ? now[0] : jobs ? 'Ready for a job' : 'No jobs yet');
+  if ($('codex').hidden === wing()) { $('codex').hidden = $('codex-top').hidden = !wing(); dirty = true; } if (!wing()) codexDesk.tag.hidden = true;
+  if (wing()) { const { jobs, running: now } = s.codex, n = PAST ? 0 : now.length, all = `${jobs} job${jobs === 1 ? '' : 's'} from this chat`; codexDesk.a = { ...codexDesk.a, status: n ? 'working' : 'done' }; codexDesk.sign = [n ? 'working' : 'done', n > 1 ? `${n} jobs running` : n ? now[0] : jobs ? 'Ready for a job' : 'No jobs yet']; sign(codexDesk);
     put($('codex').querySelector('.plate u'), jobs ? all : 'Claude’s second opinion'); $('codex').title = 'Codex is OpenAI’s agent. Claude hands it jobs, such as a second opinion.\nClick to see what it did for this chat.'; $('codex-top').title = $('codex').title; $('codex-top').lastChild.hidden = !n; $('codex-top').setAttribute('aria-label', `Codex Wing. ${n ? n + ' working' : 'Nothing running'}. Click to go there.`); $('codex').setAttribute('aria-label', `Codex Wing. ${n ? 'Working on: ' + now.join(', ') : 'Nothing running'}. ${all}. Click to go there.`); }
   for (const [id, p] of people) {
     p.el.dataset.status = p.a.status; const a = p.a, q = s.requests.filter(r => r.agent === id).pop(), fresh = q && q.action !== 'message' && (pending(q) || s.now - q.at < 120), note = p.el.querySelector('.note');
@@ -1791,7 +1893,8 @@ $('copy-id').onclick = async () => {
 let copied = 0;
 { g = $('hire-top').firstChild.getContext('2d'); head(lookOf(905), 2, 7, 'happy'); }
 { g = $('codex-top').firstChild.getContext('2d'); robot(4, 34, 'happy', .2); }
-$('codex').onclick = $('codex-top').onclick = async () => {
+{ const say = document.createElement('span'), tag = codexDesk.tag = document.createElement('div'); say.className = 'talk'; tag.className = 'out'; tag.append(say, Object.assign(document.createElement('b'), { textContent: 'Codex' })); tag.hidden = true; tag.setAttribute('aria-hidden', 'true'); $('room').append(tag); }
+$('codex').onclick = codexDesk.tag.onclick = $('codex-top').onclick = async () => {
   $('codex-top').disabled = true; bubble($('codex'), 'Opening the door', true); try { location.href = (await api('/api/codex', PAST ? { past: PAST } : {})).url; } catch (e) { bubble($('codex'), e.message); put($('say'), e.message); $('codex-top').disabled = false; }
 };
 addEventListener('pageshow', () => { bubble($('codex'), ''); $('codex-top').disabled = false; }); // back from the wing
