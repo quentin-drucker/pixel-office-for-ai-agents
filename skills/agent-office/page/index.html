@@ -247,6 +247,7 @@ aside .btn:not(.go, .no, #close) { background: #4a4354; } aside .btn:not(.go, .n
 /* Folded up, the way into the conversation has to stand out: Claude's orange, and a line of what was said last. */
 #h-chat > span { min-width: 0; } #h-chat b { font-weight: 600; } #h-last { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--d-soft); font-size: 13px; font-weight: 400; } #s-chat[open] #h-last { display: none; }
 #s-chat:not([open]) > summary { padding: 12px 12px 12px 13px; border-left: 3px solid #d97757; background: #2a211d; } #s-chat:not([open]) > summary:hover { background: #35281f; } #s-chat:not([open]) > summary::after { content: "Open chat"; padding: 8px 16px 9px; border-color: transparent; background: #d97757; color: #1f1410; font-size: 14px; font-weight: 700; } #s-chat:not([open]) > summary:hover::after { background: #ec9273; color: #1f1410; }
+#s-chat[open] > summary::after { border-color: #d9775799; color: #f0a78d; } #s-chat[open] > summary:hover::after { border-color: #d97757; background: #d97757; color: #1f1410; }
 #s-chat > #older:not([hidden]) { display: block; margin: 14px auto 0; cursor: var(--c-hand, pointer); }
 #s-chat > #chat { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 14px 16px 18px; border: 0; list-style: none; }
 #chat > li { max-width: 100%; overflow-wrap: anywhere; } #chat .me { align-self: flex-end; max-width: 85%; padding: 8px 12px; border-radius: 12px; background: var(--d-wash); white-space: pre-wrap; }
