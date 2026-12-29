@@ -58,6 +58,7 @@ window.OFFICE_DEMO = (() => {
       leaving: mine.some(r => r.action === 'fire' && r.status !== 'done'), steps: status === 'working' ? k + 3 : Math.min(k, 60) + 3, activity: { kind, text },
       ...(m && { mail: age < 3 ? 'queued' : age < 5 ? 'passing' : age < 9 ? 'thinking' : null, reply: age < 9 ? null : { t: m.at + 9, text: m.answer } }) };
   };
+  let set = { all: {}, here: {} }; try { set = { ...set, ...JSON.parse(localStorage.officePrefs) }; } catch {} // the page keeps a copy of the settings, so the demo remembers them too
   const answerFor = (a, text) => /simpl/i.test(text) ? a.simple : /left/i.test(text) ? a.left : /wrap/i.test(text) ? 'Wrapping up now. My report is ready.' : CANT;
   const leadSays = text => /going/i.test(text) ? 'Going well. The agents with a green check are finished, and the others are still working. Click anyone to see what they are doing.' : /left/i.test(text) ? 'The unfinished desks are what is left. After that I check everything together.' : /need/i.test(text) ? (ROOM ? 'Nothing right now.' : 'One decision: the almond croissant has two prices in the list. Which one is right?') : CANT.replace('goes to the agent and its', 'come to me, and my').replace('go to the agent and its', 'come to me, and my');
   function settle(now) { // Claude carries out what was asked, a few seconds later
@@ -89,6 +90,7 @@ window.OFFICE_DEMO = (() => {
   return (path, body) => {
     const now = Date.now() / 1000, t = now - T0; settle(now);
     if (path === '/api/file') throw new Error('This is a demo with made-up files. In a real office, this opens the file on your computer.');
+    if (path === '/api/setting') { const to = body.all ? set.all : set.here; if (body.value === null) delete to[body.name]; else to[body.name] = body.value; return structuredClone(set); }
     if (body) { if (path !== '/api/request') return { ok: true }; const r = { id: 'r' + asks.length, note: '', text: '', status: 'queued', ...body, at: now }; const a = all().find(x => x.id === r.agent); if (r.action === 'message' && a) r.answer = answerFor(a, r.text); if (r.action === 'fire' && a && live(a, a.id, t, now).status === 'done') { (change[a.id] ||= {}).fired = true; r.status = 'done'; r.told = true; r.closed = now; r.at = now - 60; } asks.push(r); return { id: r.id }; }
     if (path === '/api/offices') return { page: 1, offices: ROOMS.map((r, i) => ({ id: 'demo-' + i, title: r.title, project: r.project, here: i === ROOM, url: '#room=' + i, now, lead: lead(r, now), agents: (i === ROOM ? all() : r.agents.map((a, j) => ({ ...a, id: idOf(i, j) }))).filter(a => a.from < t).map(a => live(a, a.id, t, now)).filter(a => !a.fired) })) };
     const old = EARLIER.map(([title, project, days, agents, found, gone], i) => ({ id: 'was-' + i, title, project, stored: !gone, first: T0 - days * DAY - 5400, last: T0 - days * DAY, found, team: agents, agents: agents.map((a, j) => ({ ...live(a, 'was-' + i + '-' + j, 0, now), last: T0 - days * DAY, found })) }));
