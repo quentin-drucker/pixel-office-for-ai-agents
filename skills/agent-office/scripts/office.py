@@ -25,7 +25,7 @@ from urllib.parse import parse_qs
 CLAUDE = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
 STATE = CLAUDE / "state" / "agent-office"
 PAGE = Path(__file__).resolve().parent.parent / "page" / "index.html"
-CODEX = Path(__file__).resolve().parents[2] / "orchestrate" / "scripts" / "delegate.py"  # hands jobs to Codex; optional, without it the office has no Codex desk
+CODEX = next(iter(sorted(Path(__file__).resolve().parents[2].glob("*/scripts/delegate.py"))), None)  # a neighboring skill that hands jobs to Codex; optional
 JOBS = Path(os.environ.get("DELEGATION_STATE_DIR") or Path.home() / ".claude" / "state" / "delegation")
 QUIET, IDLE_EXIT, MAX_TEXT = 120, 3600, 4000
 ACTIONS, MODELS, EFFORTS = {"message", "stop", "fire", "reassign", "hire", "ask"}, {"opus", "sonnet", "haiku", "fable"}, {"medium", "high", "xhigh", "max"}
@@ -910,9 +910,14 @@ def all_offices(office, info):
     return sorted([{**summary(office.state(), info), "here": True}, *found], key=lambda o: (o["title"].lower(), o["id"]))
 
 
+def has_codex():
+    """Codex keeps its settings in this folder once it has been used on a computer."""
+    return CODEX is not None and Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").is_dir()
+
+
 def codex_jobs(session):
-    """The jobs this chat gave to Codex, for its desk here; None if this computer has no Codex delegation."""
-    if not CODEX.exists():
+    """The jobs this chat gave to Codex, for its desk here; None if this computer has no Codex, so there is no desk."""
+    if not has_codex():
         return None
     jobs, now = [], []
     for f in (JOBS / "runs").glob("*/chat"):
@@ -930,7 +935,7 @@ def codex_jobs(session):
 
 def open_wing(session):
     """The address of the Codex Wing, at this chat's jobs. It is opened if it is closed."""
-    if not CODEX.exists() or not isinstance(session, str) or not re.fullmatch(r"[\w-]{8,64}", session):
+    if not has_codex() or not isinstance(session, str) or not re.fullmatch(r"[\w-]{8,64}", session):
         raise ValueError("There is no Codex Wing on this computer.")
     started, until = None, time.time() + 20  # the page waits 30 seconds
     while time.time() < until:

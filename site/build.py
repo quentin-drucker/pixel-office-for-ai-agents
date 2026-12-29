@@ -23,6 +23,9 @@ body:has(#work.open) #demo-tag {{ display: none; }} body.hall #demo-tag {{ posit
 @media (max-width: 760px) {{ #demo-tag {{ right: 14px; text-align: center; }} #demo-tag a {{ margin-top: 6px; }} main {{ padding-bottom: 96px; }} }}
 </style>"""
 
+sys.path.insert(0, str(ROOT / "skills" / "second-opinion" / "scripts"))
+import codexview  # noqa: E402
+
 page = (ROOT / "skills" / "agent-office" / "page" / "index.html").read_text(encoding="utf-8")
 for old in ("<title>Agent Office</title>", '<link rel="icon" href="data:,">'):
     if page.count(old) != 1:
@@ -30,6 +33,10 @@ for old in ("<title>Agent Office</title>", '<link rel="icon" href="data:,">'):
 page = page.replace('<link rel="icon" href="data:,">', "").replace("<title>Agent Office</title>", HEAD)
 OUT.mkdir(parents=True, exist_ok=True)
 (OUT / "index.html").write_text(page, encoding="utf-8")
-for name in ("demo.js", "icon.svg", "preview.jpg", "trailer.mp4"):
+wing = codexview.page().decode("utf-8")
+if wing.count("<head>") != 1:
+    sys.exit("The Codex Wing changed: <head> should be in it once.")
+(OUT / "codex.html").write_text(wing.replace("<head>", '<head>\n<script src="wing.js"></script>'), encoding="utf-8")
+for name in ("demo.js", "wing.js", "icon.svg", "preview.jpg", "trailer.mp4"):
     shutil.copy(ROOT / "site" / name, OUT / name)
 print(f"Built {OUT}")

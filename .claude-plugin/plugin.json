@@ -1,6 +1,6 @@
 {
   "name": "pixel-office",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "See the subagents of your Claude Code chat as pixel-art people in an office. Click one to read its work, message, reassign, stop or fire it.",
   "author": {
     "name": "Quentin Drucker"

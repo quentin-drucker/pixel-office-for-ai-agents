@@ -59,8 +59,11 @@ window.OFFICE_DEMO = (() => {
       ...(m && { mail: age < 3 ? 'queued' : age < 5 ? 'passing' : age < 9 ? 'thinking' : null, reply: age < 9 ? null : { t: m.at + 9, text: m.answer } }) };
   };
   let set = { all: {}, here: {} }; try { set = { ...set, ...JSON.parse(localStorage.officePrefs) }; } catch {} // the page keeps a copy of the settings, so the demo remembers them too
+  // The Codex job lives in both pages of the demo (wing.js), so they share when it started.
+  try { sessionStorage.demoCodex ||= T0 - 75; } catch {}
+  const codex = now => { let from = T0 - 75; try { from = +sessionStorage.demoCodex; } catch {} return ROOM || PAST ? null : { jobs: 1, running: now - from < 170 ? ['Second opinion on the order form'] : [] }; };
   const answerFor = (a, text) => /simpl/i.test(text) ? a.simple : /left/i.test(text) ? a.left : /wrap/i.test(text) ? 'Wrapping up now. My report is ready.' : CANT;
-  const leadSays = text => /going/i.test(text) ? 'Going well. The agents with a green check are finished, and the others are still working. Click anyone to see what they are doing.' : /left/i.test(text) ? 'The unfinished desks are what is left. After that I check everything together.' : /need/i.test(text) ? (ROOM ? 'Nothing right now.' : 'One decision: the almond croissant has two prices in the list. Which one is right?') : CANT.replace('goes to the agent and its', 'come to me, and my').replace('go to the agent and its', 'come to me, and my');
+  const leadSays = text => !ROOM && /codex|second opinion/i.test(text) ? 'On it. Codex is looking at the order form now. **Click its desk**, the first cubicle, to watch.' : /going/i.test(text) ? 'Going well. The agents with a green check are finished, and the others are still working. Click anyone to see what they are doing.' : /left/i.test(text) ? 'The unfinished desks are what is left. After that I check everything together.' : /need/i.test(text) ? (ROOM ? 'Nothing right now.' : 'One decision: the almond croissant has two prices in the list. Which one is right?') : CANT.replace('goes to the agent and its', 'come to me, and my').replace('go to the agent and its', 'come to me, and my');
   function settle(now) { // Claude carries out what was asked, a few seconds later
     for (const r of asks) {
       const age = now - r.at; r.status = age < 2 ? 'queued' : age < 5 ? 'seen' : 'done'; if (r.status !== 'done' || r.told) continue;
@@ -69,7 +72,7 @@ window.OFFICE_DEMO = (() => {
       if (r.action === 'fire') { c.fired = true; r.note = 'The desk is cleared.'; }
       if (r.action === 'message') { c.stopped = false; c.again = true; c.done = /wrap/i.test(r.text) || a && a.done !== undefined && now - T0 > a.done; }
       if (r.action === 'reassign') { Object.assign(c, { stopped: false, again: true, done: false }, r.role && { role: r.role }, r.effort && { effort: r.effort }, r.model && { model: r.model }); r.note = 'A replacement took over and carries on from the same progress.'; }
-      if (r.action === 'ask') r.note = leadSays(r.text);
+      if (r.action === 'ask') { r.note = leadSays(r.text); if (!ROOM && /codex|second opinion/i.test(r.text)) try { sessionStorage.demoCodex = now; } catch {} }
       if (r.action === 'hire') {
         const i = hired.length, role = r.role || r.text.split(/[.!?\n]/)[0].slice(0, 40), t = now - T0;
         hired.push({ id: 'new-' + i, name: NEW[i % NEW.length] + (i < NEW.length ? '' : ' ' + (1 + Math.floor(i / NEW.length))), role, seed: 131 + i * 97, from: t, done: t + 45, model: r.model, effort: r.effort, brief: r.text, acts: [['read', 'Getting to know the project'], ['think', 'Thinking about the job'], ['write', 'Working on it'], ['report', 'Writing the report']],
@@ -90,6 +93,7 @@ window.OFFICE_DEMO = (() => {
   return (path, body) => {
     const now = Date.now() / 1000, t = now - T0; settle(now);
     if (path === '/api/file') throw new Error('This is a demo with made-up files. In a real office, this opens the file on your computer.');
+    if (path === '/api/codex') return { url: 'codex.html#k=demo&chat=demo-0' };
     if (path === '/api/setting') { const to = body.all ? set.all : set.here; if (body.value === null) delete to[body.name]; else to[body.name] = body.value; return structuredClone(set); }
     if (body) { if (path !== '/api/request') return { ok: true }; const r = { id: 'r' + asks.length, note: '', text: '', status: 'queued', ...body, at: now }; const a = all().find(x => x.id === r.agent); if (r.action === 'message' && a) r.answer = answerFor(a, r.text); if (r.action === 'fire' && a && live(a, a.id, t, now).status === 'done') { (change[a.id] ||= {}).fired = true; r.status = 'done'; r.told = true; r.closed = now; r.at = now - 60; } asks.push(r); return { id: r.id }; }
     if (path === '/api/offices') return { page: 1, offices: ROOMS.map((r, i) => ({ id: 'demo-' + i, title: r.title, project: r.project, here: i === ROOM, url: '#room=' + i, now, lead: lead(r, now), agents: (i === ROOM ? all() : r.agents.map((a, j) => ({ ...a, id: idOf(i, j) }))).filter(a => a.from < t).map(a => live(a, a.id, t, now)).filter(a => !a.fired) })) };
@@ -97,7 +101,7 @@ window.OFFICE_DEMO = (() => {
     if (path === '/api/history') return { history: old };
     const past = PAST && old.find(e => e.id === PAST);
     if (path === '/api/state') return past ? { session: { id: past.id, project: past.project, title: past.title }, listening: false, now, past: true, lead: { activity: null, last: past.last, resting: true }, agents: past.agents, requests: [] }
-      : { session: { id: 'demo-' + ROOM, project: room.project, title: room.title }, listening: true, now, usage: { t: now - 20, limits: [{ name: '5-hour limit', used: 38, resets: T0 + 9400 }, { name: 'Weekly, all models', used: 21, resets: T0 + 300000 }] }, lead: { ...lead(room, now), clock: clock(260 + t, now) }, agents: all().filter(a => a.from < t).map(a => live(a, a.id, t, now)), requests: asks };
+      : { session: { id: 'demo-' + ROOM, project: room.project, title: room.title }, codex: codex(now), listening: true, now, usage: { t: now - 20, limits: [{ name: '5-hour limit', used: 38, resets: T0 + 9400 }, { name: 'Weekly, all models', used: 21, resets: T0 + 300000 }] }, lead: { ...lead(room, now), clock: clock(260 + t, now) }, agents: all().filter(a => a.from < t).map(a => live(a, a.id, t, now)), requests: asks };
     if (path === '/api/pictures') return { pictures: past ? [] : pictures(t), files: past ? [] : files(t) };
     if (path.startsWith('/api/changes')) return { more: 0, changes: [{ t: T0 - 90, how: '', parts: [{ old: 12, new: 12, lines: [' <section id="menu">', '-  <h2>Our Products</h2>', '+  <h2>Fresh today</h2>', '+  <p>Baked every morning from 5 o\'clock.</p>', '   <ul class="cakes">'] }] }] };
     if (path.startsWith('/api/picture?')) return { url: sketch(+path.match(/key=(\d+)/)[1]) };

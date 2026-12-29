@@ -21,7 +21,7 @@ def rec(kind, content, **msg):
 
 
 with tempfile.TemporaryDirectory() as tmp:
-    env = dict(os.environ, CLAUDE_CONFIG_DIR=tmp, CLAUDE_CODE_SESSION_ID=SID, DELEGATION_STATE_DIR=str(Path(tmp, "delegation")))
+    env = dict(os.environ, CLAUDE_CONFIG_DIR=tmp, CLAUDE_CODE_SESSION_ID=SID, DELEGATION_STATE_DIR=str(Path(tmp, "delegation")), CODEX_HOME=str(Path(tmp, "no-codex")))
     sub = Path(tmp, "projects", "p", SID, "subagents")
     sub.mkdir(parents=True)
     Path(tmp, "projects", "p", SID + ".jsonl").write_text(rec("assistant", [{"type": "text", "text": "Leading"}]), encoding="utf-8")
@@ -58,6 +58,7 @@ with tempfile.TemporaryDirectory() as tmp:
         check("url finds the server", cli("url")[1] == url)
         check("a second serve reuses the first", cli("serve")[1] == url)
         s = state()
+        check("without Codex there is no Codex desk", s["codex"] is None, s["codex"])
         a = s["agents"][0]
         check("agent shown", (a["role"], a["status"], a["effort"], a["steps"]) == ("File counter", "working", "medium", 1), a)
         check("activity in plain words", a["activity"] == {"kind": "read", "text": "Reading notes.txt"}, a["activity"])
@@ -249,7 +250,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
 with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) if sys.version_info >= (3, 10) else tempfile.TemporaryDirectory() as tmp:
     # two chats of the same project, each with its own office
-    env, chats, procs = dict(os.environ, CLAUDE_CONFIG_DIR=tmp, DELEGATION_STATE_DIR=str(Path(tmp, "delegation"))), ("chat-one-0001", "chat-two-0002"), []
+    env, chats, procs = dict(os.environ, CLAUDE_CONFIG_DIR=tmp, DELEGATION_STATE_DIR=str(Path(tmp, "delegation")), CODEX_HOME=tmp), ("chat-one-0001", "chat-two-0002"), []
     folder = Path(tmp, "projects", "p")
     for c in chats:
         (folder / c).mkdir(parents=True)
@@ -289,8 +290,8 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) if sys.version_info
             check("one office's key does not open the other", e.code == 403, e.code)
         both = ask(one, "/api/offices")["offices"]
         check("all offices, from any of them", sorted(o["url"] for o in both) == sorted([one, two]) and [o["id"] for o in both if o.get("here")] == [chats[0]], both)
-        codex = HERE.parent / "orchestrate" / "scripts" / "delegate.py"
-        if codex.exists():
+        codex = next(iter(sorted(HERE.parent.glob("*/scripts/delegate.py"))), None)
+        if codex:
             for name, chat in (("job-a", chats[0]), ("job-b", chats[0]), ("job-c", chats[1])):
                 job = Path(tmp, "delegation", "runs", name)
                 job.mkdir(parents=True)
@@ -312,8 +313,6 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) if sys.version_info
                 got = e.code
             kept.write_text(good, encoding="utf-8")
             check("a damaged address of the wing gives a clear answer in time", got == 400 and time.time() - before < 25, (got, time.time() - before))
-        else:
-            check("without Codex there is no Codex desk", ask(one, "/api/state")["codex"] is None)
 
         def finish(chat, text):
             with (folder / f"{chat}.jsonl").open("a", encoding="utf-8") as f:

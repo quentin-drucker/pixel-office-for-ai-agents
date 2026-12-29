@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codex Wing</title>
+<link rel="icon" href="data:,">
+<style>
+:root { --ink: #2f2438; --text: #f4efe6; --soft: #bfb6c6; --dim: #ffffff91; --night: #242128; --raised: #302c36; --over: #3b3642; --deep: #1b191e; --line: #ffffff21; --out: #15121a; --bar: #3b2f47; --go: #f2b632; --stop: #ad4640; --good: #86d69b; --bad: #ff9a86; color-scheme: dark;
+  --edge: 0 -3px var(--ink), 0 3px var(--ink), -3px 0 var(--ink), 3px 0 var(--ink); }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { cursor: var(--c-arrow, default); }
+::-webkit-scrollbar { width: 14px; height: 14px; } ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: var(--deep); } ::-webkit-scrollbar-thumb { background: #6a5f76; border: 3px solid var(--deep); } ::-webkit-scrollbar-thumb:hover { background: #8a7d98; }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-color: #6a5f76 var(--deep); } }
+body { margin: 0; min-height: 100dvh; background: var(--night); color: var(--text); font: 15px/1.5 "Trebuchet MS", "Segoe UI", system-ui, sans-serif; }
+button { font: inherit; color: inherit; cursor: var(--c-hand, pointer); }
+p, h1, h2, ol, ul { margin: 0; padding: 0; } ol, ul { list-style: none; }
+:focus-visible { outline: 3px solid #ffd56b; outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; padding: 8px 16px 11px; min-height: 66px; --out: var(--ink); color: #fbf6ec;
+  background: linear-gradient(#4b3c5a, var(--bar) 70%); border-bottom: 5px solid #8a5a3a; box-shadow: inset 0 -3px var(--ink), 0 2px var(--ink); }
+header div { flex: 1; min-width: 0; } header p { font-size: 13px; color: #d9cfe0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#project, #chat { margin-left: 8px; padding: 0 8px 1px; background: #3f626c; color: #f3fbf6; } #chat { background: #5f4f6e; } #project:empty, #chat:empty { display: none; }
+#back { flex: none; padding: 0; border: 0; background: none; font: inherit; color: #fff7e6; font-weight: 700; text-decoration: none; text-shadow: 0 2px 0 #5c3a28; cursor: var(--c-hand, pointer); } #back span { display: flex; align-items: center; gap: 9px; padding: 5px 14px 7px 9px; background: linear-gradient(#d99a5f 0 3px, #b67e4d 3px 48%, #a87243 48% 52%, #b67e4d 52% calc(100% - 4px), #8a5a3a 0); box-shadow: var(--edge); } #back svg { flex: none; transition: transform .15s; } #back:hover span { filter: brightness(1.1); } #back:hover svg { transform: translateX(-3px); } #back:focus-visible { outline: 3px solid #fff; outline-offset: 5px; }
+h1 { font-size: 20px; line-height: 1.25; color: #ffd56b; text-shadow: 0 2px 0 #241a2d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn { flex: none; border: 2px solid var(--out); background: #4a4354; padding: 6px 14px; font-weight: 700; box-shadow: 0 3px var(--out); }
+.btn:hover { background: #5c5368; } .btn:active { transform: translateY(2px); box-shadow: 0 1px var(--out); } .btn:disabled { opacity: .6; cursor: var(--c-no, not-allowed); }
+.btn.go { background: var(--go); color: var(--ink); } .btn.go:hover { background: #ffc94e; } .btn.no { background: var(--stop); color: #fff; } .btn.no:hover { background: #8a2f2a; }
+#notice { padding: 9px 16px; background: var(--raised); border-left: 7px solid var(--go); font-weight: 700; }
+
+/* The room: the folder lies on the desk of whoever has the work. */
+#room { position: relative; overflow: hidden; background: #6b5148; border-bottom: 3px solid var(--ink); } #art { display: block; image-rendering: pixelated; }
+.led { position: absolute; top: 12px; translate: -50% 0; width: min(44%, 330px); display: flex; align-items: center; gap: 8px; padding: 5px 10px 6px; background: #1a1522; color: var(--led); box-shadow: inset 0 0 0 2px #453a52, 0 -2px var(--ink), 0 2px var(--ink), -2px 0 var(--ink), 2px 0 var(--ink); }
+.led i { flex: none; width: 9px; height: 9px; background: var(--led); box-shadow: 0 0 6px var(--led); } .led span { min-width: 0; font: 700 13px/1.35 Consolas, Menlo, monospace; text-shadow: 0 0 7px var(--led); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.led[data-s=working] i { animation: lamp 1.2s steps(2, jump-none) infinite; } @keyframes lamp { to { opacity: .25; } }
+[data-s=working] { --led: #86f5ae; --mark: #6b7fa8; } [data-s=quiet] { --led: #ffcb62; --mark: #d8941c; } [data-s=done] { --led: #8fdcff; --mark: #4f8a63; } [data-s=idle] { --led: #c3b9cc; --mark: #8d8093; } [data-s=bad] { --led: #ff9a86; --mark: #ad4640; }
+.name { position: absolute; bottom: 7px; translate: -50% 0; padding: 1px 12px 3px; background: linear-gradient(#7c5136 0 2px, #5c3a28 2px); color: #ffe9c2; font-weight: 700; font-size: 14px; white-space: nowrap; box-shadow: 0 -2px var(--ink), 0 2px var(--ink), -2px 0 var(--ink), 2px 0 var(--ink); }
+.name.has { background: var(--go); color: var(--ink); }
+
+main { max-width: 980px; margin: 0 auto; padding: 16px 18px 48px; }
+#scope { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 14px; } #scope button { margin: 0; padding: 5px 14px 6px; border: 0; font-weight: 700; background: #4a4354; box-shadow: 0 -2px var(--out), 0 2px var(--out), -2px 0 var(--out), 2px 0 var(--out); } #scope button:hover { background: #5c5368; } #scope button[aria-pressed=true] { background: #4a3f2a; color: #ffd98a; } #scope p { flex: 1 1 240px; min-width: 0; color: var(--soft); font-size: 14px; }
+#now { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 14px; } #now[hidden] { display: none; } #now button { flex: 1 1 200px; min-width: 0; padding: 7px 12px 8px; border: 0; border-left: 7px solid #3f7d55; background: var(--raised); box-shadow: 0 3px var(--out); text-align: left; } #now button:hover { background: var(--over); } #now button[aria-pressed=true] { background: #4a3f2a; color: #ffd98a; } #now b, #now small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #now small { color: var(--soft); }
+#glance { padding: 13px 18px 15px; background: var(--raised); border-left: 7px solid var(--mark); box-shadow: 0 3px var(--out); }
+#g-state { font-weight: 700; font-size: 20px; line-height: 1.3; } [data-s=done] #g-state { color: var(--good); } [data-s=bad] #g-state { color: var(--bad); } #g-say { margin-top: 5px; font-size: 17px; line-height: 1.5; overflow-wrap: anywhere; }
+#g-say small { display: block; font-size: 13px; color: var(--soft); } #g-job { margin-top: 10px; color: var(--soft); overflow-wrap: anywhere; } #g-time { margin-top: 4px; color: var(--soft); }
+#todo { display: flex; gap: 12px; align-items: baseline; margin-top: 13px; padding: 10px 14px 11px 18px; background: var(--raised); border-left: 7px solid var(--go); box-shadow: 0 3px var(--out); } #todo b { flex: none; color: var(--go); } #todo span { flex: 1; min-width: 0; }
+#live { display: flex; align-items: center; gap: 11px; margin-top: 13px; padding: 9px 14px; background: var(--deep); color: var(--good); box-shadow: 0 3px var(--out); font: 15px/1.4 Consolas, 'Cascadia Mono', monospace; }
+#live i { flex: none; width: 12px; height: 12px; background: conic-gradient(var(--go) 25%, #54465f 0 50%, var(--go) 0 75%, #54465f 0); animation: turn 1.2s steps(4) infinite; } @keyframes turn { to { transform: rotate(1turn); } }
+#live span { flex: 1; min-width: 0; overflow-wrap: anywhere; } time { white-space: nowrap; font-variant-numeric: tabular-nums; } #live time { color: var(--soft); }
+
+/* Sections look like the office's cubicle walls, each with a tab in its own color. */
+.sec { margin-top: 16px; } .sec > summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 9px 10px 10px 14px; font-size: 16px; font-weight: 700; background: #34545d; border-left: 9px solid var(--tab); box-shadow: 0 3px var(--out); cursor: var(--c-hand, pointer); }
+summary::-webkit-details-marker { display: none; } .sec > summary:hover { background: #416772; } .sec > summary::after { content: "▼ Open"; margin-left: auto; padding: 1px 9px 2px; background: #1d1a21; color: var(--text); font-size: 13px; white-space: nowrap; } .sec[open] > summary::after { content: "▲ Collapse"; } .sec > summary:hover::after { background: var(--go); color: var(--ink); }
+.in { padding: 11px 0 6px 15px; border-left: 3px solid var(--tab); } .hint { font-size: 14px; color: var(--dim); } #past-hint { margin-bottom: 6px; } pre + .hint { margin-top: 9px; }
+#s-plan { --tab: #ffd56b; } #s-found { --tab: #86d69b; } #s-did { --tab: #f2b632; } #s-hood { --tab: #d3a0cd; } #s-past { --tab: #8fb4ea; }
+#plan li { display: flex; gap: 11px; padding: 5px 0; color: var(--soft); } #plan li::before { content: ''; flex: none; width: 19px; height: 19px; margin-top: 2px; box-shadow: inset 0 0 0 2px #8d8093; font: 700 14px/19px system-ui, sans-serif; text-align: center; color: #fff; }
+#plan .completed::before { content: '✓'; background: #3f7d55; box-shadow: none; } #plan .in_progress { color: var(--text); font-weight: 700; } #plan .in_progress::before { box-shadow: inset 0 0 0 2px var(--text), inset 0 0 0 5px var(--night); background: var(--go); }
+
+.row > summary { list-style: none; display: flex; align-items: baseline; gap: 10px; padding: 8px 8px 8px 4px; cursor: var(--c-hand, pointer); overflow-wrap: anywhere; } .row > summary:hover { background: var(--over); }
+.row > summary::before { content: '▸'; flex: none; color: var(--soft); } .row[open] > summary::before { content: '▾'; } .row > summary > span { flex: 1; min-width: 0; }
+.row + .row, .say + .row, .row + .say, .say + .say { border-top: 1px solid var(--line); } .row time, .say time { color: var(--dim); font-size: 13px; }
+.row > div { padding: 2px 6px 12px 25px; overflow-wrap: anywhere; } .row > div p + p { margin-top: 7px; } .row .row > summary { padding-block: 4px; font-size: 14px; } .row .n { flex: none; font-size: 13px; color: var(--dim); } .row .n.bad { color: var(--bad); }
+.say { display: flex; align-items: baseline; gap: 10px; padding: 8px 8px 8px 25px; } .say > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .thought { font-style: italic; color: var(--dim); }
+.tag { flex: none; min-width: 66px; padding: 0 8px 1px; text-align: center; font-size: 13px; font-weight: 700; color: #fff; background: #6b6274; } .tag.critical, .tag.high { background: #a23a33; } .tag.medium { background: #f2b632; color: var(--ink); } .tag.low { background: #4d6496; } .tag.useful { background: #3f7d55; } .tag.partial { background: #f2b632; color: var(--ink); }
+pre { margin: 6px 0 0; padding: 9px 12px; max-height: 340px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--deep); box-shadow: 0 0 0 2px var(--out); font: 13px/1.5 Consolas, 'Cascadia Mono', monospace; cursor: var(--c-text, text); } code { font: 13.5px/1.4 Consolas, Menlo, monospace; background: #ffffff14; color: #f0a78d; padding: 1px 4px; overflow-wrap: anywhere; }
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px 14px; margin: 2px 0 8px; } dt { font-size: 13px; color: var(--soft); } dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+#past button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; } #past button:hover { background: var(--over); } #past button[aria-current=true] { background: #4a3f2a; color: #ffd98a; }
+#past button > span:first-child { flex: 1; min-width: 0; } #past b, #past small { display: block; overflow-wrap: anywhere; } #past small { font-size: 13px; color: var(--soft); }
+#more { margin: 12px 0 4px; }
+@media (max-width: 620px) { main { padding: 12px 10px 40px; } .led { width: 47%; padding: 4px 7px; } .led span { font-size: 12px; } #g-state { font-size: 18px; } #g-say { font-size: 16px; } #todo { flex-direction: column; gap: 2px; } h1 { font-size: 17px; } header { flex-wrap: wrap; gap: 8px; } header div { order: 9; flex: 1 0 100%; } #where { white-space: normal; } #project, #chat { display: inline-block; margin: 0 0 2px 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; } }
+@media (prefers-reduced-motion: reduce) { .led i, #live i { animation: none !important; } }
+</style>
+</head>
+<body>
+<header><button type="button" id="back" title="To the office of this chat" hidden><span><svg viewBox="-1 -1 15 13" width="30" height="26" shape-rendering="crispEdges" aria-hidden="true"><path fill="none" stroke="#fff7e6" stroke-width="2" d="M3 0h1v1h-1zM2 1h2v1h-2zM1 2h3v1h-3zM0 3h11v1h-11zM0 4h12v1h-12zM1 5h3v1h-3zM10 5h3v1h-3zM2 6h2v1h-2zM11 6h2v1h-2zM3 7h1v1h-1zM11 7h2v1h-2zM10 8h3v1h-3zM5 9h7v1h-7zM5 10h6v1h-6z"/><path fill="#c9302a" d="M3 0h1v1h-1zM2 1h2v1h-2zM1 2h3v1h-3zM0 3h11v1h-11zM0 4h12v1h-12zM1 5h3v1h-3zM10 5h3v1h-3zM2 6h2v1h-2zM11 6h2v1h-2zM3 7h1v1h-1zM11 7h2v1h-2zM10 8h3v1h-3zM5 9h7v1h-7zM5 10h6v1h-6z"/></svg>Back to office</span></button><div><p id="where">Codex Wing<span id="project"></span><span id="chat"></span></p><h1 id="title">Opening the Codex Wing</h1></div>
+  <button type="button" class="btn go" id="to-live" hidden>Back to now</button><button type="button" class="btn no" id="stop" hidden>Stop Codex</button></header>
+<p id="notice" role="status" hidden></p>
+<p class="sr" id="say" aria-live="polite"></p>
+<div id="room"><canvas id="art" aria-hidden="true"></canvas>
+  <p class="led" id="l-claude"><i></i><span></span></p><p class="led" id="l-codex"><i></i><span></span></p><p class="name" id="n-claude">Claude</p><p class="name" id="n-codex">Codex</p></div>
+<main>
+  <nav id="scope" aria-label="Whose jobs to show"><button type="button" id="s-here" hidden></button><button type="button" id="s-all"></button><p id="scope-say"></p></nav>
+  <div id="now" role="group" aria-label="Running now" hidden></div>
+  <section id="glance" aria-label="In short"><p id="g-state"></p><p id="g-say"></p><p id="g-job"></p><p id="g-time"></p></section>
+  <p id="todo"><b>What you can do</b><span></span></p>
+  <p id="live" hidden><i></i><span></span><time></time></p>
+  <details class="sec" id="s-plan" open hidden><summary></summary><ol class="in" id="plan"></ol></details>
+  <details class="sec" id="s-found" open hidden><summary></summary><div class="in" id="found"></div></details>
+  <details class="sec" id="s-did" open hidden><summary></summary><div class="in"><p class="hint" id="did-hint"></p><div id="did"></div></div></details>
+  <details class="sec" id="s-hood" hidden><summary>Under the hood</summary><div class="in"><dl id="facts"></dl><div id="raw"></div></div></details>
+  <details class="sec" id="s-past" hidden><summary></summary><div class="in"><p class="hint" id="past-hint"></p><ol id="past"></ol><button type="button" class="btn" id="more" hidden>Show older jobs</button></div></details>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), put = (el, s) => { if (el.textContent !== s) el.textContent = s; };
+const mk = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
+const calm = matchMedia('(prefers-reduced-motion: reduce)'), flag = k => (location.hash.slice(1).split('&').find(f => f.startsWith(k + '=')) || k + '=').slice(k.length + 1), KEY = flag('k'), CHAT = flag('chat');
+addEventListener('hashchange', () => { choice++; look(); });
+/*OFFICE ART*/
+// Before every call the server shows that it knows the key, and only then gets it: once it has closed, any program can end up on its port.
+async function prove(k = KEY) {
+  const hex = a => [...a].map(b => b.toString(16).padStart(2, '0')).join(''), nonce = hex(crypto.getRandomValues(new Uint8Array(16))), utf = s => new TextEncoder().encode(s);
+  const got = await (await fetch('/api/hello?' + nonce, { signal: AbortSignal.timeout(8000) })).json(), key = await crypto.subtle.importKey('raw', utf(k), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  if (got.proof !== hex(new Uint8Array(await crypto.subtle.sign('HMAC', key, utf(`agent-office ${location.port} ${nonce}`))))) throw Object.assign(new Error('Wrong server'), { answered: true });
+}
+async function api(path, body) {
+  if (!KEY) throw Object.assign(new Error('No key'), { answered: true }); await prove();
+  const r = await fetch(path, { signal: AbortSignal.timeout(15000), headers: { 'X-Office-Key': KEY }, ...(body && { method: 'POST', body: JSON.stringify(body) }) }), got = await r.json();
+  if (!r.ok) throw Object.assign(new Error(got.error), { answered: true }); return got;
+}
+const span = s => { s = Math.max(0, Math.round(s)); return s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min${s < 600 && s % 60 ? ` ${s % 60} s` : ''}` : `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min`; };
+const day = t => new Date(t * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }), clock = t => new Date(t * 1000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+const many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
+const words = s => s.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/).map(p => /^`.+`$/.test(p) ? mk('code', '', p.slice(1, -1)) : /^\*\*.+\*\*$/.test(p) ? mk('b', '', p.slice(2, -2)) : p); // text nodes only: nothing Codex writes can become markup
+const MODE = { review: 'Second opinion on a change', investigate: 'Digging into a question', implement: 'Building a piece of code' };
+const WHY = { // status -> what happened, what the user can do
+  'usage-limit': ['Codex hit the limit of your ChatGPT plan', 'Nothing right now. Claude carries on without Codex. The limit resets by itself; after that you can ask for the job again.'],
+  auth: ['Codex is signed out', 'Run “codex login” in your own terminal and sign in with ChatGPT. Then ask Claude to try again.'],
+  timeout: ['Codex ran out of time', 'Nothing is running any more. If you still want this, ask Claude to split the job into smaller parts.'],
+  network: ['Codex lost its connection', 'Check your internet connection, then ask Claude to try once more.'],
+  'model-unsupported': ['This model does not work with your Codex version', 'Update the Codex app, or ask Claude to use another model.'],
+  failed: ['Codex stopped with an error', 'Ask Claude in the chat what went wrong. The raw log is under “Under the hood”.'],
+};
+let state, run, pinned = null, failures = 0, older = false, here = !!CHAT; const open = new Set(), texts = new Map(), mine = r => !here || r.chat === CHAT, history = () => state.runs.filter(mine), chatName = id => id && (state.chats[id] || {}).title || '';
+
+/* ---------- Who has the work, and what that means for the user ---------- */
+function reading() { // -> { mood, head, todo, codex, claude, turn }
+  if (!run) return { mood: 'idle', head: here ? 'No Codex jobs in this chat yet' : 'No jobs yet', say: 'When Claude wants a second opinion, it hands Codex a job and you can follow it here.', todo: 'Nothing. To start one yourself, ask Claude: “Get a second opinion from Codex on this.”', codex: 'Waiting for a job', claude: 'Has the next move', turn: 'claude' };
+  const now = state.now, r = history().find(x => x.id === run.id) || {}, left = run.deadline - now, wait = now - run.last, cap = `It ends by itself in ${span(left)} at the latest.`;
+  if (run.state === 'working') {
+    if (run.stopping) return { mood: 'quiet', head: 'Stopping Codex', todo: 'Nothing. It ends within a few seconds.', codex: 'Packing up', claude: 'Will hear that you stopped it', turn: 'codex' };
+    if (run.quiet) return { mood: 'quiet', head: `Codex has been quiet for ${span(wait)}`, codex: `Quiet for ${span(wait)}`, claude: 'Waiting for the answer', turn: 'codex',
+      todo: (run.busy ? 'One command is taking unusually long, so it may be stuck. ' : 'Long silences are often just hard thinking. ') + cap + ' If you would rather not wait, press Stop Codex.' };
+    return { mood: 'working', head: 'Codex is working', todo: `Nothing, all is going well. ${cap}`, codex: run.busy || 'Thinking', claude: 'Waiting for the answer', turn: 'codex' };
+  }
+  if (run.state === 'finishing') return { mood: 'done', head: 'Codex is finished', todo: 'Nothing. The answer is on its way to Claude.', codex: 'Handing in the answer', claude: 'About to get the answer', turn: 'claude', checks: true };
+  if (run.state === 'cut') return { mood: 'bad', head: 'This job was cut off', todo: 'Ask Claude to run it again if you still want it. This happens when the app or the computer closes during a job.', codex: 'Cut off', claude: 'Got no answer', turn: 'claude' };
+  if (run.state === 'stopped') return { mood: 'idle', head: 'You stopped this job', todo: 'Nothing. Claude carries on without Codex, unless you ask for the job again.', codex: 'Waiting for a job', claude: 'Has the next move', turn: 'claude' };
+  if (run.state === 'failed') { const [head, todo] = WHY[r.status] || WHY.failed; return { mood: 'bad', head, todo, codex: 'Could not finish', claude: 'Carries on without it', turn: 'claude' }; }
+  const n = run.findings.length, what = n ? many(n, 'finding') : 'no problems found', asked = `Ask Claude in the chat: “What came of the Codex job ‘${r.title}’?”`;
+  if (r.verdict) return { mood: 'done', head: `Codex is finished: ${what}`, todo: 'Nothing. Claude has checked this answer.', codex: 'Waiting for the next job', claude: { useful: 'Found it useful', partial: 'Found it partly useful', wasted: 'Did not find it useful' }[r.verdict], turn: 'claude' };
+  const fresh = now - r.started - r.secs < 1800;
+  return { mood: 'done', head: `Codex is finished: ${what}`, codex: 'Waiting for the next job', claude: fresh ? 'Has the answer to check' : 'Has the answer', turn: 'claude', checks: fresh,
+    todo: fresh ? 'Nothing. It is Claude’s turn: it checks each finding before it uses it, and tells you in the chat.' : `Claude has not noted what it did with this answer. ${asked}` };
+}
+const lastSaid = () => run && [...run.steps].reverse().find(s => s.kind === 'say' && s.text !== 'Made a plan');
+
+function show() {
+  const v = reading(), r = run && history().find(x => x.id === run.id) || {}, busy = run && run.state === 'working', live = history().filter(x => x.state === 'working');
+  put($('title'), r.title || 'Nothing running'); const from2 = run ? r.chat : here ? CHAT : '', about = state.chats[from2] || {}; put($('project'), r.project || about.project ? 'Project: ' + (r.project || about.project) : ''); put($('chat'), run && !from2 ? 'Chat: not recorded' : from2 ? 'Chat: ' + (about.title || 'no longer stored') : ''); $('chat').title = $('chat').textContent;
+  scope(live); document.title = `${v.head} · Codex Wing`;
+  $('stop').hidden = !busy; $('stop').disabled = !!(run && run.stopping); put($('stop'), run && run.stopping ? 'Stopping' : 'Stop Codex');
+  const newest = live[0] || history()[0]; $('to-live').hidden = !run || !newest || newest.id === run.id; put($('to-live'), live.length ? 'Go to the running job' : 'Go to the latest job');
+  for (const [who, text] of [['codex', v.codex], ['claude', v.claude]]) { put($('l-' + who).lastElementChild, text); $('l-' + who).dataset.s = who === 'codex' ? v.mood === 'done' ? 'idle' : v.mood : v.turn === 'claude' ? 'done' : 'idle'; $('n-' + who).classList.toggle('has', !!run && v.turn === who); }
+  $('glance').dataset.s = v.mood; if ($('g-state').textContent !== v.head && !/quiet for/.test(v.head)) put($('say'), v.head); put($('g-state'), v.head);
+  const said = lastSaid(), text = v.say || (busy ? said ? said.text : run.recorded ? 'It is reading the job and making a plan.' : '' : run.summary || run.problem || (said ? said.text : '')), from = busy && said ? `In its own words, ${span(state.now - said.t)} ago` : '';
+  if ($('g-say').dataset.v !== text) { $('g-say').dataset.v = text; $('g-say').replaceChildren(mk('small', ''), ...words(text)); } put($('g-say').firstChild, from);
+  const job = run ? `The job: ${run.goal}` : ''; if ($('g-job').dataset.v !== job) { $('g-job').dataset.v = job; $('g-job').replaceChildren(...words(job)); } put($('g-time'), run ? busy ? `Working for ${span(state.now - run.started)}, started ${clock(run.started)}` : `${day(r.started)}${r.secs ? `, took ${span(r.secs)}` : ''}` : '');
+  put($('todo').lastElementChild, v.todo);
+  const step = busy && run.steps[run.steps.length - 1]; $('live').hidden = !busy; if (busy) { put($('live').children[1], run.busy || 'Thinking'); put($('live').children[2], span(state.now - (run.busy ? step.t : run.last))); }
+  plan(); findings(); did(); hood(r); past(live);
+}
+function scope(live) { // this chat's jobs or everybody's, and a tab for each job that runs right now
+  const tell = list => { const n = list.filter(r => r.state === 'working').length; return `${list.length}${n ? `, ${n} running` : ''}`; };
+  $('s-here').hidden = !CHAT; if (CHAT) put($('s-here'), `This chat (${tell(state.runs.filter(r => r.chat === CHAT))})`); put($('s-all'), `All chats (${tell(state.runs)})`);
+  $('s-here').setAttribute('aria-pressed', here); $('s-all').setAttribute('aria-pressed', !here);
+  put($('scope-say'), here ? `Jobs that Claude gave to Codex in ${chatName(CHAT) ? `“${chatName(CHAT)}”` : 'this chat'}.` : 'Jobs that Claude gave to Codex in any chat on this computer.');
+  $('back').hidden = !state.office || state.office !== home();
+  $('now').hidden = live.length < 2; fill($('now'), [live.map(r => [r.id, r.title, chatName(r.chat)]), run && run.id], () => live.map(r => { const b = mk('button', '', mk('b', '', r.title), mk('small', '', 'Running now' + (here ? '' : ` · ${chatName(r.chat) || r.project}`))); b.type = 'button'; b.dataset.k = r.id; b.setAttribute('aria-pressed', !!run && run.id === r.id); b.onclick = () => go(r.id); return b; }));
+}
+function fill(el, key, make) { // rebuilt only when it changed; what was open and focused stays so
+  key = JSON.stringify(key); if (el.dataset.v === key) return; el.dataset.v = key;
+  const at = document.activeElement && el.contains(document.activeElement) && document.activeElement.closest('[data-k]'), k = at && at.dataset.k;
+  el.replaceChildren(...make()); if (k) { const again = el.querySelector(`[data-k="${CSS.escape(k)}"]`); if (again) (again.querySelector('summary') || again).focus({ preventScroll: true }); }
+}
+function row(k, head, body) { // a line that opens; body is made when it does
+  const box = mk('div'), d = mk('details', 'row', mk('summary', '', ...head), box), go = () => { if (d.open && !box.childNodes.length) box.append(...[].concat(body())); };
+  d.dataset.k = k; d.open = open.has(k); d.ontoggle = () => { d.open ? open.add(k) : open.delete(k); go(); }; go(); return d;
+}
+function plan() {
+  const list = run ? run.plan : []; $('s-plan').hidden = !list.length; put($('s-plan').firstElementChild, `Checklist (${list.filter(x => x.status === 'completed').length} of ${list.length} done)`);
+  fill($('plan'), list, () => list.map(x => { const li = mk('li', x.status, mk('span', '', mk('span', 'sr', { completed: 'Done: ', in_progress: 'Now: ' }[x.status] || 'To do: '), ...words(x.text))); return li; }));
+}
+function findings() {
+  const over = run && !['working', 'finishing', 'cut'].includes(run.state) && run.summary; $('s-found').hidden = !over; if (!over) return;
+  put($('s-found').firstElementChild, run.findings.length ? `What Codex found (${run.findings.length})` : 'What Codex answered');
+  const part = (name, text) => text ? [mk('p', '', mk('b', '', name + ' '), ...words(String(text)))] : [], list = (name, all) => all.length ? [row(`${run.id}-${name}`, [mk('span', '', name), mk('span', 'n', String(all.length))], () => all.map(x => mk('p', '', ...words(String(x)))))] : [];
+  fill($('found'), [run.id, run.findings, run.tests, run.questions, run.files], () => [...(run.findings.length ? [] : [mk('p', '', 'No problems to report. The short answer is at the top.')]),
+    ...run.findings.map((f, i) => row(`${run.id}-f${i}`, [mk('b', 'tag ' + (/^(critical|high|medium|low)$/.test(f.severity) ? f.severity : ''), String(f.severity || 'note')), mk('span', '', ...words(String(f.title || 'Finding')))], () => [
+      ...part('Why it matters:', f.evidence), ...part('What to do:', f.recommendation), ...part('Where:', f.file && `\`${f.file}${f.line ? ':' + f.line : ''}\``), ...part('How sure Codex is:', f.confidence)])),
+    ...list('Files it changed', run.files), ...list('Checks it ran', run.tests), ...list('Questions it left open', run.questions)]);
+}
+async function load(box, key, path, make) { // long texts come only when asked for
+  try { if (!texts.has(key)) texts.set(key, await api(path)); box.replaceChildren(...make(texts.get(key))); } catch (e) { box.replaceChildren(mk('p', 'hint', e.answered ? e.message : 'Could not load this. Close it and try again.')); }
+}
+function command(s, n) {
+  const bad = s.exit && s.kind !== 'search' ? `ended with code ${s.exit}` : s.exit ? 'nothing found' : '', id = run.id, over = 'end' in s;
+  const head = [mk('span', '', s.text), mk('span', s.exit && s.kind !== 'search' ? 'n bad' : 'n', !over ? run.state === 'working' ? 'running' : 'not finished' : [bad, s.end - s.t >= 1 ? span(s.end - s.t) : ''].filter(Boolean).join(', '))];
+  if (!s.more) return mk('p', 'say', ...head);
+  return row(`${id}-s${n}`, head, () => { const box = mk('div', '', mk('p', 'hint', 'Loading')); load(box, `${id}-${n}-${over}`, `/api/step?id=${id}&n=${n}`, d => [mk('p', 'hint', 'The exact command'), mk('pre', '', d.code), mk('p', 'hint', d.running ? 'Still running; its output comes at the end.' : d.out ? 'What came back' : 'It printed nothing.'), ...(d.out ? [mk('pre', '', d.out)] : [])]); return box; });
+}
+function did() {
+  const steps = run ? run.steps : [], groups = []; $('s-did').hidden = !run; if (!run) return;
+  steps.forEach((s, n) => { if (s.kind === 'say' || s.kind === 'think' || !groups.length) groups.push({ n, head: s.kind === 'say' || s.kind === 'think' ? s : null, acts: [] }); if (s.kind !== 'say' && s.kind !== 'think') groups[groups.length - 1].acts.push([s, n]); });
+  const acts = steps.filter(s => s.kind !== 'say' && s.kind !== 'think').length; put($('s-did').firstElementChild, `What Codex did, step by step${acts ? ` (${many(acts, 'action')})` : ''}`);
+  put($('did-hint'), steps.length ? 'Newest first. Open a line to see what it did for that, and open that to see the real command.' : run.recorded ? run.state === 'working' ? 'The first steps appear here in a moment.' : 'It ended before the first step.' : 'This job is from before the Codex Wing opened, so its steps were not kept in this form. The raw log is under “Under the hood”.');
+  fill($('did'), [run.id, run.state, steps], () => groups.reverse().map(g => {
+    const text = g.head ? words(g.head.text) : ['Getting started'], line = mk('span', g.head && g.head.kind === 'think' ? 'thought' : '', ...text), at = mk('time', '', clock((g.head || g.acts[0][0]).t));
+    return g.acts.length ? row(`${run.id}-g${g.n}`, [line, mk('span', 'n', many(g.acts.length, 'action')), at], () => g.acts.map(([s, n]) => command(s, n))) : mk('div', 'say', line, at);
+  }));
+}
+function hood(r) {
+  $('s-hood').hidden = !run; if (!run) return; const facts = [['Kind of job', MODE[r.mode] || r.mode], ['Model', r.model || 'not recorded'], ['Effort', r.effort || 'not recorded'], ['Tokens used', r.tokens ? r.tokens.toLocaleString('en-US') : run.state === 'working' ? 'known at the end' : 'not recorded'],
+    ['May it change files?', r.mode === 'implement' ? 'Only in a separate copy' : 'No, it can only read'], ...(run.intact === false ? [['Files during the job', 'Some changed while it ran, perhaps by you or Claude']] : []), ...(run.warning ? [['Careful', run.warning]] : []), ...(run.timeout ? [['Time limit', span(run.timeout)]] : []), ...(run.images ? [['Pictures it got', String(run.images)]] : [])];
+  fill($('facts'), facts, () => facts.map(([a, b]) => mk('div', '', mk('dt', '', a), mk('dd', '', b))));
+  const name = { brief: 'Claude’s full instructions', patch: 'The code changes it made', log: 'Raw log' };
+  fill($('raw'), [run.id, run.raw, run.state], () => ['brief', 'patch', 'log'].filter(k => run.raw.includes(k)).map(k => { const id = run.id, over = run.state !== 'working'; return row(`${id}-${k}`, [mk('span', '', name[k])], () => { const box = mk('div', '', mk('p', 'hint', 'Loading')); load(box, `${id}-${k}-${over}`, `/api/raw?id=${id}&what=${k}`, d => [mk('pre', '', d.text)]); return box; }); }));
+}
+function past(live) {
+  const all = history(), done = all.filter(r => r.state === 'done'), rated = all.filter(r => r.verdict), good = rated.filter(r => r.verdict === 'useful').length, times = done.map(r => r.secs).sort((a, b) => a - b); $('s-past').hidden = !all.length; if (!all.length) return;
+  put($('s-past').firstElementChild, `${here ? 'Jobs from this chat' : 'All jobs'} (${all.length})${live.length > 1 ? `, ${live.length} running` : ''}`);
+  put($('past-hint'), [`${done.length} of ${all.length} finished`, times.length ? `Usually in about ${span(Math.round(times[times.length >> 1] / 10) * 10)}` : '', rated.length ? `Claude found ${good} of the ${rated.length} it rated useful` : ''].filter(Boolean).join('. ') + '.' + (state.auto ? '' : ' Claude may not start jobs by itself on this computer; it does when you ask.'));
+  const shown = all.slice(0, older ? 500 : 12); $('more').hidden = shown.length === all.length;
+  fill($('past'), [shown, run && run.id, here, here ? 0 : state.chats], () => shown.map(r => {
+    const end = { working: 'Running', finishing: 'Finishing', done: r.found == null ? 'Finished' : r.found ? many(r.found, 'finding') : 'No problems', stopped: 'Stopped by you', cut: 'Cut off' }[r.state] || (WHY[r.status] || WHY.failed)[0];
+    const b = mk('button', '', mk('span', '', mk('b', '', r.title), mk('small', '', [day(r.started), r.project, end, r.secs ? span(r.secs) : ''].filter(Boolean).join(' · ')), ...(here ? [] : [mk('small', '', r.chat ? `Chat: ${chatName(r.chat) || 'no longer stored'}` : 'Chat: not recorded')]), ...(r.note ? [mk('small', '', 'Claude: ' + r.note)] : [])), ...(r.state === 'working' ? [mk('span', 'tag useful', 'Running')] : r.verdict ? [mk('span', 'tag ' + r.verdict, { useful: 'Useful', partial: 'Partly', wasted: 'No use' }[r.verdict])] : []));
+    b.type = 'button'; b.dataset.k = r.id; if (run && r.id === run.id) b.setAttribute('aria-current', 'true'); if (!r.open) { b.disabled = true; b.title = 'Its details have been cleaned up'; } b.onclick = () => go(r.id); return mk('li', '', b);
+  }));
+}
+
+/* ---------- Following along ---------- */
+let asking = false, again = false, choice = 0, told = 0; // choice: counts what the user picked, so an answer to an earlier pick is dropped
+const home = () => run && run.chat || CHAT, tell = text => { told = Date.now() + 8000; $('notice').hidden = false; put($('notice'), text); };
+async function look() {
+  if (asking) { again = true; return; } asking = true; const mark = choice;
+  try {
+    if (flag('k') !== KEY || flag('chat') !== CHAT) { const to = location.hash; await prove(flag('k')); if (location.hash === to) return location.reload(); throw new TypeError('The address changed again'); }
+    const from = home(), s = await api('/api/state' + (from ? '?chat=' + from : '')), list = s.runs.filter(r => r.open && mine(r)), id = pinned && list.some(r => r.id === pinned) ? pinned : (list.find(r => r.state === 'working') || list[0] || {}).id;
+    const r = id ? await api('/api/run?id=' + id) : null; if (r) r.chat = (list.find(x => x.id === id) || {}).chat; if (mark === choice) { state = s; run = r; failures = 0; if (Date.now() > told) $('notice').hidden = true; show(); }
+  } catch (e) {
+    if (e.answered || ++failures > 2) { $('notice').hidden = false; put($('notice'), e.answered ? 'This address is no longer valid. Ask Claude to open the Codex Wing.' : 'The Codex Wing is closed. A running job carries on. Ask Claude to open the Codex Wing again.'); }
+    if (!e.answered && !(e instanceof TypeError)) console.error(e);
+  }
+  asking = false; if (again) { again = false; look(); }
+}
+function go(id) { choice++; pinned = id; scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); look(); }
+$('to-live').onclick = () => go(null); for (const [b, v] of [['s-here', true], ['s-all', false]]) $(b).onclick = () => { choice++; here = v; pinned = null; older = false; look(); }; $('more').onclick = () => { older = true; show(); };
+$('stop').onclick = async () => { const id = run.id; if (!confirm(`Stop Codex? It ends the job “${$('title').textContent}”, and what it has not reported yet is lost.`)) return; try { await api('/api/stop', { id }); } catch (e) { tell(e.answered ? e.message : 'Could not reach the Codex Wing. Try again.'); } look(); };
+$('back').onclick = async () => { try { location.href = (await api('/api/office?chat=' + home())).url; } catch (e) { tell(e.answered ? e.message : 'Could not reach the Codex Wing. Try again.'); } };
+look(); setInterval(look, 1500);
+
+/* ---------- The room ---------- */
+const TALL = 92, DESK = 66; let px = 3, W = 300, where = 0;
+function paint(ms) {
+  const v = state ? reading() : { mood: 'idle', turn: 'claude' }, t = calm.matches ? 2 : ms / 1000, mood = v.mood === 'done' ? 'idle' : v.mood, cx = [Math.round(W * .25), Math.round(W * .75)], floor = 50, D = DESK;
+  g = $('art').getContext('2d'); P('#5d8790', 0, 0, W, floor); P('#e9dcc3', 0, 0, W, 2); for (let x = 0; x < W; x += 36) P('#4b717b', x, 2, 1, floor); for (let i = 0; i < W / 3; i++) P('#6f9aa1', hash(3, i) % W, 4 + hash(4, i) % (floor - 8)); P('#4b717b', 0, floor - 3, W, 2); P(INK, 0, floor - 1, W, 1);
+  for (let j = 0; j * 9 < TALL - floor; j++) { const y = floor + j * 9; P(j % 2 ? '#b98f63' : '#c19769', 0, y, W, 9); P('#a87d55', 0, y + 8, W, 1); for (let x = hash(j, 1) % 40; x < W; x += 58) P('#a87d55', x, y, 1, 8); }
+  const kind = run && run.steps.length ? run.steps[run.steps.length - 1].kind : 'think', act = { say: 'think', search: 'read', test: 'run' }[kind] || kind, waits = v.turn === 'codex', seat = v.checks ? 'working' : waits ? 'done' : 'quiet', cl = cx[0] - 8, co = cx[1] - 9;
+  sitter(CLAUDE, cl, D, seat, 'read', t); robot(co, D, mood, t);
+  for (const x of cx) deskTop(x - 38, D, 76);
+  monitor(cx[0] - 36, D - 14, v.checks ? 'working' : 'quiet', 'read', t, 3); monitor(cx[1] + 16, D - 14, mood === 'working' ? 'working' : mood === 'quiet' ? 'quiet' : 'stopped', act, t, 8);
+  sitter(CLAUDE, cl, D, seat, 'read', t, true);
+  if (mood !== 'idle') for (const [i, dx] of [[0, 1], [1, 12]]) box(co + dx, D + 1 - (mood === 'working' && Math.floor(t * 8) % 2 === i ? 1 : 0), 5, 4, '#e6ecec');
+  const aim = waits ? 1 : 0; where = calm.matches ? aim : where + (aim - where) * .06; if (Math.abs(aim - where) < .004) where = aim;
+  if (run) { const from = cx[0] + 20, to = cx[1] - 34, x = Math.round(from + (to - from) * where), y = D - 1 - Math.round(Math.sin(where * Math.PI) * 26); P(INK, x + 1, y - 2, 6, 1); box(x, y - 1, 15, 8, '#f2b632'); P('#ffe08a', x + 1, y, 13, 1); P('#fbf6ec', x + 4, y + 2, 7, 3); P('#8a7f8f', x + 5, y + 3, 5, 1); }
+}
+function size() { const wide = $('room').clientWidth; px = wide < 560 ? 2 : 3; W = Math.ceil(wide / px); const c = $('art'); c.width = W; c.height = TALL; c.style.width = W * px + 'px'; c.style.height = TALL * px + 'px'; for (const [who, f] of [['claude', '25%'], ['codex', '75%']]) $('l-' + who).style.left = $('n-' + who).style.left = f; paint(performance.now()); }
+new ResizeObserver(size).observe($('room')); let drawn = 0;
+(function frame(ms) { if (ms - drawn > (calm.matches ? 900 : 60)) { drawn = ms; paint(ms); } requestAnimationFrame(frame); })(0);
+</script>
+</body>
+</html>
