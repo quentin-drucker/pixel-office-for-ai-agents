@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Agent Office: a local page that shows this session's subagents and passes the user's requests to Claude.
 
-  serve           run the office (keep it in the background); prints its address. Closes after an hour unused
+  serve           run the office (keep it in the background); prints its address. Closes from its page, or by itself an hour after the
+                  last tab that shows it was closed
   url             print the address of the running office (waits a few seconds for it to start)
   listen          wait for requests from the page, print one line for each, then exit; run it in the background
   status          what every agent is doing, as text
@@ -15,12 +16,12 @@ Options: --session ID (default: the current Claude Code session)
 Reads the transcripts Claude Code writes; never changes them. The page only listens on this computer (127.0.0.1)
 and every call needs the key in its address. Standard library, Python 3.8+.
 """
-import argparse, base64, binascii, collections, hashlib, hmac, http.client, json, os, random, re, secrets, shutil, socketserver, subprocess, sys, tempfile, threading, time
+import argparse, base64, binascii, collections, hashlib, hmac, http.client, json, os, random, re, secrets, shutil, socketserver, stat, subprocess, sys, tempfile, threading, time
 from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, unquote
 
 CLAUDE = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
 STATE = CLAUDE / "state" / "agent-office"
@@ -33,7 +34,7 @@ NAMES = """Juniper Biscuit Pixel Mango Olive Rocket Waffles Clover Ziggy Pepper 
 Maple Dumpling Comet Basil Sprout Bingo Willow Pickle Cosmo Ginger Domino Peaches Orbit Figgy Tango Mochi Banjo
 Saffron Doodle Echo Truffle Pogo Nimbus Kiwi""".split()
 STEP = re.compile(r"^\s*step (\d{1,2}) ?(?:/|of) ?(\d{1,2})\s*[:.,-]?\s*", re.I)  # "Step 3/8: ..."
-CSP = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data: blob:; "
+CSP = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data: blob:; media-src blob:; "
        "base-uri 'none'; form-action 'none'")
 
 
@@ -95,7 +96,8 @@ def changed(name, i):
 
 def images(e):
     """The pictures in one record, always in the same order, each with the tool call it came from ("" for one the user sent)."""
-    content = (e.get("message") or {}).get("content") if e.get("type") == "user" else None
+    a = e.get("attachment") if isinstance(e.get("attachment"), dict) else {}
+    content = (e.get("message") or {}).get("content") if e.get("type") == "user" else a.get("prompt") if a.get("type") == "queued_command" else None  # sent while Claude was busy
     for b in content if isinstance(content, list) else []:
         if b.get("type") == "image":
             yield "", b.get("source") or {}
@@ -125,16 +127,65 @@ def local(path, cwd=""):
     return p if os.path.isabs(p) and not p.startswith(("\\\\", "//")) and (os.name != "nt" or re.match(r"[A-Za-z]:\\", p)) else ""
 
 
+def is_link(path):
+    """A link or a Windows junction. OneDrive's own marks on files are neither."""
+    try:
+        s = os.lstat(path)
+    except (OSError, ValueError):
+        return False
+    return stat.S_ISLNK(s.st_mode) or getattr(s, "st_reparse_tag", 0) == 0xA0000003
+
+
 def nearby(path):
     """The path if looking at it stays on this computer, else "": Windows drives and links can lead to another one."""
     if path and os.name == "nt":
         import ctypes
-        if ctypes.windll.kernel32.GetDriveTypeW(path[:3]) == 4:  # a network drive
+        if ctypes.windll.kernel32.GetDriveTypeW(path[:3]) not in (2, 3, 5, 6):  # a network drive, or an unknown one
             return ""
         parts = Path(path)
-        if any(os.path.islink(p) for p in [*list(parts.parents)[::-1], parts]):  # from the root, so no link is followed
+        if any(is_link(p) for p in [*list(parts.parents)[::-1], parts]):  # from the root, so no link is followed
             return ""
     return path
+
+
+# What the conversation shows in place. SVG is left out: opened by itself, it can run code.
+MEDIA = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".mp4": "video/mp4", ".m4v": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime",
+         ".mp3": "audio/mpeg", ".wav": "audio/wav", ".ogg": "audio/ogg", ".m4a": "audio/mp4"}
+MAX_MEDIA = 100_000_000  # ponytail: sent in one piece, so anything bigger is a file to open; stream it in ranges if that is ever too small
+LINKED = re.compile(r"\[[^\[\]\n]*\]\(((?:[^()\s]|\([^()\s]*\))+)\)")
+MENTIONED = re.compile(r'(?:^|(?<=\s))@"([^"\n]{1,1000})"[ \t]*\n?')  # how the desktop app writes down a file you attached
+
+
+def sent_file(path, **more):
+    return {"key": hashlib.sha256(os.path.normcase(path).encode("utf-8", "replace")).hexdigest()[:16], "path": path, "name": os.path.basename(path), **more}
+
+
+def linked(text, folders):
+    """The pictures, videos and sounds on this computer that an answer links to. `ref` is the link as written."""
+    out = {}
+    for ref in LINKED.findall(text):
+        if len(out) < 20 and ref not in out and os.path.splitext(ref)[1].lower() in MEDIA and not re.match(r"[a-zA-Z][\w+.-]+:", ref):
+            paths = [p for p in (local(unquote(ref), f) for f in folders) if p]
+            if paths:
+                out[ref] = {"ref": ref, "paths": paths}  # which one it is, is looked up when the message is shown
+    return list(out.values())
+
+
+def as_shown(m):
+    """One file of the conversation as it is now: what kind it is, its size, or that it is gone."""
+    if "paths" in m:
+        m = sent_file(next((p for p in m["paths"] if nearby(p) and os.path.isfile(p)), m["paths"][0]), ref=m["ref"])
+    if "path" not in m:
+        return m
+    try:
+        path = nearby(m["path"])
+        s = os.stat(path) if path else None
+    except (OSError, ValueError):
+        s = None
+    if not s or not stat.S_ISREG(s.st_mode):
+        return {**m, "kind": "gone"}
+    kind = MEDIA.get(os.path.splitext(path)[1].lower(), "") if s.st_size <= MAX_MEDIA else ""
+    return {**m, "kind": kind.split("/")[0] or "file", "size": s.st_size, "v": f"{s.st_mtime_ns}-{s.st_size}"}
 
 
 def windows(name):
@@ -384,7 +435,8 @@ class Transcript:
         self.work = 0  # grows with every sign of life; a stopped agent whose count grew was woken up
         self.brief = self.report = self.cwd = self.started = self.last = None
         self.got, self.replies, self.idle = [], [], 0  # messages after the brief, reports handed in, seconds asleep in between
-        self.chat = []  # what the user typed in the chat and Claude's closing answers
+        self.chat = []  # what the user typed in the chat, Claude's closing answers, and the files either of them sent
+        self.home = None  # the first folder: links in the chat start there
         self.title = ""  # the chat's name, from the latest record that has one
         self.end = None  # "done" or "stopped" when the last record says so; anything newer clears it
         if tail:
@@ -418,10 +470,19 @@ class Transcript:
             return
         t = epoch(e.get("timestamp")) or self.last or time.time()
         mine = typed(e)
-        if mine:
-            self.chat.append({"t": t, "who": "me", "text": mine})
+        origin = (e.get("attachment") if e.get("type") == "attachment" else e).get("origin")
+        pictured = not e.get("isMeta") and isinstance(origin, dict) and origin.get("kind") == "human" and any(not call for call, _ in images(e))
+        if mine or pictured:
+            files = [sent_file(p) for p in (local(p) for p in MENTIONED.findall(mine)) if p]
+            self.chat.append({"t": t, "who": "me", "text": MENTIONED.sub(lambda m: "" if local(m[1]) else m[0], mine).strip(), "media": files})
         asleep, before = self.end, self.report
         self.cwd = e["cwd"] if isinstance(e.get("cwd"), str) else self.cwd
+        self.home = self.home or self.cwd
+        sent = e.get("toolUseResult") if e.get("type") == "user" else None
+        if isinstance(sent, dict) and isinstance(sent.get("attachments"), list):  # SendUserFile
+            files = [sent_file(p) for p in (local(a.get("path")) for a in sent["attachments"] if isinstance(a, dict) and a.get("pathValidated") is True) if p]
+            if files:
+                self.chat.append({"t": t, "who": "them", "text": str(sent.get("caption") or ""), "media": files})
         content = (e.get("message") or {}).get("content")
         if e.get("type") == "user" and content:
             texts = [content] if isinstance(content, str) else [b.get("text", "") for b in content if b.get("type") == "text"]
@@ -432,13 +493,15 @@ class Transcript:
             if texts:
                 self.end = "stopped" if texts[-1].startswith("[Request interrupted") else None
                 self.work += self.end is None
+            elif pictured and e["type"] == "user":
+                self.end, self.work = None, self.work + 1
         elif e.get("type") == "assistant" and isinstance(content, list):
             self.work += 1
             handed_in, self.end = self.end == "done" and bool(self.report), None
             said = "\n\n".join(b["text"] for b in content if b.get("type") == "text" and b.get("text", "").strip())
             if e["message"].get("stop_reason") == "end_turn":
                 if said:
-                    self.chat.append({"t": t, "who": "them", "text": said})
+                    self.chat.append({"t": t, "who": "them", "text": said, "media": linked(said, (self.home, self.cwd))})
                 self.report, self.end = self.report if handed_in else said or self.report, "done"
             for b in content:
                 if b.get("type") == "tool_use":
@@ -448,6 +511,8 @@ class Transcript:
                     self.steps, self.end = self.steps + 1, "done" if kind == "report" else None
                     if kind == "report":
                         self.report = str(given.get("message", ""))
+                    if str(b.get("name")).endswith("__show_widget"):  # drawn by the app itself, so only its name can be shown here
+                        self.chat.append({"t": t, "who": "them", "text": "", "media": [{"kind": "widget", "name": str(given.get("title") or "visual").replace("_", " ")[:120]}]})
                 elif b.get("type") == "text" and b.get("text", "").strip():
                     kind, text, more = "say", short(b["text"], 600), {}
                 elif b.get("type") == "thinking":
@@ -482,6 +547,9 @@ class Office:
         self.requests = json.loads(self.file.read_text(encoding="utf-8")) if self.file.exists() else []
         self.heard, self.noticed = 0.0, time.time()  # noticed: up to when Claude's answers were on screen here
         self.skipped, self.before = self.lead.pos, None
+        with open(self.main, "rb") as f:
+            first = re.search(rb'"cwd": ?("(?:[^"\\]|\\.)*")', f.read(300_000))
+        self.lead.home = self.home = json.loads(first[1].decode("utf-8", "replace")) if first else None
         self.named, self.title = None, ""
         self.albums = {}
 
@@ -642,6 +710,7 @@ class Office:
                 self.pictures()
             album = next((a for aid, a in self.albums.items() if aid == b.get("agent")), None)
             path = next((f["path"] for f in album.files.values() if f["key"] == b.get("key")), "") if album else ""
+            path = path or b.get("agent") == "lead" and (self.sent(b.get("key")) or {}).get("path")
         if not path:
             raise ValueError("The office does not know this file.")
         return open_file(path, bool(b.get("show")))
@@ -652,18 +721,38 @@ class Office:
                 self.pictures()
             return self.albums[aid].one(key) if aid in self.albums else None
 
+    def sent(self, key):
+        """A file from the conversation, by its number."""
+        with self.lock:
+            self.lead.update()
+            return next((m for c in self.talked() for m in c["media"] if key and m.get("key") == key), None)
+
+    def media(self, key):
+        """(kind, bytes) of a picture, video or sound that the conversation shows. Only files named there can be asked for."""
+        m = self.sent(key)
+        if not m or m["kind"] not in ("image", "video", "audio"):
+            return None
+        try:
+            with open(m["path"], "rb") as f:
+                return MEDIA[os.path.splitext(m["path"])[1].lower()], f.read(MAX_MEDIA)
+        except OSError:
+            return None
+
     def talked(self):
         """The conversation in the chat. One screenshot can fill the part of the file that the lead's transcript starts with,
         so what came before is searched once, reading only the lines that can hold a message."""
+        if self.lead.pos < self.skipped:  # the file was replaced by a shorter one, which the lead's transcript has read from its start
+            self.skipped, self.before = 0, []
         if self.before is None:
             old, at = Transcript(self.main), 0
+            old.home = self.home
             try:
                 with open(self.main, "rb") as f:
                     for line in f:
                         if at >= self.skipped:
                             break
                         at += len(line)
-                        if b'"end_turn"' in line or b'"human"' in line:
+                        if b'"end_turn"' in line or b'"human"' in line or b'"pathValidated"' in line or b"__show_widget" in line:
                             try:
                                 old.add(json.loads(line))
                             except ODD:
@@ -672,7 +761,13 @@ class Office:
             except OSError:
                 pass
             self.before = old.chat
-        return (self.before + self.lead.chat)[-24:]
+        out, seen = [], set()
+        for c in (self.before + self.lead.chat)[-24:]:
+            seen = set() if c["who"] == "me" else seen
+            files = [{**m, "again": m.get("key") in seen} if "ref" in m else m for m in map(as_shown, c.get("media", ()))]  # an answer often links to what was just sent
+            seen |= {m.get("key") for m in files}
+            out.append({**c, "media": files})
+        return out
 
     def ask(self, body):
         with self.lock:
@@ -749,7 +844,7 @@ def handler(office, key, used):
             elif self.path != "/" and not hmac.compare_digest((self.headers.get("X-Office-Key") or "").encode(), key.encode()):
                 self.reply(403, {"error": "Missing or wrong key."})
             else:
-                if not self.path.endswith("?peek"):  # a look from another office does not keep this one open
+                if not self.path.endswith("?peek") and self.path not in ("/api/take", "/api/seen"):  # another office's look and Claude's listener do not keep this one open
                     used[0] = time.time()
                 return True
 
@@ -759,7 +854,7 @@ def handler(office, key, used):
             path, _, query = self.path.partition("?")
             if path == "/":
                 return self.reply(200, PAGE.read_bytes(), "text/html")
-            if path not in ("/api/state", "/api/agent", "/api/offices", "/api/history", "/api/pictures", "/api/picture", "/api/changes"):
+            if path not in ("/api/state", "/api/agent", "/api/offices", "/api/history", "/api/pictures", "/api/picture", "/api/media", "/api/changes"):
                 return self.reply(404, {"error": "Not found."})
             asked = {k: v[0] for k, v in parse_qs(query).items()}
             try:
@@ -780,6 +875,9 @@ def handler(office, key, used):
             if path == "/api/picture":
                 found = room.picture(asked.get("agent", ""), asked.get("key", ""))
                 return self.reply(200, found[1], found[0]) if found else self.reply(404, {"error": "No such picture."})
+            if path == "/api/media":
+                found = room.media(asked.get("key", ""))
+                return self.reply(200, found[1], found[0]) if found else self.reply(404, {"error": "No such file."})
             if path == "/api/agent":
                 found = room.agent(asked.get("id", ""))
                 return self.reply(200 if found else 404, found or {"error": "No such agent."})
@@ -794,6 +892,9 @@ def handler(office, key, used):
                 body = json.loads(self.rfile.read(size) or b"{}")
                 if not isinstance(body, dict):
                     raise ValueError("Not a request.")
+                if self.path == "/api/close":
+                    self.reply(200, {"ok": True})
+                    return threading.Thread(target=self.server.shutdown).start()  # from a thread: it waits for the server's loop to end
                 act = {"/api/request": office.ask, "/api/take": lambda b: office.take(),
                        "/api/usage": lambda b: check_usage(), "/api/setting": lambda b: set_setting(office.session, b), "/api/noticed": office.notice, "/api/seen": office.seen, "/api/done": office.close, "/api/open": lambda b: open_chat(b.get("past") or office.session), "/api/codex": lambda b: open_wing(b.get("past") or office.session),
                        "/api/file": lambda b: (look_back(b["past"]) if isinstance(b.get("past"), str) else office).open_file(b)}.get(self.path)
@@ -883,7 +984,7 @@ def peek(session):
 
 def summary(s, info):
     return {"id": s["session"]["id"], "title": s["session"]["title"], "project": s["session"]["project"], "url": address(info),
-            "now": s["now"], "lead": s["lead"], "codex": s.get("codex"), "agents": [{k: a[k] for k in ("id", "name", "seed", "status", "activity")} for a in s["agents"] if not a["fired"]]}
+            "now": s["now"], "lead": s["lead"], "codex": s.get("codex"), "agents": [{k: a.get(k) for k in ("id", "name", "seed", "status", "activity", "last")} for a in s["agents"] if not a["fired"]]}
 
 
 def all_offices(office, info):

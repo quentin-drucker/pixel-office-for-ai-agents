@@ -12,10 +12,10 @@ Request: `$ARGUMENTS`. `on` / `off`: run `$O on` or `$O off` (whether it opens b
 
 ## Open it (once per session, right after the first agents are launched)
 
-1. `$O serve` with Bash `run_in_background`. It reuses an office that is already open and closes itself after an hour unused.
+1. `$O serve` with Bash `run_in_background`. It reuses an office that is already open and closes itself an hour after the last browser tab that shows it was closed, or at once with **Close** in its top bar.
 2. `$O url` prints the address. If it also prints `auto-open: off` and the user did not ask for the office, only give the link in one line and skip step 3.
 3. Show it: in the desktop app, open the address in the built-in browser pane (`preview_start` with `url`, then `mcp__ccd_view__show_pane` with pane `preview` if it is hidden). If the user already has another page in the pane, use a new tab. Elsewhere, give the link.
-4. `$O listen` with Bash `run_in_background` (not Monitor, which expires). It waits silently as long as the office is open and ends when the user asks for something, which wakes you. **Start it again first thing, every time it ends**, also when no agent is running: finished agents can still get messages. Only `OFFICE CLOSED` means stop. Whenever you start `serve` again, start `listen` too.
+4. `$O listen` with Bash `run_in_background` (not Monitor, which expires). It waits silently as long as the office is open and ends when the user asks for something, which wakes you. **Start it again first thing, every time it ends**, also when no agent is running: finished agents can still get messages. Only `OFFICE CLOSED` means stop: the user may have closed it on the page, so don't open it again unless they ask or new agents start. Whenever you start `serve` again, start `listen` too.
 
 Say one line, for example: "Three agents are at work: [Agent Office](address)." The office never delays the real work. If it fails to open, say so once and carry on.
 

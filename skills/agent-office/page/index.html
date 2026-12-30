@@ -44,6 +44,8 @@ header h1 { margin: 0; font-size: 20px; line-height: 1.25; color: #ffd56b; text-
 #gauge::before { content: ""; position: absolute; inset: -12px 0 auto; height: 12px; } #fuel:hover #gauge, #fuel:focus-within #gauge { visibility: visible; opacity: 1; transform: none; } #gauge .lim { display: block; margin-bottom: 10px; } #gauge b { display: flex; justify-content: space-between; gap: 10px; } #gauge .lim i { display: block; height: 8px; margin: 4px 0; background: linear-gradient(90deg, #3f8f7c var(--left), #d8ccb4 0); }
 #sound { position: relative; flex: none; z-index: 5; } #mute { display: grid; justify-items: center; align-content: center; gap: 1px; width: 54px; height: 46px; border: 0; padding: 0; background: linear-gradient(#a9e3d3 0 4px, #6fc3ae 4px calc(100% - 5px), #3f8f7c 0); color: var(--ink); font-size: 11px; font-weight: 700; line-height: 1.1; cursor: var(--c-hand, pointer); box-shadow: 0 -3px var(--ink), 0 3px var(--ink), -3px 0 var(--ink), 3px 0 var(--ink); transition: transform .15s; }
 #mute:hover { filter: brightness(1.07); transform: translateY(-2px); } #mute:active { transform: translateY(1px); } #mute[aria-pressed=false] { background: linear-gradient(#b9aec4 0 4px, #8d7f9c 4px calc(100% - 5px), #64566f 0); }
+#shut { flex: none; display: grid; justify-items: center; align-content: center; gap: 1px; width: 54px; height: 46px; border: 0; padding: 0; background: linear-gradient(#d0736b 0 4px, var(--stop) 4px calc(100% - 5px), #7a2c28 0); color: #fff; font-size: 11px; font-weight: 700; line-height: 1.1; cursor: var(--c-hand, pointer); box-shadow: 0 -3px var(--ink), 0 3px var(--ink), -3px 0 var(--ink), 3px 0 var(--ink); transition: transform .15s; } #shut:hover { filter: brightness(1.12); transform: translateY(-2px); } #shut:active { transform: translateY(1px); } #shut[hidden], .hall #shut { display: none; }
+#leave { width: min(450px, 94vw); height: fit-content; } #leave p { margin: 0; padding: 14px 18px 0; } #leave .v-top + p { font-weight: 700; } #leave .row { display: flex; flex-wrap: wrap; gap: 10px; padding: 18px; } #leave .btn.no { color: #fff; }
 #mute path { transition: opacity .15s; } #mute .off { opacity: 0; } #mute[data-level="0"] .on, #mute[data-level="1"] .w2, #mute[data-level="1"] .w3, #mute[data-level="2"] .w3 { opacity: 0; } #mute[data-level="0"] .off { opacity: 1; }
 #gear { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border: 0; padding: 0; background: linear-gradient(#6b6178 0 4px, #4a4354 4px calc(100% - 5px), #332d3d 0); cursor: var(--c-hand, pointer); box-shadow: 0 -3px var(--ink), 0 3px var(--ink), -3px 0 var(--ink), 3px 0 var(--ink); transition: transform .15s; } #gear:hover { filter: brightness(1.15); transform: translateY(-2px); } #gear:active { transform: translateY(1px); }
 #prefs { width: min(580px, 96vw); height: fit-content; max-height: 92dvh; } #p-body { overflow-y: auto; padding: 4px 18px 18px; background: #242128; color: #f4efe6; } #p-tabs { display: flex; gap: 8px; margin-top: 14px; } #p-tabs button { flex: 1; padding: 10px; border: 0; background: #302c36; color: #bfb6c6; font: inherit; font-weight: 700; cursor: var(--c-hand, pointer); box-shadow: inset 0 -3px #15121a; } #p-tabs button:hover { background: #3b3642; } #p-tabs [aria-selected=true] { background: #34545d; color: #fff; box-shadow: inset 0 -3px #ffd56b; }
@@ -69,6 +71,12 @@ header { position: relative; z-index: 3; }
 #done-top b { display: grid; place-items: center; min-width: 22px; height: 22px; background: var(--ink); color: var(--go); } #done-top span { overflow: hidden; text-overflow: ellipsis; } #done-top:hover { background: #ffc94e; } #done-top:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
 body:has(#work.open) #done-top { left: calc(100% - 14px); top: -14px; padding: 2px; } body:has(#work.open) #done-top span { display: none; } @media (max-width: 1000px) { #done-top { left: calc(100% - 14px); top: -14px; padding: 2px; } #done-top span { display: none; } }
 .card[data-news] { background: #fff3cf; box-shadow: 0 0 0 4px var(--go), 0 0 0 7px var(--ink); } .card[data-news] .now { font-weight: 700; } .card[data-news] .now::before { content: "Done"; margin-right: 7px; padding: 1px 7px 2px; background: var(--go); }
+/* Who is at work, at a glance. */
+#at-work { position: absolute; left: 12px; top: calc(100% + 10px); z-index: 4; display: flex; align-items: center; gap: 9px; height: 54px; padding: 0 13px 0 7px; background: #1a1522; color: #fbf6ec; font-size: 15px; font-weight: 700; line-height: 1.2; white-space: nowrap; box-shadow: 0 -3px var(--ink), 0 3px var(--ink), -3px 0 var(--ink), 3px 0 var(--ink), 0 0 0 5px #6b5a78; }
+#at-work span { max-width: 190px; white-space: normal; } @media (max-width: 1360px) { #at-work span { max-width: 132px; font-size: 14px; } } body:has(#notice:not([hidden])) #at-work { margin-top: 44px; } @media (min-width: 761px) and (max-width: 1060px) { #notice { padding-left: 66px; } }
+#at-work canvas { flex: none; height: 48px; image-rendering: pixelated; } #at-work[data-s=none] { color: #86f5ae; } #at-work:is([data-s=quiet], [data-s=asks]) { color: #ffcb62; } #at-work[hidden], .hall #at-work { display: none; }
+@media (max-width: 760px) { #at-work { padding-right: 7px; } #at-work span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } } body:has(#work.open) #at-work { padding-right: 7px; } body:has(#work.open) #at-work span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (min-width: 761px) and (max-width: 1060px) { #at-work { left: 64px; } } @media (max-width: 760px) { #at-work { top: calc(100% + 100px); } body:not(:has(#codex-top:not([hidden]))) #at-work { top: calc(100% + 54px); } }
 #all-top:hover span { transform: rotate(-2deg) scale(1.05); } #all-top:active span { transform: translateY(2px); }
 #hall { flex: 1; min-height: 0; position: relative; background: #39407a; overflow: hidden; }
 #street { position: absolute; left: 0; bottom: 0; image-rendering: pixelated; }
@@ -254,8 +262,12 @@ aside .btn:not(.go, .no, #close) { background: #4a4354; } aside .btn:not(.go, .n
 #chat time { display: block; margin-bottom: 2px; font-size: 12px; line-height: 16px; color: var(--d-soft); } #chat .sys { font-size: 13px; color: var(--d-soft); } #chat .wait { color: var(--d-soft); } #chat .wait::before { content: "✻"; margin-right: 8px; color: #d97757; }
 #chat .doc { line-height: 22px; } #chat .doc > :first-child { margin-top: 0; } #chat .doc h4 { font-size: 15px; font-weight: 600; } #chat .doc li > i { color: var(--d-soft); } #chat .doc :is(td, th) { border-color: var(--d-line); }
 #chat :is(code, pre) { background: #ffffff14; border-radius: 5px; font-family: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; } #chat pre { padding: 10px 12px; border-radius: 8px; } 
-#chat .fresh { display: flex; align-items: center; gap: 10px; color: #e58a6c; font-size: 12px; font-weight: 600; line-height: 16px; } #chat .fresh::before, #chat .fresh::after { content: ""; height: 6px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='6'%3E%3Cpath d='M0 3q3-4 6 0t6 0' fill='none' stroke='%23d97757' stroke-width='1.6'/%3E%3C/svg%3E") repeat-x left center; } #chat .fresh::before { flex: 1; } #chat .fresh::after { width: 24px; }
+#chat .fresh { display: flex; align-items: center; gap: 10px; color: #e58a6c; font-size: 12px; font-weight: 600; line-height: 16px; } #chat .fresh::before, #chat .fresh::after { content: ""; height: 6px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='6'%3E%3Cpath d='M0 3q3-4 6 0t6 0' fill='none' stroke='%23d97757' stroke-width='1.6'/%3E%3C/svg%3E") repeat-x left center; } #chat .fresh::before, #chat .fresh::after { flex: 1; }
 #chat :is(.there, .ref) { background: #257de01f; color: var(--d-blue); border-radius: 6px; box-shadow: none; } #chat button:is(.there, .ref):hover { background: #257de040; } #chat .there small { background: #ffffff1a; color: var(--d-text); border-radius: 4px; } #chat .pic { box-shadow: 0 0 0 1px var(--d-line); border-radius: 4px; }
+/* What was sent in the chat. The height is fixed, so nothing jumps when a picture arrives. */
+.embeds { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; white-space: normal; } #chat .me .embeds { justify-content: flex-end; margin: 4px 0 8px; } #chat .shot { flex: 0 1 auto; width: auto; min-width: 60px; max-width: 100%; height: 200px; border-radius: 8px; background: #ffffff0d; } #chat .me .shot { height: 130px; } #chat .shot img { width: auto; max-width: 100%; margin: auto; object-fit: contain; } #chat .shot:hover { box-shadow: 0 0 0 2px var(--d-blue); }
+.clip { display: block; width: 100%; } .clip.video video { display: block; width: 100%; height: 240px; background: #000; border-radius: 8px; } .clip audio { display: block; width: 100%; height: 40px; } .clip small { display: block; margin-top: 3px; color: var(--d-soft); font-size: 12px; }
+.sent-file { display: flex; align-items: center; gap: 10px; max-width: 100%; padding: 8px 12px 8px 8px; border: 1px solid var(--d-line); border-radius: 8px; background: var(--d-wash); color: var(--d-text); text-align: left; } button.sent-file { cursor: var(--c-hand, pointer); } button.sent-file:hover { border-color: var(--d-blue); } .sent-file > span:last-child { min-width: 0; } .sent-file :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sent-file b { font-size: 13px; font-weight: 600; } .sent-file small { color: var(--d-soft); font-size: 12px; }
 /* Claude's checklist and current step, under the latest message. */
 #s-chat ~ #s-plan { padding: 10px 16px 0; } #s-chat ~ #s-plan > summary { position: static; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px 8px 14px; border: 1px solid var(--d-line); border-radius: 12px; background: var(--d-up); color: var(--d-text); font-size: 13px; font-weight: 600; box-shadow: none; } #s-chat ~ #s-plan[open] > summary { border-bottom-color: transparent; border-radius: 12px 12px 0 0; } #s-chat ~ #s-plan > summary:hover { background: #262626; }
 #s-chat ~ #s-plan > summary::after { flex: none; margin: 0; padding: 1px 8px 2px; border-radius: 6px; background: none; color: var(--d-soft); font-size: 12px; font-weight: 500; } #s-chat ~ #s-plan > summary:hover::after { background: var(--d-wash); color: var(--d-text); }
@@ -314,7 +326,7 @@ details[open] > summary { box-shadow: 0 -14px var(--paper); } details[open] > su
 #more { border: 0; min-height: 28px; cursor: var(--c-hand, pointer); } #more:hover { background: var(--go); } #more:not([hidden]) { display: block; margin: 10px auto 2px 16px; padding: 4px 12px; background: #fae3a8; }
 .end { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
 #sure { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-@media (max-width: 1800px) { .wide, #codex-top span { display: none; } #codex-top { padding: 0 6px 2px; } } @media (min-width: 761px) and (max-width: 1360px) { #bar-r { gap: 9px; } #mute span, #fuel small, #hire-top canvas { display: none; } #hire-top { padding: 0 12px 2px; } }
+@media (max-width: 1800px) { .wide, #codex-top span { display: none; } #codex-top { padding: 0 6px 2px; } } @media (min-width: 761px) and (max-width: 1360px) { #bar-r { gap: 9px; } #mute span, #shut span, #fuel small, #hire-top canvas { display: none; } #shut { width: 44px; } #hire-top { padding: 0 12px 2px; } }
 @media (max-width: 1680px) { body:not(.hall) #counts { display: none; } }
 @media (min-width: 761px) and (max-width: 800px) { #fuel-say { display: none; } }
 @media (min-width: 761px) and (max-width: 1060px) { #bar-r #gear { position: absolute; left: 12px; top: calc(100% + 10px); z-index: 4; height: 38px; } }
@@ -322,7 +334,7 @@ details[open] > summary { box-shadow: 0 -14px var(--paper); } details[open] > su
 @media (max-width: 760px) {
   #work { flex-direction: column; }
   #fuel { position: absolute; left: 12px; top: calc(100% + 8px); } #fuel-b { height: 34px; padding: 0 10px 0 7px; background: var(--ink); } #fuel small { display: none; } #gauge { right: auto; left: 0; max-width: calc(100vw - 52px); }
-  #sound { grid-area: 1 / 3; justify-self: end; } #mute { width: 46px; height: 36px; font-size: 10px; } #mute svg { width: 26px; height: 17px; } header #copy-id { margin-right: 56px; } #gear { position: absolute; right: 12px; top: calc(100% + 10px); z-index: 4; width: 40px; height: 38px; }
+  #sound { grid-area: 1 / 3; justify-self: end; } #mute { width: 46px; height: 36px; font-size: 10px; } #mute svg { width: 26px; height: 17px; } #shut { position: absolute; right: 62px; top: calc(100% + 10px); z-index: 4; width: 40px; height: 38px; } #shut span { display: none; } header #copy-id { margin-right: 56px; } #gear { position: absolute; right: 12px; top: calc(100% + 10px); z-index: 4; width: 40px; height: 38px; }
   #edge { display: none; } header { padding: 6px 12px 9px; } header h1 { font-size: 17px; } #bar-l { display: contents; } #title { grid-area: 1 / 1 / 2 / 4; max-width: calc(100vw - 186px); } #copy-id { grid-area: 1 / 3; justify-self: end; } #open-app { grid-area: 2 / 1; justify-self: start; font-size: 13px; } #open-app span { padding: 5px 20px 6px 9px; }
   header { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; padding-bottom: 6px; } #all-wrap { margin: 11px 0 -32px; grid-area: 2 / 2; } #bar-r { display: contents; } #counts { display: none; }
   header { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); } #hire-top { justify-self: end; grid-area: 2 / 3; height: 34px; padding: 0 12px 2px; } #hire-top canvas { display: none; } #codex-top { position: absolute; left: 12px; top: calc(100% + 54px); z-index: 4; height: 38px; } #codex-top canvas { width: 26px; height: 26px; } #mail { position: absolute; right: 12px; top: calc(100% + 58px); z-index: 6; height: 38px; } #all-top span::before, #all-top span::after { height: 12px; } body.hall #counts { display: none; }
@@ -335,7 +347,7 @@ details[open] > summary { box-shadow: 0 -14px var(--paper); } details[open] > su
 </head>
 <body>
 <div id="intro" role="status"><div><canvas id="intro-art" width="200" height="104" aria-hidden="true"></canvas><p id="intro-say">Opening the office</p><div id="intro-bar"><i></i></div><button type="button" id="skip">Skip</button></div></div>
-<header><div id="bar-l"><div id="title"><p id="where"><span>Agent Office</span><span id="project"></span></p><h1 id="chat-name">this chat</h1></div><button type="button" id="copy-id" title="Copy this chat's ID">⧉ Copy ID</button><button type="button" id="open-app" title="Opens this chat in the Claude desktop app" hidden><span>Open this chat</span></button></div><div id="all-wrap"><button type="button" id="all-top"><span>All offices</span></button><a id="done-top" hidden><b></b><span></span></a></div><div id="bar-r"><span id="counts"></span><button type="button" id="mail" hidden><svg viewBox="0 0 16 12" width="32" height="24" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2b2033" d="M0 0h16v12H0z"/><path fill="#fffdf8" d="M1 1h14v10H1z"/><path fill="#8a6f9c" d="M1 2h1v1h1v1h1v1h1v1h2v1h2V6h2V5h1V4h1V3h1V2h1v1h-1v1h-1v1h-1v1h-1v1H9v1H7V7H5V6H4V5H3V4H2V3H1z"/></svg><b></b></button><div id="fuel" hidden><button type="button" id="fuel-b"><span id="cell"><i></i></span><span id="fuel-say"></span></button><div id="gauge"><div id="limits"></div><p id="fuel-age"></p><button type="button" class="btn" id="fuel-now">↻ Check now</button></div></div><div id="sound"><button type="button" id="mute" aria-pressed="true" data-level="2"><svg viewBox="0 0 17 11" width="34" height="22" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2b2033" d="M0 3h3V2h1V1h1V0h2v11H5v-1H4V9H3V8H0z"/><path fill="#fffdf8" d="M1 4h3V3h1V2h1v7H5V8H4V7H1z"/><path class="on" fill="#2b2033" d="M8 4h1v3H8z"/><path class="on w2" fill="#2b2033" d="M10 2h1v1h1v5h-1v1h-1V8h1V3h-1z"/><path class="on w3" fill="#2b2033" d="M13 0h1v1h1v2h1v5h-1v2h-1v1h-1v-1h1V8h1V3h-1V1h-1z"/><path class="off" fill="#a5342f" d="M9 3h2v1h1v1h1V4h1V3h2v1h-1v1h-1v1h1v1h1v1h-2V7h-1V6h-1v1h-1v1H9V7h1V6h1V5h-1V4H9z"/></svg><span>Sound</span></button><div id="dial"><label><span>Volume</span><output id="loud"></output><input type="range" id="vol" min="0" max="100" step="5" aria-label="Sound volume"></label></div></div><button type="button" id="gear" aria-label="Settings" title="Settings" aria-haspopup="dialog"><svg viewBox="0 0 13 13" width="26" height="26" shape-rendering="crispEdges" aria-hidden="true"><path fill="#f4efe6" d="M5 0h3v2h1v1h1V2h1v1h1v1h-1v1h0v0h2v3h-2v1h1v1h-1v1h-1v-1H9v1H8v2H5v-2H4v-1H3v1H2v-1H1V9h1V8H0V5h2V4H1V3h1V2h1v1h1V2h1z"/><path fill="#4a4354" d="M5 5h3v3H5z"/></svg></button><button type="button" id="codex-top" hidden><canvas width="26" height="26" aria-hidden="true"></canvas><span>Codex<span class="wide"> Wing</span></span><i class="lamp" data-s="working" hidden></i></button><button type="button" id="hire-top"><canvas width="20" height="20" aria-hidden="true"></canvas><span>+ Hire<span class="wide"> an agent</span></span></button></div></header>
+<header><div id="at-work" role="status" hidden><canvas height="24" aria-hidden="true"></canvas><span></span></div><div id="bar-l"><div id="title"><p id="where"><span>Agent Office</span><span id="project"></span></p><h1 id="chat-name">this chat</h1></div><button type="button" id="copy-id" title="Copy this chat's ID">⧉ Copy ID</button><button type="button" id="open-app" title="Opens this chat in the Claude desktop app" hidden><span>Open this chat</span></button></div><div id="all-wrap"><button type="button" id="all-top"><span>All offices</span></button><a id="done-top" hidden><b></b><span></span></a></div><div id="bar-r"><span id="counts"></span><button type="button" id="mail" hidden><svg viewBox="0 0 16 12" width="32" height="24" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2b2033" d="M0 0h16v12H0z"/><path fill="#fffdf8" d="M1 1h14v10H1z"/><path fill="#8a6f9c" d="M1 2h1v1h1v1h1v1h1v1h2v1h2V6h2V5h1V4h1V3h1V2h1v1h-1v1h-1v1h-1v1h-1v1H9v1H7V7H5V6H4V5H3V4H2V3H1z"/></svg><b></b></button><div id="fuel" hidden><button type="button" id="fuel-b"><span id="cell"><i></i></span><span id="fuel-say"></span></button><div id="gauge"><div id="limits"></div><p id="fuel-age"></p><button type="button" class="btn" id="fuel-now">↻ Check now</button></div></div><div id="sound"><button type="button" id="mute" aria-pressed="true" data-level="2"><svg viewBox="0 0 17 11" width="34" height="22" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2b2033" d="M0 3h3V2h1V1h1V0h2v11H5v-1H4V9H3V8H0z"/><path fill="#fffdf8" d="M1 4h3V3h1V2h1v7H5V8H4V7H1z"/><path class="on" fill="#2b2033" d="M8 4h1v3H8z"/><path class="on w2" fill="#2b2033" d="M10 2h1v1h1v5h-1v1h-1V8h1V3h-1z"/><path class="on w3" fill="#2b2033" d="M13 0h1v1h1v2h1v5h-1v2h-1v1h-1v-1h1V8h1V3h-1V1h-1z"/><path class="off" fill="#a5342f" d="M9 3h2v1h1v1h1V4h1V3h2v1h-1v1h-1v1h1v1h1v1h-2V7h-1V6h-1v1h-1v1H9V7h1V6h1V5h-1V4H9z"/></svg><span>Sound</span></button><div id="dial"><label><span>Volume</span><output id="loud"></output><input type="range" id="vol" min="0" max="100" step="5" aria-label="Sound volume"></label></div></div><button type="button" id="gear" aria-label="Settings" title="Settings" aria-haspopup="dialog"><svg viewBox="0 0 13 13" width="26" height="26" shape-rendering="crispEdges" aria-hidden="true"><path fill="#f4efe6" d="M5 0h3v2h1v1h1V2h1v1h1v1h-1v1h0v0h2v3h-2v1h1v1h-1v1h-1v-1H9v1H8v2H5v-2H4v-1H3v1H2v-1H1V9h1V8H0V5h2V4H1V3h1V2h1v1h1V2h1z"/><path fill="#4a4354" d="M5 5h3v3H5z"/></svg></button><button type="button" id="codex-top" hidden><canvas width="26" height="26" aria-hidden="true"></canvas><span>Codex<span class="wide"> Wing</span></span><i class="lamp" data-s="working" hidden></i></button><button type="button" id="shut" hidden aria-label="Close this office" title="Close this office" aria-haspopup="dialog"><svg viewBox="0 0 15 11" width="30" height="22" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2b2033" d="M0 0h8v11H0z"/><path fill="#ecd9b0" d="M1 1h6v9H1z"/><path fill="#2b2033" d="M5 5h1v1H5z"/><path fill="#fff" d="M9 5h3V3h1v1h1v1h1v1h-1v1h-1v1h-1V6H9z"/></svg><span>Close</span></button><button type="button" id="hire-top"><canvas width="20" height="20" aria-hidden="true"></canvas><span>+ Hire<span class="wide"> an agent</span></span></button></div></header>
 <div id="notice" role="status" hidden></div>
 <p class="sr" id="say" aria-live="polite"></p>
 <div id="hall" hidden><canvas id="street" aria-hidden="true"></canvas><div id="hall-in"><h2 class="shelf-title">Open now</h2><div id="cards"></div><p id="hall-hint">Click an office to walk in. A chat gets one when it brings in agents, or when you type /agent-office in it.</p>
@@ -389,6 +401,8 @@ details[open] > summary { box-shadow: 0 -14px var(--paper); } details[open] > su
       <span id="go"><button type="button" id="chat-app" class="l-only" title="Opens this chat in the Claude desktop app" hidden><span>Open this chat</span><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M4 2h6v6M10 2 2.5 9.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><button id="send" title="Send (Enter). Shift+Enter starts a new line."><span id="send-say"></span><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 13.5v-11M3.2 7.2 8 2.4l4.8 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></div></div></form>
   </aside>
 </div>
+<dialog id="leave" class="win" aria-labelledby="l-title"><div class="v-top"><div><h2 id="l-title" class="v-name">Close this office?</h2></div><button type="button" class="btn v-close" id="l-close" aria-label="Keep the office open">×</button></div>
+  <p id="l-now"></p><p>Only this page closes. Claude, the agents and your chat go on. To come back, type /agent-office in the chat.</p><p id="l-say" role="status"></p><div class="row"><button type="button" class="btn no" id="l-yes">Close the office</button><button type="button" class="btn" id="l-no">Keep it open</button></div></dialog>
 <dialog id="prefs" class="win" aria-labelledby="p-title"><div class="v-top"><div><h2 id="p-title" class="v-name">Settings</h2></div><button type="button" class="btn v-close" id="p-close" aria-label="Close settings">×</button></div>
   <div id="p-body"><div id="p-tabs" role="tablist" aria-label="Which offices"><button type="button" role="tab" id="p-here" aria-controls="p-rows">This office</button><button type="button" role="tab" id="p-all" aria-controls="p-rows">All offices</button></div><p id="p-about"></p><div id="p-rows" role="tabpanel"></div><button type="button" class="btn" id="p-reset">Reset this chat's panels</button><p id="p-say" role="status"></p></div></dialog>
 <dialog id="diff" class="win" aria-labelledby="d-name"><div class="v-top"><div><h2 id="d-name" class="v-name"></h2><span id="d-info" class="v-info"></span></div><button type="button" class="btn go" id="d-open">Open file</button><button type="button" class="btn" id="d-show">Show in folder</button><button type="button" class="btn v-close" id="d-close" aria-label="Close file">×</button></div>
@@ -1126,7 +1140,7 @@ function frame(ms) {
   if (ms - lastFrame >= (sliding || swing || dirty || restless ? 0 : calm.matches || closed ? 500 : 80)) paint(ms);
 }
 function paint(ms = performance.now()) {
-  if (!$('main').clientWidth) return; lastFrame = ms;
+  if (!$('main').clientWidth) return; lastFrame = ms; paintWork(calm.matches ? 2 : ms / 1000);
   if (dirty) layout();
   if (sliding) { const u = Math.max(0, Math.min(1, (ms - sliding) / slideMs)), e = glide(u); for (const q of desks()) { q.x = mix(q.from[0], q.tx, e); q.y = mix(q.from[1], q.ty, e); place(q); } if (u === 1) sliding = 0; }
   if (swing) { const q = swing.desk, to = q && q.ty !== undefined ? Math.max(0, (q.ty + aim.cell / 2) * aim.px - swing.tall / 2) : 0; $('main').scrollTop = mix(swing.top, to, glide(Math.min(1, (ms - swing.t0) / SWING))); }
@@ -1298,7 +1312,37 @@ function paintCard(c, t) {
   deskTop(4, D, 56); if (team.length && fits) deskTop(68, D, Math.max(38, team.length * 28 + 2)); else plant(80, D + 16, true);
   monitor(8, D - 14, busy, act.kind, t, 3); sitter(CLAUDE, 34, D, busy, act.kind, t, true);
   if (fits) team.forEach(([L, a], i) => sitter(L, 75 + i * 28, D, a.status, a.activity && a.activity.kind, t, true));
+  const now1 = { ...workOf(c.o), claude: false, team: [] }, ww = workWide(now1); P(INK, w - ww - 9, 3, ww + 6, 30); P('#1a1522', w - ww - 8, 4, ww + 4, 28); /* the desks already show who; only Codex has none here */ drawWork(now1, w - ww - 6, 6, t);
 }
+/* Who is at work in an office, for its sign and for its card. "Quiet" agents are usually writing something long, so they count. */
+function workOf(o) {
+  const l = o.lead || {}, asks = !l.resting && !!l.activity && l.activity.text === 'Waiting for your answer in the chat', claude = !!o.lead && !l.resting && !asks;
+  const team = (o.agents || []).filter(a => !a.fired && ['working', 'quiet'].includes(a.status)), codex = o.codex && o.codex.running ? o.codex.running.length : 0, who = [claude && 'Claude', team.length && (team.length > 1 ? team.length + ' agents' : team[0].name), codex && 'Codex'].filter(Boolean);
+  const heard = codex ? 0 : o.now - Math.max(claude ? l.last || 0 : 0, ...team.map(a => a.last || o.now)), s = !who.length ? asks ? 'asks' : 'none' : heard > 600 ? 'quiet' : 'working'; // a chat that was cut off never says that it ended
+  const names = who.length > 1 ? who.slice(0, -1).join(', ') + ' and ' + who[who.length - 1] : who[0], all = claude && team.length > 0 && team.length === o.agents.filter(a => !a.fired).length && (codex || !o.codex);
+  return { s, claude, team, codex, text: s === 'asks' ? 'Claude is waiting for you' : s === 'none' ? 'No one is working' : (all ? 'Everyone is' : names + (who.length > 1 || team.length > 1 ? ' are' : ' is')) + ' working' + (s === 'quiet' ? `, but quiet for ${span(heard)}` : ''),
+    more: [claude && 'Claude: ' + (l.activity && l.activity.text || 'working'), ...team.map(a => a.name + ': ' + (a.activity && a.activity.text || 'working')), ...(codex ? o.codex.running.map(j => 'Codex: ' + j) : [])].filter(Boolean).join('\n') };
+}
+const workWide = w => ['none', 'asks'].includes(w.s) ? 24 : (w.claude + !!w.team.length + !!w.codex) * 23 + 13;
+function drawWork(w, x, y, t) { // 24 high: a green check, or the faces of those at work
+  if (w.s === 'none' || w.s === 'asks') {
+    const ok = w.s === 'none', disc = (r, c) => { for (let j = -r; j <= r; j++) { const h = Math.round(Math.sqrt((r + .4) ** 2 - j * j)); P(c, x + 12 - h, y + 12 + j, h * 2 + 1, 1); } };
+    disc(11, INK); disc(10, ok ? '#2f8f57' : '#c98a1c'); disc(9, ok ? '#45b872' : '#f2b632');
+    if (ok) { for (let i = 0; i < 11; i++) P('#fffdf8', x + 7 + i, y + (i < 4 ? 11 + i : 17 - i), 1, 4); const u = Math.floor(t * 12) % 60; if (u < 9) P('#ffffff99', x + 6 + u, y + 5, 3, 1); }
+    else { P(INK, x + 9, y + 6, 7, 2); P(INK, x + 14, y + 8, 2, 3); P(INK, x + 11, y + 11, 4, 2); P(INK, x + 11, y + 13, 2, 2); P(INK, x + 11, y + 17, 2, 2); } return;
+  }
+  const on = w.s === 'working', hop = i => on && Math.floor(t * 4 + i) % 2, eyes = on ? 'open' : 'shut'; let i = 0;
+  for (const L of [w.claude && CLAUDE, w.team.length && lookOf(w.team[Math.floor(t / 3) % w.team.length].seed)]) if (L) { torso(L, x + 4 + i * 23, y + 20, 4); head(L, x + 4 + i * 23, y + 6 - hop(i), eyes); i++; }
+  if (w.codex) { g.save(); g.beginPath(); g.rect(x + i * 23, y, 24, 24); g.clip(); robot(x + 3 + i * 23, y + 32, 'working', t); g.restore(); i++; }
+  for (let k = 0; k < 3; k++) { const up = on && Math.floor(t * 5) % 5 === k; P(on ? '#f2b632' : '#8a7f8f', x + i * 23 + 2 + k * 4, y + 12 - (up ? 3 : 0), 2, 2); }
+}
+let signed = null, workKey = '';
+function showWork(s) { // the sign under the header
+  signed = PAST || closed ? null : workOf(s); const el = $('at-work'), c = el.firstChild; el.hidden = !signed; if (!signed) return;
+  el.dataset.s = signed.s; put(el.lastChild, signed.text); el.title = signed.more || signed.text; const w = workWide(signed); if (c.width !== w) { c.width = w; c.style.width = w * 2 + 'px'; }
+  if (workKey !== signed.s) { if (workKey) appear(el, -6); workKey = signed.s; } paintWork(calm.matches ? 2 : performance.now() / 1000);
+}
+function paintWork(t) { if (!signed) return; const back = g; g = $('at-work').firstChild.getContext('2d'); g.clearRect(0, 0, 200, 24); drawWork(signed, 0, 0, t); g = back; }
 let earlier = [], allPast = false, pastKey = '', pastAt = 0;
 async function fetchPast() { if (Date.now() - pastAt < 60000) return; pastAt = Date.now(); try { earlier = (await api('/api/history')).history; showPast(); } catch { pastAt = 0; } }
 function faces(agents) { // the team, as a row of heads
@@ -1341,7 +1385,7 @@ function showHall(list) {
     const to = o.url + (newsIn(o) ? '&new' : ''); if (c.el.getAttribute('href') !== to) c.el.href = to;
     const [, b, now, team, project] = c.el.children; put(b, o.title || 'An unnamed chat'); c.el.title = (o.title || 'An unnamed chat') + '\nChat ID: ' + o.id;
     c.el.toggleAttribute('data-news', !!newsIn(o)); c.el.onclick = () => walkIn(o);
-    put(now, newsIn(o) ? newsIn(o).text : o.lead.resting ? 'Claude is ready when you are' : o.now - o.lead.last > 120 ? 'Claude is quiet' : 'Claude: ' + (o.lead.activity && o.lead.activity.text || 'Working'));
+    c.canvas.title = workOf(o).text; c.el.setAttribute('aria-description', workOf(o).text); put(now, newsIn(o) ? newsIn(o).text : o.lead.resting ? 'Claude is ready when you are' : o.now - o.lead.last > 120 ? 'Claude is quiet' : 'Claude: ' + (o.lead.activity && o.lead.activity.text || 'Working'));
     put(team, (tallied(o.agents) ? 'Agents: ' + tallied(o.agents) : 'No agents') + (o.codex && o.codex.jobs ? ` · Codex: ${o.codex.running.length ? o.codex.running.length + ' working' : o.codex.jobs + ' done'}` : '')); put(project, 'Project: ' + (o.project || 'unknown') + (o.here ? ' · you came from here' : ''));
   });
   const all = list.flatMap(o => o.agents); put($('counts'), `${list.length} open` + (all.length ? ` · ${all.filter(a => a.status === 'working').length} of ${all.length} agents working` : ''));
@@ -1359,6 +1403,8 @@ const sign = p => p.sign && led(p.el, p.sign[0], p.sign[0] === 'done' && p.rest 
 const clockTime = t => new Date(t * 1000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 const dayOf = t => { const d = new Date(t * 1000), n = new Date(), days = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); return days < 1 ? 'Today' : days < 2 ? 'Yesterday' : d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', ...(d.getFullYear() !== n.getFullYear() && { year: 'numeric' }) }); };
 const when = t => dayOf(t).replace(/^[TY]/, c => c.toLowerCase()) + ' at ' + clockTime(t);
+const zone = t => new Intl.DateTimeFormat('en-US', { timeZoneName: 'short' }).formatToParts(new Date(t * 1000)).find(x => x.type === 'timeZoneName').value; // of that day, so summer time is right
+const stamp = t => `${dayOf(t) === 'Today' ? clockTime(t) : dayOf(t) + ' at ' + clockTime(t)} (${zone(t)})`;
 const span = s => { s = Math.max(0, Math.round(s)); return s < 60 ? s + ' s' : s < 3600 ? Math.floor(s / 60) + ' min' : Math.floor(s / 3600) + ' h ' + Math.floor(s % 3600 / 60) + ' min'; };
 const leadTime = () => { const c = state.lead && state.lead.clock, s = c ? c.turn[0] + c.turn[1] + (state.lead.resting ? 0 : since(c)) : 0; return s >= 1 ? span(s) : ''; };
 // The battery: what is left of the plan's tightest limit. The office asks Claude Code every few minutes, without any AI, and says how old the figures are.
@@ -1390,10 +1436,10 @@ async function prove(k = KEY) {
 }
 async function api(path, body) {
   if (DEMO) return (window.OFFICE_DEMO || demo)(path, body); // a site can bring its own made-up office
-  if (PAST && !body && /state|agent|picture/.test(path)) path += (path.includes('?') ? '&' : '?') + 'past=' + encodeURIComponent(PAST);
+  if (PAST && !body && /state|agent|picture|media/.test(path)) path += (path.includes('?') ? '&' : '?') + 'past=' + encodeURIComponent(PAST);
   await prove();
-  const r = await fetch(path, { method: body ? 'POST' : 'GET', cache: 'no-store', signal: AbortSignal.timeout({ '/api/usage': 40000, '/api/codex': 30000 }[path] || 8000), headers: { 'X-Office-Key': KEY, ...(body && { 'Content-Type': 'application/json' }) }, body: body && JSON.stringify(body) });
-  if (r.ok && /^image/.test(r.headers.get('Content-Type'))) return { url: URL.createObjectURL(await r.blob()) }; const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'The office could not take that request.'); return j;
+  const r = await fetch(path, { method: body ? 'POST' : 'GET', cache: 'no-store', signal: AbortSignal.timeout({ '/api/usage': 40000, '/api/codex': 30000, '/api/media': 60000 }[path.split('?')[0]] || 8000), headers: { 'X-Office-Key': KEY, ...(body && { 'Content-Type': 'application/json' }) }, body: body && JSON.stringify(body) });
+  if (r.ok && /^(image|video|audio)/.test(r.headers.get('Content-Type'))) return { url: URL.createObjectURL(await r.blob()) }; const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'The office could not take that request.'); return j;
 }
 const pending = r => r.status === 'queued' || r.status === 'seen';
 const asksOf = id => state ? state.requests.filter(r => r.agent === id) : [];
@@ -1413,7 +1459,7 @@ function addDesk(a, walkIn) {
 const drafting = () => ear || $('msg').value || $('re-text').value || $('hi-text').value || Object.values(drafts).some(Boolean);
 function show(s) {
   if (state && s.page !== state.page && !drafting() && !moved()) return location.reload(); // the page was updated
-  const first = !state; state = s; clockSkew = s.now - Date.now() / 1000; fillFuel(s.usage);
+  const first = !state; state = s; clockSkew = s.now - Date.now() / 1000; fillFuel(s.usage); closed = false; showWork(s);
   for (const a of s.agents) {
     const p = people.get(a.id);
     if (PAST) { a.fired = false; if (a.status === 'quiet') a.status = 'stopped'; }
@@ -1423,7 +1469,7 @@ function show(s) {
   const tally = {}; for (const p of people.values()) if (!p.leave) tally[p.a.status] = (tally[p.a.status] || 0) + 1;
   const chat = s.session.title || 'an unnamed chat', renamed = $('chat-name').dataset.id === s.session.id && $('chat-name').textContent !== chat;
   put($('chat-name'), chat); $('chat-name').dataset.id = s.session.id; $('chat-name').title = chat + '\nProject: ' + (s.session.project || 'none') + '\nChat ID: ' + s.session.id; put($('project'), s.session.project ? 'Project: ' + s.session.project : ''); $('project').title = 'Project folder'; if (renamed) appear($('chat-name'));
-  $('open-app').hidden = $('chat-app').hidden = !s.session.app;
+  $('open-app').hidden = $('chat-app').hidden = !s.session.app; $('shut').hidden = !!PAST;
   const lamps = ['working', 'quiet', 'done', 'stopped'].filter(k => tally[k]); if ($('counts').textContent !== lamps.map(k => tally[k] + ' ' + k).join('')) $('counts').replaceChildren(...lamps.map(k => { const e = mk('span', Object.assign(mk('i'), { className: 'lamp' }), tally[k] + ' ' + k); e.dataset.s = k; return e; }));
   const L = agentOf('lead'), busy = s.lead && s.lead.activity && s.lead.activity.text || 'Running the office', out = mailOf('hire'); let news = 0;
   // Claude's answer in the chat counts as seen once its panel is open, or you write again (the server then drops it)
@@ -1459,8 +1505,8 @@ function show(s) {
   if (openId) fillPanel();
 }
 function notice() {
-  const s = closed ? PAST ? stored ? 'This earlier office does not answer yet. Trying again.' : 'This earlier office is no longer stored.' : 'The office is closed. Ask Claude to open it again.' : PAST ? `You are looking back at an earlier office, last active ${when(state.lead.last || state.now)}. ${state.session.app ? 'To go on with it, click “Open this chat” above, then type /agent-office there.' : 'To go on with it, open that chat and type /agent-office.'}` : state && !state.listening && state.requests.some(pending) ? 'Claude may be in the middle of something. Requests are saved and wait their turn. If nothing happens, say “check the office” in the chat.' : '';
-  put($('notice'), s); if (s && $('notice').hidden) { $('notice').hidden = false; appear($('notice'), 0); } $('notice').hidden = !s; $('main').classList.toggle('closed', closed);
+  const s = closed ? PAST ? stored ? 'This earlier office does not answer yet. Trying again.' : 'This earlier office is no longer stored.' : 'The office is closed. To open it again, type /agent-office in the chat.' : PAST ? `You are looking back at an earlier office, last active ${when(state.lead.last || state.now)}. ${state.session.app ? 'To go on with it, click “Open this chat” above, then type /agent-office there.' : 'To go on with it, open that chat and type /agent-office.'}` : state && !state.listening && state.requests.some(pending) ? 'Claude may be in the middle of something. Requests are saved and wait their turn. If nothing happens, say “check the office” in the chat.' : '';
+  if (closed && state) showWork(state); put($('notice'), s); if (s && $('notice').hidden) { $('notice').hidden = false; appear($('notice'), 0); } $('notice').hidden = !s; $('main').classList.toggle('closed', closed);
 }
 let stored = true, timer, shown = 0, turn = 0; // turn: an answer that comes after a newer question, or after changing views, is dropped
 async function poll() {
@@ -1481,7 +1527,7 @@ async function poll() {
 /* Reports are Markdown. Built from text nodes only, so nothing an agent writes can become real markup. */
 const mk = (tag, ...kids) => { const e = document.createElement(tag); e.append(...kids); return e; };
 const shorten = s => /^https?:\/\//.test(s) ? s.replace(/^https?:\/\/(www\.)?/, '').replace(/^([^/]+)\/.{18,}$/, '$1/…') : /^[^\s]*[\\/][^\s]+$/.test(s) ? s.replace(/[\\/]+$/, '').split(/[\\/]/).pop() : s;
-const INLINE = /\*\*(.+?)\*\*|`([^`]+)`|\[([^[\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)|(https?:\/\/[^\s)>,]+|\b[A-Za-z]:\\[^\s,;)`]+)|(?<![\w-])([\w-]+\.(?:png|jpe?g|gif|webp))\b/gi;
+const INLINE = /\*\*(.+?)\*\*|`([^`]+)`|!?\[([^[\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)\)|(https?:\/\/[^\s)>,]+|\b[A-Za-z]:\\[^\s,;)`]+)|(?<![\w-])([\w-]+\.(?:png|jpe?g|gif|webp))\b/gi;
 // Color codes get a small swatch in front. Numbers such as #123 are more likely an issue than a color.
 const COLOR = /(?<![\w&/#])(?:#(?:[0-9a-f]{8}|[0-9a-f]{6}|(?!\d+\b)[0-9a-f]{3,4})\b|(?:rgb|hsl)a?\([\d\s.,%/deg]{5,40}\))/gi;
 function tint(s) {
@@ -1508,7 +1554,7 @@ function inline(s) {
     out.push(...tint(s.slice(at, m.index))); at = m.index + m[0].length;
     if (m[6]) out.push(picRef(m[6]) || m[6]);
     else if (m[1]) out.push(mk('strong', ...inline(m[1])));
-    else if (m[3]) { const f = webLink(m[4], tint(m[3])) || fileRef(undo(m[4])) || fileRef(m[3]) || only(m[4], tint(m[3])); out.push(...(f ? [f] : tint(m[3]))); }
+    else if (m[4]) { const says = m[3] || shorten(undo(m[4])), f = webLink(m[4], tint(says)) || mediaRef(m[4], tint(says), m[0][0] === '!') || fileRef(undo(m[4])) || fileRef(says) || only(m[4], tint(says)); out.push(...(f ? [f] : tint(says))); }
     else if (/^http/i.test(m[5])) { const full = m[5].replace(/[.;:!?'"*]+$/, ''); out.push(webLink(full, shorten(full)) || shorten(full), m[5].slice(full.length)); }
     else { const full = m[2] || m[5], ref = picRef(shorten(full)); if (ref) { out.push(ref); continue; } const f = fileRef(full), e = mk(m[2] ? 'code' : 'span', ...(f ? [f] : tint(shorten(full)))); if (e.textContent !== full) e.title = full; out.push(e); }
   }
@@ -1656,6 +1702,7 @@ $('panel').addEventListener('click', e => {
 });
 $('s-chat').ontoggle = () => { const o = $('s-chat').open; if (o) news = false; else if (allTalk) { allTalk = false; chatKey = ''; } chatTitle(); };
 let allTalk = false, lastSaid = 0, flop = null, talk = []; // flop: why the latest request could not be sent; // what was said in the chat itself
+let chatRows = new Map(); const rowKey = i => i.who + i.t + i.text + (i.from ? sentPics(i).length + JSON.stringify(i.media || []) : '');
 let faced = {}, newFrom = null; try { faced = JSON.parse(localStorage.officeShown || '{}'); } catch {} // the newest answer you have had in front of you, for each desk
 function fillChat(a) {
   const items = [], wait = waitingFor(a);
@@ -1669,22 +1716,25 @@ function fillChat(a) {
   if (flop) items.push({ t: flop.t, who: 'sys', text: flop.text });
   items.sort((x, y) => x.t - y.t); if (wait) items.push({ who: 'wait', text: wait });
   $('s-chat').hidden = !items.length; said = items.filter(i => i.who !== 'wait').length; busy = (wait || '').split('. ')[0]; chatTitle();
-  const end = items.filter(i => i.who === 'me' || i.who === 'them').pop(); put($('h-last'), end ? (end.who === 'me' ? 'You: ' : (openId === 'lead' || openId === 'hire' ? 'Claude' : a.name) + ': ') + end.text.slice(0, 400).replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*`#]+/g, '').replace(/\s+/g, ' ').trim() : '');
+  const end = items.filter(i => i.who === 'me' || i.who === 'them').pop(); put($('h-last'), end ? (end.who === 'me' ? 'You: ' : (openId === 'lead' || openId === 'hire' ? 'Claude' : a.name) + ': ') + (end.text || (end.media || []).map(m => m.name).join(', ') || 'A picture').slice(0, 400).replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*`#]+/g, '').replace(/\s+/g, ' ').trim() : '');
   const at = deskKey(openId), told = Math.max(0, ...items.filter(i => i.who === 'them').map(i => i.t)), mine = Math.max(0, ...items.filter(i => i.who === 'me').map(i => i.t));
   if ($('s-chat').open && !document.hidden && !PAST && told > (faced[at] || 0)) { newFrom = faced[at] || null; faced[at] = told; try { localStorage.officeShown = JSON.stringify(Object.fromEntries(Object.entries(faced).slice(-200))); } catch {} }
   if (newFrom && mine > told) newFrom = null; // you wrote back, so you have read it
-  const key = newFrom + '|' + items.map(i => i.who === 'wait' ? 'wait' : i.who + i.t + i.text).join('|') + shownIn(items.map(i => i.text).join(' ')); if (key === chatKey) { if (wait) put($('chat').lastElementChild.firstChild, wait); return; } // only the progress changed: leave the list and the scrolling alone
+  const key = newFrom + '|' + new Date().toDateString() + '|' + items.map(i => i.who === 'wait' ? 'wait' : rowKey(i)).join('|') + shownIn(items.map(i => i.text).join(' ')); if (key === chatKey) { if (wait) put($('chat').lastElementChild.firstChild, wait); return; } // only the progress changed: leave the list and the scrolling alone
   const long = items.length > 6; $('older').hidden = !long; put($('older'), allTalk ? 'Show only the latest messages' : `Show ${Math.min(items.length, 30) - 4} earlier messages`);
   const newest = Math.max(0, ...items.map(i => i.t || 0)), more = newest > lastSaid; lastSaid = newest; const settled = Date.now() - openedAt > 2500; chatKey = key; // a panel that just opened stays at its summary
-  const row = i => {
-    const li = mk('li'); li.className = i.who; if (i.who === 'wait') { const b = mk('span', i.text); b.className = 'busy'; li.append(b); return li; }
-    if (i.who === 'them') { const d = mk('div', ...doc(i.text)); d.className = 'doc'; li.append(mk('time', i.from || a.name), d); } else li.append(...(i.from ? [mk('time', i.from)] : []), ...inline(i.text)); return li;
+  const row = i => { telling = i; try { return row1(i); } finally { telling = null; } }, row1 = i => {
+    const li = mk('li'), head = from => [from, i.t && stamp(i.t)].filter(Boolean).join(' · '); li.className = i.who; if (i.who === 'wait') { const b = mk('span', i.text); b.className = 'busy'; li.append(b); return li; }
+    if (i.who === 'them') { const d = mk('div', ...doc(i.text)); d.className = 'doc'; li.append(mk('time', head(i.from || a.name)), d, ...(i.from ? embeds(i) : [])); } else li.append(...(i.from || i.t ? [mk('time', head(i.from))] : []), ...(i.from ? embeds(i) : []), ...inline(i.text)); return li;
   };
   let from = newFrom; // the first answer after it gets the line above it
-  $('chat').replaceChildren(...items.slice(long && !allTalk ? -4 : -30).flatMap(i => {
-    if (!from || i.who !== 'them' || i.t <= from) return [row(i)];
-    from = null; return [Object.assign(mk('li', 'New'), { className: 'fresh' }), row(i)];
-  }));
+  const kept = new Map(), keep = i => { if (i.who === 'wait') return row(i); const k = openId + new Date().toDateString() + rowKey(i) + shownIn(i.text), li = !kept.has(k) && chatRows.get(k) || row(i); kept.set(kept.has(k) ? k + kept.size : k, li); return li; };
+  const want = items.slice(long && !allTalk ? -4 : -30).flatMap(i => {
+    if (!from || i.who !== 'them' || i.t <= from) return [keep(i)];
+    from = null; return [Object.assign(mk('li', 'New'), { className: 'fresh' }), keep(i)];
+  }), chat = $('chat'); chatRows = kept;
+  for (const li of [...chat.children]) if (!want.includes(li)) li.remove(); // messages that stay are not touched, so a video in one plays on
+  want.forEach((li, n) => { if (chat.children[n] !== li) chat.insertBefore(li, chat.children[n] || null); });
   if (!items.length) return;
   if (settled && !$('s-chat').open) { news = items[items.length - 1].who === 'them'; return chatTitle(); }
   if (settled && more) { appear($('chat').lastElementChild); jump = true; toAnswer(); }
@@ -1717,7 +1767,7 @@ function mini(kind) { // the same little screen that is on the agent's desk
 /* ---------- Pictures the agents looked at, and the ones sent by the user ---------- */
 let files = [], seenFiles = '', filesFor = '', allFiles = false;
 let pics = [], seenPics = '', picsFor = '', view = null, wide1 = false; // view: the picture that is open; wide1: from everyone, not only one person
-const FILE = { changed: 'Changed', new: 'New file', gone: 'Deleted', read: 'Read' };
+const FILE = { sent: 'Sent', changed: 'Changed', new: 'New file', gone: 'Deleted', read: 'Read' };
 const KIND = { xls: '#2f7a4a', csv: '#2f7a4a', ppt: '#b7522d', doc: '#3f62a8', pdf: '#a83a3a', md: '#5b5168', html: '#b7522d', css: '#7a4a96', js: '#97761a', py: '#3b6f9c' };
 const touched = e => e.call ? files.filter(f => f.agent === openId && f.calls.includes(e.call)) : [];
 function fileLink(f, text = f.name) { const b = mk('button', text); b.type = 'button'; b.className = 'file'; b.title = f.path; b.onclick = () => showFile(f); return b; }
@@ -1749,8 +1799,8 @@ async function openFile(f, show) {
 async function showFile(f) {
   const pic = f.how === 'read' && pics.filter(p => p.agent === f.agent && f.calls.includes(p.call)).pop(); if (pic) return look(pic);
   inWindow = f; put($('d-name'), f.name); put($('d-info'), `${FILE[f.how]} ${when(f.t)} · ${f.path}`); put($('d-say'), ''); $('d-open').hidden = $('d-show').hidden = f.how === 'gone';
-  const body = $('d-body'); body.replaceChildren(mk('p', f.how === 'read' ? `${whose(f)} only looked at this file and changed nothing.` : 'Loading the changes…')); body.scrollTop = 0; if (!$('diff').open) { play('picture'); $('diff').showModal(); appear($('diff')); }
-  if (f.how === 'read') return openFile(f);
+  const body = $('d-body'); body.replaceChildren(mk('p', f.how === 'sent' ? 'This file was sent in the chat.' : f.how === 'read' ? `${whose(f)} only looked at this file and changed nothing.` : 'Loading the changes…')); body.scrollTop = 0; if (!$('diff').open) { play('picture'); $('diff').showModal(); appear($('diff')); }
+  if (f.how === 'read' || f.how === 'sent') return openFile(f);
   let d; try { d = await api(`/api/changes?agent=${encodeURIComponent(f.agent)}&key=${f.key}`); } catch (e) { if (inWindow === f) body.replaceChildren(mk('p', e.message)); return; } if (inWindow !== f) return;
   const line = (text, n, cls) => { const e = mk('div', mk('span', text[0] || ''), mk('span', text.slice(1))); e.dataset.n = n; e.className = cls; return e; };
   const part = p => { let a = p.old, b = p.new; const box = mk('div', ...p.lines.map(x => x[0] === '+' ? line(x, b++, 'added') : x[0] === '-' ? line(x, a++, 'taken') : x[0] === '\\' ? line(' ' + x, '', '') : (a++, line(x, b++, '')))); box.className = 'part'; return box; };
@@ -1760,10 +1810,10 @@ $('d-open').onclick = () => openFile(inWindow); $('d-show').onclick = () => open
 const idOfPic = p => p.agent + ' ' + p.key, urls = new Map();
 async function loadPics() { let list; try { const d = await api('/api/pictures'), w = JSON.stringify(d.files || []); list = d.pictures; if (w !== seenFiles) { seenFiles = w; files = d.files || []; } } catch { return; } const v = list.length + (list.length ? idOfPic(list[list.length - 1]) : ''); if (v === seenPics) return; seenPics = v; pics = list; if ($('viewer').open) fillViewer(); }
 function urlOf(p) { // fetched once, only when it comes into view; the oldest ones make room
-  const id = idOfPic(p), have = urls.get(id); if (have) { urls.delete(id); urls.set(id, have); } else { const u = api(`/api/picture?agent=${encodeURIComponent(p.agent)}&key=${p.key}`).then(r => r.url); u.catch(() => urls.delete(id)); urls.set(id, u); }
+  const id = idOfPic(p), have = urls.get(id); if (have) { urls.delete(id); urls.set(id, have); } else { const u = api(p.media ? '/api/media?key=' + p.media : `/api/picture?agent=${encodeURIComponent(p.agent)}&key=${p.key}`).then(r => r.url); u.catch(() => urls.delete(id)); urls.set(id, u); }
   if (urls.size > 240) { const [old, u] = urls.entries().next().value; urls.delete(old); u.then(x => { if (x.startsWith('blob:')) URL.revokeObjectURL(x); }, () => {}); } return urls.get(id);
 }
-const nearby = new IntersectionObserver(list => { for (const e of list) if (e.isIntersecting) { nearby.unobserve(e.target); e.target.onerror = () => { e.target.onerror = null; nearby.observe(e.target); }; urlOf(e.target.pic).then(u => { e.target.onload = () => e.target.classList.add('in'); e.target.src = u; }, () => {}); } }, { rootMargin: '150px' });
+const nearby = new IntersectionObserver(list => { for (const e of list) if (e.isIntersecting) { nearby.unobserve(e.target); const x = e.target, lost = () => { x.onerror = null; if (x.lost && x.again) return x.lost(); x.again = true; nearby.observe(x); }; x.onerror = lost; urlOf(x.pic).then(u => { x.onload = () => x.classList.add('in'); x.src = u; }, () => { if (x.lost) x.lost(); }); } }, { rootMargin: '150px' });
 const whose = p => p.agent === 'lead' ? 'Claude' : ((state && state.agents.find(a => a.id === p.agent)) || {}).name || 'Someone';
 function thumb(p, tag = 'button') { const img = mk('img'), b = mk(tag, img); img.alt = ''; img.pic = p; nearby.observe(img); b.className = 'pic'; if (tag === 'button') { b.type = 'button'; b.title = p.name; b.setAttribute('aria-label', 'Show picture ' + p.name); b.onclick = () => look(p); } return b; }
 function fillPics() {
@@ -1771,14 +1821,39 @@ function fillPics() {
   const more = mk('button', 'See all ' + mine.length); more.type = 'button'; more.id = 'all-pics'; more.onclick = () => look(mine[mine.length - 1]);
   $('pics').replaceChildren(...mine.slice(-6).reverse().map(p => thumb(p)), ...(mine.length > 6 ? [more] : []));
 }
-const album = () => wide1 ? pics : pics.filter(p => p.agent === view.agent);
+/* What you or Claude sent in the chat, shown in place: pictures, videos and sounds play here, anything else is a card that opens it. */
+const asPic = (m, c) => ({ agent: 'lead', key: 'sent ' + m.key + ' ' + m.v, media: m.key, name: m.name, t: c.t, call: c.who === 'me' ? '' : 'sent' });
+const asFile = (m, c) => ({ agent: 'lead', key: m.key, name: m.name, path: m.path, how: 'sent', t: c.t, plus: 0, minus: 0, calls: [] });
+const bytes = n => n < 1e3 ? n + ' B' : n < 1e6 ? Math.round(n / 1e3) + ' KB' : (n / 1e6).toFixed(1) + ' MB';
+const sentPics = c => c.who === 'me' ? pics.filter(p => p.agent === 'lead' && !p.call && p.t === c.t) : [];
+const inPlace = (m, text) => !!m.ref && /!\[[^[\]]*$/.test(text.split('](' + m.ref + ')')[0]) && text.includes('](' + m.ref + ')');
+function mediaCard(m, c) {
+  if (m.kind === 'widget') return chatOnly('Interactive visual: ' + m.name, 'Claude drew this in the chat, where it can be used.');
+  const gone = m.kind === 'gone', f = asFile(m, c), b = mk(gone ? 'span' : 'button', sheet(f), mk('span', mk('b', m.name), mk('small', gone ? 'No longer on this computer' : `${bytes(m.size)} · Open`))); b.className = 'sent-file'; b.title = m.path; if (!gone) { b.type = 'button'; b.onclick = () => showFile(f); } return b;
+}
+function shot(p, lost) { const b = thumb(p); b.classList.add('shot'); if (lost) b.firstChild.lost = () => b.replaceWith(lost()); return b; }
+function mediaOf(m, c) {
+  if (m.kind === 'image') return shot(asPic(m, c), () => mediaCard({ ...m, kind: 'file' }, c));
+  if (m.kind !== 'video' && m.kind !== 'audio') return mediaCard(m, c);
+  const v = mk(m.kind), box = mk('span', v, mk('small', m.name)); v.controls = true; v.preload = 'metadata'; v.playsInline = true; v.setAttribute('aria-label', m.name); v.pic = asPic(m, c); v.lost = () => box.replaceWith(mediaCard({ ...m, kind: 'file' }, c)); nearby.observe(v); box.className = 'clip ' + m.kind; return box;
+}
+function embeds(c) { // everything that is not already inside the text
+  const all = [...sentPics(c).map(p => shot(p)), ...(c.media || []).filter(m => !m.again && !(m.ref && m.kind === 'gone') && !inPlace(m, c.text)).map(m => mediaOf(m, c))]; if (!all.length) return [];
+  const box = mk('div', ...all); box.className = 'embeds'; return [box];
+}
+let telling = null; // the message whose text is being built, for the links in it
+function mediaRef(to, text, show) { // a link to a picture or video that was sent opens it here
+  const m = !plain && telling && (telling.media || []).find(m => m.ref === to && m.kind !== 'gone'); if (!m) return null; const c = telling; if (show) return mediaOf(m, c);
+  const b = mk('button', ...[].concat(text)); b.type = 'button'; b.className = 'file'; b.title = m.path; b.onclick = () => m.kind === 'image' ? look(asPic(m, c)) : showFile(asFile(m, c)); return b;
+}
+const album = () => view.media ? talk.flatMap(c => (c.media || []).filter(m => m.kind === 'image' && !m.again).map(m => asPic(m, c))) : wide1 ? pics : pics.filter(p => p.agent === view.agent);
 function look(p) { const fresh = !$('viewer').open; view = p; if (fresh) { play('picture'); wide1 = false; $('viewer').showModal(); appear($('viewer')); } fillViewer(); if (fresh) $('v-next').disabled ? $('v-prev').focus() : $('v-next').focus(); }
 function fillViewer() {
   const list = album(), n = list.findIndex(p => idOfPic(p) === idOfPic(view)), p = view; if (n < 0) return;
-  put($('v-name'), p.name); put($('v-info'), (p.call ? whose(p) + ' looked at this ' : 'You sent this ') + when(p.t)); put($('v-n'), `${n + 1} of ${list.length}`); $('v-prev').disabled = !n; $('v-next').disabled = n === list.length - 1;
-  const others = pics.some(q => q.agent !== p.agent); $('v-who').hidden = !others; put($('v-who'), wide1 ? `Only ${whose(p)}` : `Everyone's (${pics.length})`);
+  put($('v-name'), p.name); put($('v-info'), (p.call ? whose(p) + (p.media ? ' sent this ' : ' looked at this ') : 'You sent this ') + when(p.t)); put($('v-n'), `${n + 1} of ${list.length}`); $('v-prev').disabled = !n; $('v-next').disabled = n === list.length - 1;
+  const others = !p.media && pics.some(q => q.agent !== p.agent); $('v-who').hidden = !others; put($('v-who'), wide1 ? `Only ${whose(p)}` : `Everyone's (${pics.length})`);
   if ($('v-img').dataset.id !== idOfPic(p)) { $('v-img').dataset.id = ''; $('v-img').removeAttribute('src'); $('v-img').alt = 'Loading…'; $('v-stage').classList.remove('full'); urlOf(p).then(u => { if (view === p) { $('v-img').dataset.id = idOfPic(p); $('v-img').src = u; $('v-img').alt = p.name; } }, () => { if (view === p) { $('v-img').alt = 'This picture could not be loaded.'; } }); }
-  const strip = $('v-strip'), key = wide1 + p.agent.repeat(!wide1) + seenPics; if (strip.dataset.key !== key) { strip.dataset.key = key; strip.replaceChildren(...list.map(q => thumb(q))); }
+  const strip = $('v-strip'), key = wide1 + p.agent.repeat(!wide1) + (p.media ? list.map(idOfPic) : seenPics); if (strip.dataset.key !== key) { strip.dataset.key = key; strip.replaceChildren(...list.map(q => thumb(q))); }
   [...strip.children].forEach((b, i) => { b.tabIndex = -1; b.setAttribute('aria-current', i === n); }); const now = strip.children[n]; strip.scrollLeft = now.offsetLeft - strip.offsetLeft - strip.clientWidth / 2 + 46;
   const on = document.activeElement; if (!$('viewer').contains(on) || on.disabled) $('v-stage').focus(); // the arrow keys keep working at either end
 }
@@ -1973,6 +2048,13 @@ const pickTab = all => { everywhere = all; put($('p-say'), ''); fillPrefs(); };
 $('p-here').onclick = () => pickTab(false); $('p-all').onclick = () => pickTab(true);
 $('p-tabs').onkeydown = e => { if (!/^Arrow(Left|Right)$/.test(e.key) || $('p-here').hidden) return; pickTab(!everywhere); $(everywhere ? 'p-all' : 'p-here').focus(); };
 $('gear').onclick = () => { everywhere = false; put($('p-say'), ''); fillPrefs(); $('prefs').showModal(); }; $('p-close').onclick = () => $('prefs').close(); $('prefs').onclick = e => { if (e.target === $('prefs')) $('prefs').close(); };
+$('shut').onclick = () => { put($('l-now'), state ? workOf(state).text + '.' : ''); put($('l-say'), ''); $('leave').showModal(); $('l-no').focus(); };
+$('l-close').onclick = $('l-no').onclick = () => $('leave').close(); $('leave').onclick = e => { if (e.target === $('leave')) $('leave').close(); };
+$('l-yes').onclick = async () => {
+  if (DEMO) return put($('l-say'), 'This is only a demo, so the office stays open.');
+  try { await api('/api/close', {}); } catch (e) { return put($('l-say'), 'The office could not be closed. ' + e.message); }
+  $('leave').close(); closed = true; stored = true; turn++; clearTimeout(timer); timer = setTimeout(poll, 5000); notice(); // it comes back by itself if the office is opened again
+};
 $('p-reset').onclick = () => { // which sections were open at each desk of this chat, and the panel's width
   const at = deskKey('lead').slice(0, -4); folds = Object.fromEntries(Object.entries(folds).filter(([k]) => !k.startsWith(at))); try { localStorage.officeFolds = JSON.stringify(folds); delete localStorage.officePanel; } catch {}
   $('work').style.removeProperty('--wide'); if (openId) for (const d of folding()) d.open = d.id in SHUT; put($('p-say'), '✓ The panels are back to how they started.');
@@ -2059,8 +2141,9 @@ function demo(path, body) {
   if (path === '/api/state') return { settings: structuredClone(D.prefs), session: { id: 'demo', project: 'demo-project', title: 'Demo chat with a rather long name to see how it fits', app: true }, listening: t % 60 < 45, now, usage: { t: T0 - 40, limits: [{ name: '5-hour limit', used: 38, resets: T0 + 9400 }, { name: 'Weekly, all models', used: 21, resets: T0 + 300000 }] }, lead: { clock: { t: now, on: 'tools', over: false, turn: [260, 340 + t], all: [900, 1200] }, activity: { kind: 'read', text: 'Reviewing Olive\'s report' }, last: now }, agents, requests: D.asks };
   if (path.startsWith('/api/changes')) return { path: 'x', more: 0, changes: [{ t: T0 - 60, how: '', parts: [{ old: 12, new: 12, lines: [' function greet(name) {', '-  return "Hi " + name;', '+  const who = name || "friend";', '+  return `Hello, ${who}! <b>not markup</b>`;', ' }'] }] }, { t: T0 - 400, how: 'new', parts: [{ old: 0, new: 1, lines: ['+// Greets people', '+export default greet;'] }] }] };
   if (path === '/api/pictures') return { files: [['greet.js', 'changed', 4, 1, 'c5'], ['SKILL.md', 'read', 0, 0, 'c6'], ['budget 2026.xlsx', 'read', 0, 0, ''], ['launch plan.pptx', 'read', 0, 0, ''], ['notes.md', 'new', 40, 0, 'c7'], ['old.css', 'gone', 0, 12, ''], ['a-file-with-a-really-long-name-that-goes-on.py', 'changed', 120, 88, 'c7']].flatMap((f, i) => ['a4', 'lead'].map(agent => ({ agent, key: String(i), name: f[0], path: 'C:\\work\\skills\\demo\\' + f[0], how: f[1], plus: f[2], minus: f[3], calls: [f[4]], t: T0 - 60 * i }))), pictures: Array.from({ length: 14 }, (_, i) => ({ agent: i % 3 ? 'a4' : 'lead', key: i + '-0', t: T0 - 600 + i * 30, name: i ? `page-${i}.png` : 'Sent by you', call: i ? 'c' + i : '' })) };
+  if (path.startsWith('/api/media?')) return { url: sketch(+path.match(/key=(\d+)/)[1]) };
   if (path.startsWith('/api/picture?')) return { url: sketch(+path.match(/key=(\d+)/)[1]) };
-  if (path.endsWith('=lead')) return { id: 'lead', plan: { intro: 'I will check the rules, build the page and read the files.', items: [['Check the rules', 'completed'], ['Build the page', 'completed'], ['Read the files', 'in_progress'], ['Test it on a phone', 'pending'], ['Show you the result', 'pending']].map(([text, status]) => ({ text, status, ...(status !== 'pending' && { spent: status === 'completed' ? 190 + text.length * 7 : 40 }) })) }, clock: { t: T0, on: 'tools', over: false, turn: [260, 340], all: [900, 1200] }, report: 'All three changes are done.', suggest: { t: T0 - 5, text: 'Show me the pictures of the new page' }, replies: [], events: [], chat: [{ t: T0 - 900, who: 'me', text: 'Check the skills folder and fix what is broken.' }, { t: T0 - 840, who: 'them', text: 'On it. **Three agents** are working: one checks the rules, one builds the page, one reads the files.' }] };
+  if (path.endsWith('=lead')) return { id: 'lead', plan: { intro: 'I will check the rules, build the page and read the files.', items: [['Check the rules', 'completed'], ['Build the page', 'completed'], ['Read the files', 'in_progress'], ['Test it on a phone', 'pending'], ['Show you the result', 'pending']].map(([text, status]) => ({ text, status, ...(status !== 'pending' && { spent: status === 'completed' ? 190 + text.length * 7 : 40 }) })) }, clock: { t: T0, on: 'tools', over: false, turn: [260, 340], all: [900, 1200] }, report: 'All three changes are done.', suggest: { t: T0 - 5, text: 'Show me the pictures of the new page' }, replies: [], events: [], chat: [{ t: T0 - 600, who: 'me', text: 'Check the skills folder and fix what is broken. It should look like this.', media: [{ key: '90', name: 'design notes.pdf', path: 'C:\\work\\design notes.pdf', kind: 'file', size: 482000, v: 1 }] }, { t: T0 - 580, who: 'them', text: 'The new page, wide and narrow', media: [['3', 'wide.png'], ['4', 'narrow.png']].map(([key, name]) => ({ key, name, path: 'C:\\work\\' + name, kind: 'image', size: 91000, v: 1 })) }, { t: T0 - 540, who: 'them', text: 'On it. **Three agents** are working: one checks the rules, one builds the page, one reads the files.' }] };
   const a = agents.find(a => path.endsWith('=' + a.id)), n = Math.floor(t / 6);
   return { id: a.id, plan: { intro: '', items: ['Read the skill files', 'Compare them with `SKILL.md`', 'Write the report'].map((text, i) => ({ text, status: a.status === 'done' || i < 1 ? 'completed' : i === 1 ? 'in_progress' : 'pending', ...((a.status === 'done' || i < 2) && { spent: 50 + i * 35 }) })) }, clock: { t: a.last, on: 'think', over: a.status === 'done', turn: [80, 95], all: [80, 95] }, replies: a.reply ? [{ ...a.reply, answer: true }] : [], brief: `Check the files listed below and report what you find in under 200 words.`, report: a.status === 'done' ? 'Everything checks out, with **two small fixes** suggested. Nothing blocks the release.\n\n**What I read**\n- 14 files, starting with `skills/demo/SKILL.md`\n- The test run and `page-13.png`\n- The colors `#c98058`, `#2f243830` and rgb(77, 100, 150)\n\n| Check | Result |\n|---|---|\n| Links | Fine |\n| <b>Markup</b> | Shown as text |' : null, events: Array.from({ length: 9 + n }, (_, i) => ({ t: Math.floor(T0) - 60 + i * 6, kind: ACTS[i % 6][0], text: ACTS[i % 6][1], call: 'c' + (i + 5), ...(i % 6 ? {} : { plus: 12 + i, minus: i }) })) };
 }

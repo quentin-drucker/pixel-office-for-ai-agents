@@ -395,8 +395,13 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) if sys.version_info
         heard = ears[1].communicate(timeout=20)[0]
         time.sleep(2.5)
         check("a message reaches only its own chat", "Only for two" in heard and ears[0].poll() is None and ask(one, "/api/state")["requests"] == [], heard)
-        procs[1].kill()
-        procs[1].wait()
+        refused = urllib.request.Request(two.split("/#k=")[0] + "/api/close", b"{}", {"X-Office-Key": "wrong"})
+        try:
+            urllib.request.urlopen(refused, timeout=10)
+        except urllib.error.HTTPError as e:
+            check("closing an office needs its key", e.code == 403 and procs[1].poll() is None)
+        ask(two, "/api/close", {})
+        check("an office can be closed from its page", procs[1].wait(10) == 0)
         for _ in range(5):  # looks every two seconds, like the page
             left = [o["id"] for o in ask(one, "/api/offices")["offices"]]
             if left == [chats[0]]:
@@ -440,6 +445,73 @@ with tempfile.TemporaryDirectory() as tmp:  # the history and the shared convers
     chat.write_text(keep + rec("user", [{"type": "tool_result", "content": "x" * 2_100_000}]) + said("And this", **human), encoding="utf-8")
     talk = [c["text"] for c in office.Office(old).agent("lead")["chat"]]
     check("messages before a huge record are still found, once", talk == ["Fix the page", "Also this", "Fixed.", "And this"], talk)
+    used, seen_by = [0], lambda path: office.handler(None, "k", used).allowed(types.SimpleNamespace(command="POST", path=path, headers={"Host": "127.0.0.1:5", "X-Office-Key": "k"}, server=types.SimpleNamespace(server_address=("", 5)), reply=lambda *a: None))
+    quiet_calls = [seen_by(p) and used[0] for p in ("/api/take", "/api/seen", "/api/state?peek")]
+    check("only a page keeps an office open, not Claude's listener", quiet_calls == [0, 0, 0] and seen_by("/api/state") and used[0] > 0, (quiet_calls, used))
+    # what was sent along with the messages
+    sent, png, enc = Path(tmp, "my files"), b"\x89PNG picture", lambda p: str(p).replace("\\", "/").replace(" ", "%20")
+    sent.mkdir()
+    for name in ("a.png", "b.png", "clip.mp4", "plan.pdf", "private.png", "page.svg"):
+        (sent / name).write_bytes(png)
+    pasted = {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": "QUJD"}}
+    result = lambda paths, **more: said([{"type": "tool_result", "tool_use_id": "s1", "content": "sent"}], toolUseResult={"caption": "Two files", "attachments": [{"path": str(p), "pathValidated": True} for p in paths]}, **more)
+    chat.write_text(said([pasted], **human) + json.dumps({"type": "attachment", "timestamp": "2026-01-02T03:04:06Z", "attachment": {"type": "queued_command", "prompt": [pasted, {"type": "text", "text": "Busy?"}], **human}}) + "\n"
+                    + said(f'@"{sent / "plan.pdf"}"\nRead this', **human) + result([sent / "a.png", sent / "lost.mp4"])
+                    + rec("assistant", [{"type": "tool_use", "name": "mcp__visualize__show_widget", "input": {"title": "sales_chart"}}], stop_reason="tool_use")
+                    + rec("assistant", [{"type": "text", "text": f"See ![b]({enc(sent / 'b.png')}), [a]({enc(sent / 'a.png')}), [film]({enc(sent / 'clip.mp4')}), [svg]({enc(sent / 'page.svg')}), [net](//server/share/x.png), [web](https://x.example/y.png)"}], stop_reason="end_turn"), encoding="utf-8")
+    room = office.Office(old)
+    talk = room.agent("lead")["chat"]
+    kinds = [[(m["name"], m["kind"], m.get("again", False)) for m in c["media"]] for c in talk]
+    check("a message can be only a picture", [(c["who"], c["text"]) for c in talk[:3]] == [("me", ""), ("me", "Busy?"), ("me", "Read this")], talk[:3])
+    check("pictures sent while Claude was busy are found", {p["t"] for p in room.pictures() if not p["call"]} == {talk[0]["t"], talk[1]["t"]}, room.pictures())
+    check("the conversation lists what was sent", kinds == [[], [], [("plan.pdf", "file", False)], [("a.png", "image", False), ("lost.mp4", "gone", False)], [("sales chart", "widget", False)],
+                                                          [("b.png", "image", False), ("a.png", "image", True), ("clip.mp4", "video", False)]], kinds)
+    keys = {m["name"]: m["key"] for c in talk for m in c["media"] if "key" in m}
+    check("pictures and videos from the conversation are served", (room.media(keys["b.png"]), room.media(keys["clip.mp4"])) == (("image/png", png), ("video/mp4", png)))
+    hidden = office.sent_file(str(sent / "private.png"))["key"]
+    check("other files are not", [room.media(k) for k in (hidden, keys["plan.pdf"], keys["lost.mp4"], "", None, ["x"], str(sent / "private.png"))] == [None] * 7)
+    opened_ones = []
+    real_open, office.open_file = office.open_file, lambda path, show=False: opened_ones.append(path)
+    room.open_file({"agent": "lead", "key": keys["plan.pdf"]})
+    try:
+        room.open_file({"agent": "lead", "key": hidden})
+    except ValueError:
+        opened_ones.append("refused")
+    office.open_file = real_open
+    check("a file you attached can be opened, others cannot", opened_ones == [str(sent / "plan.pdf"), "refused"], opened_ones)
+    office.MAX_MEDIA, most = 3, office.MAX_MEDIA
+    check("a file that is too big is a card, not a player", room.agent("lead")["chat"][-1]["media"][0]["kind"] == "file" and room.media(keys["b.png"]) is None)
+    office.MAX_MEDIA = most
+    before_big = chat.read_text(encoding="utf-8")
+    (sent / "b.png").write_bytes(png[::-1])
+    check("a picture that was replaced is loaded again", room.agent("lead")["chat"][-1]["media"][0]["v"] != talk[-1]["media"][0]["v"])
+    one = office.Transcript(chat)
+    one.add(json.loads(rec("assistant", [{"type": "text", "text": "Done"}], stop_reason="end_turn")))
+    ended = one.end
+    one.add(json.loads(said([pasted], **human)))
+    check("a picture alone wakes Claude too", (ended, one.end) == ("done", None), (ended, one.end))
+    one.add(json.loads(said(f'@"{sent / "a.png"}" and @"//server/share/x.png" and @"notes.txt"', **human)))
+    check("only what became an attachment leaves the text", (one.chat[-1]["text"], len(one.chat[-1]["media"])) == ('and @"//server/share/x.png" and @"notes.txt"', 1), one.chat[-1])
+    one.add({**json.loads(rec("user", [{"type": "tool_result", "content": "x"}])), "toolUseResult": {"attachments": [{"path": str(sent / "a.png"), "pathValidated": "false"}, 5]}})
+    check("a file that was not really sent is left out", len(one.chat) == 3, one.chat)
+    if os.name == "nt":
+        subprocess.run(["cmd", "/c", "mklink", "/J", str(Path(tmp, "joined")), str(sent)], capture_output=True, timeout=20)
+        check("a folder that is a link to another one is refused", os.path.isfile(Path(tmp, "joined", "a.png")) and not office.nearby(str(Path(tmp, "joined", "a.png"))) and bool(office.nearby(str(sent / "a.png"))))
+        os.rmdir(Path(tmp, "joined"))
+    homes = [Path(tmp, "first"), Path(tmp, "next")]
+    for h in homes:
+        h.mkdir()
+        (h / "plot.png").write_bytes(png)
+    at = lambda line, folder: json.dumps({**json.loads(line), "cwd": str(folder)}) + "\n"
+    chat.write_text(at(said("Go", **human), homes[0]) + rec("user", [{"type": "tool_result", "content": "x" * 2_100_000}]) + at(rec("assistant", [{"type": "text", "text": "[plot](plot.png)"}], stop_reason="end_turn"), homes[1]), encoding="utf-8")
+    long_one = office.Office(old)
+    got = [m["path"] for c in long_one.agent("lead")["chat"] for m in c["media"]]
+    check("links start in the chat's first folder, also in a long chat", got == [str(homes[0] / "plot.png")], got)
+    chat.write_text(said("New chat", **human), encoding="utf-8")
+    check("a chat that was replaced forgets its files", [c["text"] for c in long_one.agent("lead")["chat"]] == ["New chat"] and long_one.media(office.sent_file(got[0])["key"]) is None)
+    chat.write_text(before_big + rec("user", [{"type": "tool_result", "content": "x" * 2_100_000}]), encoding="utf-8")
+    again = [[m["name"] for m in c["media"]] for c in office.Office(old).agent("lead")["chat"]]
+    check("files sent before a huge record are still found", again == [[m[0] for m in k] for k in kinds], again)
     chat.write_text(keep, encoding="utf-8")
     h = office.history()
     check("the history has chats with agents only", [(e["id"], e["project"], len(e["agents"]), e["stored"]) for e in h] == [(old, "demo", 1, True)], h)

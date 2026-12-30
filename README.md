@@ -28,7 +28,8 @@ anyone to read their work, send them a message, or let them go. And when the wor
 | **Look** | Screenshots an agent worked with appear beside its steps. Click one to enlarge it and page through all of them. Color codes get a swatch. |
 | **Steer** | Message, reassign, stop or fire an agent, or hire a new one. |
 | **Get a second opinion** | Have [Codex](https://openai.com/codex/), OpenAI's coding agent, look at the work too. The robot's desk leads to the Codex Wing, where you follow what it checks and read what it found. Only on computers that have Codex. |
-| **Talk to Claude** | Click the big desk. It is the same conversation as your chat. |
+| **See who is at work** | A sign under the top bar shows a green check when no one is working, or the faces of those who are. |
+| **Talk to Claude** | Click the big desk. It is the same conversation as your chat, with the pictures, videos and files that were sent in it. |
 | **See every chat** | *All offices* shows all open offices on one street, and the earlier ones below, to look back at. A gold tag by its sign tells you when another chat is done. |
 | **Go to the chat** | *Open this chat* brings up the chat in the Claude desktop app. Links and commands that only work there carry a purple tag that does the same. |
 
