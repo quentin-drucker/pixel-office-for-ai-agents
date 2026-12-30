@@ -474,6 +474,7 @@ class Transcript:
         self.flow, self.group = [], None  # what Claude said and did between those messages; the steps since it last said something
         self.tasks, self.fresh = {}, False  # commands in the background, and whether each still runs; fresh: Claude Code started again, which ended the earlier ones
         self.model, self.effort, self.denied = "", "", set()
+        self.turn, self.prompted = 0, True  # when the current turn got its first answer, and whether one is due
         self.model_id, self.context = "", 0  # context: how many tokens the last request held
         self.home = None  # the first folder: links in the chat start there
         self.title = ""  # the chat's name, from the latest record that has one
@@ -539,12 +540,15 @@ class Transcript:
                 self.got.extend({"t": t, "text": x} for x in texts)
             self.brief = self.brief or (texts[0] if texts else None)
             if texts:
+                self.prompted = True
                 self.end = "stopped" if texts[-1].startswith("[Request interrupted") else None
                 self.work += self.end is None
             elif pictured and e["type"] == "user":
                 self.end, self.work = None, self.work + 1
         elif e.get("type") == "assistant" and isinstance(content, list):
             self.work += 1
+            if self.prompted:
+                self.turn, self.prompted = t, False
             self.model, self.effort = model_name(e["message"].get("model")) or self.model, str(e.get("effort") or "") or self.effort
             use = e["message"].get("usage")
             held = sum(n for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens") for n in [use.get(k)] if type(n) is int) if isinstance(use, dict) else 0
@@ -863,9 +867,9 @@ class Office:
 
     def switched(self):
         """What the chat was just switched to: the transcript names the old model and effort until the next turn."""
-        since, out = max((c["t"] for c in self.lead.chat if c["who"] == "me"), default=0), {}
+        out = {}
         for r in self.requests:
-            if r["action"] == "switch" and r["status"] == "done" and r.get("closed", 0) > since:
+            if r["action"] == "switch" and r["status"] == "done" and r.get("closed", 0) > self.lead.turn:
                 out.update({"model": model_name(r["model"]), "modelId": r["model"]} if r.get("model") else {}, **({"effort": r["effort"]} if r.get("effort") else {}))
         return out
 

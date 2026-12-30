@@ -493,6 +493,10 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) if sys.version_info
         waits = lead()["effort"]
         send("/api/done", {"id": "r2", "note": "ok"})
         check("a switched chat shows the new effort at once, but not before it is done", (waits, lead()["effort"]) == ("", "low"), (waits, lead()["effort"]))
+        with open(Path(tmp, "projects", "p", SID + ".jsonl"), "a", encoding="utf-8") as f:  # the next turn, after a change in the app itself
+            for kind, content, more in (("user", "<task-notification>", {}), ("assistant", [{"type": "text", "text": "Hi"}], {"effort": "high"})):
+                f.write(json.dumps({**json.loads(rec(kind, content)), **more, "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S.999Z", time.gmtime(time.time() + 1))}) + "\n")
+        check("the next turn tells the real effort again", lead()["effort"] == "high", lead()["effort"])
         send("/api/close", {})
         check("and it can still be closed", server.wait(15) == 0)
     finally:
