@@ -30,7 +30,7 @@ CODEX = next(iter(sorted(Path(__file__).resolve().parents[2].glob("*/scripts/del
 JOBS = Path(os.environ.get("DELEGATION_STATE_DIR") or Path.home() / ".claude" / "state" / "delegation")
 QUIET, IDLE_EXIT, MAX_TEXT = 120, 3600, 4000
 MAX_FILES, KEEP_FILES = 10, 30 * 86400  # with one message; and how long what you attached on the page is kept
-ACTIONS, MODELS, EFFORTS = {"message", "stop", "fire", "reassign", "hire", "ask"}, {"opus", "sonnet", "haiku", "fable"}, {"medium", "high", "xhigh", "max"}
+ACTIONS, MODELS, EFFORTS = {"message", "stop", "fire", "reassign", "hire", "ask", "switch"}, {"opus", "sonnet", "haiku", "fable"}, {"medium", "high", "xhigh", "max"}
 NAMES = """Juniper Biscuit Pixel Mango Olive Rocket Waffles Clover Ziggy Pepper Marble Noodle Hazel Turbo Poppy Gizmo
 Maple Dumpling Comet Basil Sprout Bingo Willow Pickle Cosmo Ginger Domino Peaches Orbit Figgy Tango Mochi Banjo
 Saffron Doodle Echo Truffle Pogo Nimbus Kiwi""".split()
@@ -474,6 +474,7 @@ class Transcript:
         self.flow, self.group = [], None  # what Claude said and did between those messages; the steps since it last said something
         self.tasks, self.fresh = {}, False  # commands in the background, and whether each still runs; fresh: Claude Code started again, which ended the earlier ones
         self.model, self.effort, self.denied = "", "", set()
+        self.model_id, self.context = "", 0  # context: how many tokens the last request held
         self.home = None  # the first folder: links in the chat start there
         self.title = ""  # the chat's name, from the latest record that has one
         self.end = None  # "done" or "stopped" when the last record says so; anything newer clears it
@@ -545,6 +546,10 @@ class Transcript:
         elif e.get("type") == "assistant" and isinstance(content, list):
             self.work += 1
             self.model, self.effort = model_name(e["message"].get("model")) or self.model, str(e.get("effort") or "") or self.effort
+            use = e["message"].get("usage")
+            held = sum(n for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens") for n in [use.get(k)] if type(n) is int) if isinstance(use, dict) else 0
+            if held > 0:
+                self.context, self.model_id = held, str(e["message"].get("model") or "")
             handed_in, self.end = self.end == "done" and bool(self.report), None
             said = "\n\n".join(b["text"] for b in content if b.get("type") == "text" and b.get("text", "").strip())
             if e["message"].get("stop_reason") == "end_turn":
@@ -630,6 +635,18 @@ class Transcript:
         return {"kind": "think" if e["kind"] == "say" else e["kind"], "text": short(e["text"])}
 
 
+# What the user can switch the chat to on the page. Claude does it with the app's own tools, which know the current list.
+CHAT_MODELS = ("claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5", "claude-fable-5-2")
+CHAT_EFFORTS = ("low", "medium", "high", "xhigh", "max")
+
+
+def window(model):
+    """How much context fits in a model, or None. Transcripts do not say, so Claude passes it on once: `office.py window`."""
+    kept = read_json(STATE / "windows.json", {})
+    size = kept.get(model) if isinstance(kept, dict) else None
+    return size if type(size) is int and size > 0 else {"claude-opus-5-6": 400_000}.get(model)
+
+
 UPDATED = 75  # how a restarted office on Windows asks for the next restart
 
 
@@ -689,7 +706,7 @@ class Office:
             out.append({"id": aid, "leaving": leaving, "mail": mail, "reply": reply, "idle": t.idle, "name": names[n % len(names)] + (f" {n // len(names) + 1}" if n >= len(names) else ""),
                         "seed": int(hashlib.sha256(aid.encode()).hexdigest()[:8], 16),
                         "role": meta.get("description") or "Helper", "type": meta.get("agentType") or "",
-                        "model": meta.get("model") or "", "effort": meta.get("effort") or t.effort, "runs": t.model, "status": status,
+                        "model": meta.get("model") or "", "effort": meta.get("effort") or t.effort, "runs": t.model, "context": t.context, "window": window(t.model_id), "status": status,
                         "fired": halted and ended[-1]["action"] in ("fire", "reassign") or leaving and status in ("done", "stopped"),
                         "started": t.started, "last": t.last, "steps": t.steps, "activity": t.activity()})
         return out
@@ -766,7 +783,8 @@ class Office:
             return {"session": {"id": self.session, "project": Path(self.lead.cwd or "").name, "title": self.chat_name(), "opened": opened(saved(self.session)), "app": bool(app_link(self.session))},
                     "codex": codex_jobs(self.session), "listening": time.time() - self.heard < 5, "now": time.time(), "usage": read_json(STATE / "usage.json", None), "page": int(PAGE.stat().st_mtime),
                     "lead": {"activity": self.lead.activity(), "last": self.lead.last, "resting": self.lead.end is not None, "said": self.said(), "news": self.news(), "clock": self.album("lead", self.main).clock,
-                             "model": self.lead.model, "effort": self.lead.effort, "tasks": self.running()},
+                             "model": self.lead.model, "effort": self.lead.effort, "tasks": self.running(), "context": self.lead.context, "window": window(self.lead.model_id), "modelId": self.lead.model_id},
+                    "switch": {"models": [[m, model_name(m)] for m in CHAT_MODELS], "efforts": CHAT_EFFORTS},
                     "attach": {"files": MAX_FILES, "size": MAX_MEDIA},  # what this office takes; an older one takes nothing
                     "agents": self.people(), "requests": [{**r, "files": [as_shown(f) for f in r["files"]]} if r.get("files") else r for n, r in enumerate(self.requests, 1)
                                                           if r["status"] in ("queued", "seen") or n > len(self.requests) - 40]}
@@ -924,13 +942,13 @@ class Office:
         with self.lock:
             if not isinstance(body.get("action"), str) or body["action"] not in ACTIONS:
                 raise ValueError("Unknown action.")
-            fixed = {"ask": {"id": "lead", "name": "Claude"}, "hire": {"id": "hire", "name": "New hire"}}
+            fixed = {"ask": {"id": "lead", "name": "Claude"}, "switch": {"id": "lead", "name": "Claude"}, "hire": {"id": "hire", "name": "New hire"}}
             person = fixed.get(body["action"]) or next((a for a in self.people() if a["id"] == body.get("agent")), None)
             if not person:
                 raise ValueError("That agent is not in this office.")
             r = {"id": f"r{len(self.requests) + 1}", "agent": person["id"], "name": person["name"], "action": body["action"],
                  "status": "queued", "note": "", "at": time.time()}
-            for key, allowed in (("text", None), ("role", None), ("effort", EFFORTS), ("model", MODELS)):
+            for key, allowed in (("text", None), ("role", None), ("effort", CHAT_EFFORTS if body["action"] == "switch" else EFFORTS), ("model", CHAT_MODELS if body["action"] == "switch" else MODELS)):
                 value = body.get(key)
                 if value in (None, ""):
                     continue
@@ -941,6 +959,10 @@ class Office:
                 r["files"] = self.attached(body["files"])
                 if r["action"] == "message" and not r.get("text", "").strip():
                     r["text"] = "Look at what I attached."  # an agent's answer is matched to the words it got
+            if r["action"] == "switch":
+                if not r.get("model") and not r.get("effort"):
+                    raise ValueError("Choose a model or an effort first.")
+                r["text"] = " and ".join(x for x in (r.get("model") and "model " + model_name(r["model"]), r.get("effort") and "effort " + r["effort"]) if x)
             if r["action"] in ("message", "ask", "hire") and not r.get("text", "").strip() and not r.get("files"):
                 raise ValueError("Write a message first.")
             if r["action"] == "fire" and person["leaving"]:
@@ -1055,7 +1077,7 @@ def handler(office, key, used):
                     self.reply(200, {"ok": True})
                     return threading.Thread(target=self.server.shutdown).start()  # from a thread: it waits for the server's loop to end
                 act = {"/api/request": office.ask, "/api/take": lambda b: office.take(),
-                       "/api/usage": lambda b: check_usage(), "/api/setting": lambda b: set_setting(office.session, b), "/api/noticed": office.notice, "/api/seen": office.seen, "/api/done": office.close, "/api/open": lambda b: open_chat(b.get("past") or office.session), "/api/codex": lambda b: open_wing(b.get("past") or office.session),
+                       "/api/usage": lambda b: check_usage(), "/api/setting": lambda b: set_setting(office.session, b), "/api/noticed": office.notice, "/api/seen": office.seen, "/api/done": office.close, "/api/open": lambda b: open_chat(b.get("past") or office.session), "/api/folder": lambda b: open_folder((look_back(b["past"]) if isinstance(b.get("past"), str) else office).lead), "/api/codex": lambda b: open_wing(b.get("past") or office.session),
                        "/api/file": lambda b: (look_back(b["past"]) if isinstance(b.get("past"), str) else office).open_file(b)}.get(self.path)
                 self.reply(200, act(body)) if act else self.reply(404, {"error": "Not found."})
             except ValueError as e:
@@ -1287,6 +1309,19 @@ def open_file(path, show=False):
         raise ValueError("The file could not be opened.")
 
 
+def open_folder(chat):
+    """The folder that a chat works in, in the file manager."""
+    path = local(chat.cwd or "")
+    path = nearby(path) if os.name == "nt" else path
+    if not path or not os.path.isdir(path):
+        raise ValueError("This folder is no longer there, or it is on another computer.")
+    try:
+        subprocess.Popen(f'"{windows("explorer.exe")}" "{path}"' if os.name == "nt" else ["open" if sys.platform == "darwin" else "xdg-open", path], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        raise ValueError("The folder could not be opened.")
+    return {"ok": True}
+
+
 def open_chat(session):
     link = app_link(session) if isinstance(session, str) else None
     if not link:
@@ -1402,7 +1437,7 @@ def address(info):
     return f"http://127.0.0.1:{info['port']}/#k={info['key']}"
 
 
-SWITCHES = ("motion", "talk", "intro", "suggest", "others", "battery")  # all on unless switched off
+SWITCHES = ("motion", "talk", "intro", "suggest", "others", "battery", "pixels")  # all on unless switched off, but for the pixel-art cursors
 
 
 def settings(session):
@@ -1411,7 +1446,7 @@ def settings(session):
     kept = kept if isinstance(kept, dict) else {}
     chats = kept.get("chats") if isinstance(kept.get("chats"), dict) else {}
     good = lambda d: {k: v for k, v in d.items() if fits(k, v)} if isinstance(d, dict) else {}
-    return {"all": {**dict.fromkeys(SWITCHES, True), "volume": 60, **good(kept.get("all")), "opens": not (STATE / "off").exists()}, "here": good(chats.get(session))}
+    return {"all": {**dict.fromkeys(SWITCHES, True), "pixels": False, "volume": 60, **good(kept.get("all")), "opens": not (STATE / "off").exists()}, "here": good(chats.get(session))}
 
 
 def fits(name, value):
@@ -1622,7 +1657,7 @@ def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices="serve url listen status agent request done suggest usage on off".split())
+    ap.add_argument("command", choices="serve url listen status agent request done suggest usage window on off".split())
     ap.add_argument("args", nargs="*")
     ap.add_argument("--session", default=os.environ.get("CLAUDE_CODE_SESSION_ID", ""))
     ap.add_argument("--failed", action="store_true")
@@ -1647,6 +1682,13 @@ def main():
         tmp = STATE / f"{a.session}.suggest.tmp"
         tmp.write_text(json.dumps({"text": text, "t": time.time(), "chat": a.chat}), encoding="utf-8")
         os.replace(tmp, STATE / f"{a.session}.suggest.json")
+        return print("ok")
+    if a.command == "window":  # how much context a model has, for the meter below the message box
+        if len(a.args) != 2 or not a.args[0].startswith("claude-") or not a.args[1].isdigit() or not int(a.args[1]):
+            raise SystemExit("usage: office.py window <model id> <tokens>")
+        kept = read_json(STATE / "windows.json", {})
+        STATE.mkdir(parents=True, exist_ok=True)
+        (STATE / "windows.json").write_text(json.dumps({**(kept if isinstance(kept, dict) else {}), a.args[0]: int(a.args[1])}), encoding="utf-8")
         return print("ok")
     if a.command == "usage":  # how full the plan's limits are, for the battery; the same for every office
         found = [re.fullmatch(r"\s*(.{1,60}?)\s*=\s*(\d{1,3}(?:\.\d+)?)%?\s*(?:@\s*(\S+))?\s*", x) for x in a.args]

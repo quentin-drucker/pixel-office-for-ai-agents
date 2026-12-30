@@ -182,10 +182,11 @@ main.closed canvas { filter: grayscale(.7) brightness(.6); }
 ::-webkit-scrollbar-thumb { background: #5d5068; border: 3px solid var(--paper2); min-height: 72px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--ink); }
 /* Pixel-art cursors, drawn by the script below; the usual ones are the fallback. */
+html:not(.pixels) { --c-arrow: initial !important; --c-hand: initial !important; --c-press: initial !important; --c-text: initial !important; --c-side: initial !important; --c-up: initial !important; --c-down: initial !important; --c-no: initial !important; }
 html { cursor: var(--c-arrow, default); } select { cursor: var(--c-hand, pointer); }
 textarea, input, .doc, #chat > li, .glance p, #log li { cursor: var(--c-text, text); }
 :is(button, summary, .desk, select):active:not(:disabled) { cursor: var(--c-press, pointer); } #edge:active { cursor: var(--c-side, col-resize); }
-html.scrolls-up *, html.scrolls-up { cursor: var(--c-up, default) !important; } html.scrolls-down *, html.scrolls-down { cursor: var(--c-down, default) !important; }
+html.pixels.scrolls-up *, html.pixels.scrolls-up { cursor: var(--c-up, default) !important; } html.pixels.scrolls-down *, html.pixels.scrolls-down { cursor: var(--c-down, default) !important; }
 .spark { position: fixed; z-index: 99; width: 3px; height: 3px; pointer-events: none; }
 #edge { flex: none; width: 14px; cursor: var(--c-side, col-resize); touch-action: none; background: var(--ink) radial-gradient(circle, #d9cfe0 2px, transparent 2.5px) center / 14px 12px no-repeat; background-size: 14px 14px; background-repeat: repeat-y; background-position: center; }
 #edge:hover, #edge:focus-visible { background-color: #6b7fa8; }
@@ -267,8 +268,17 @@ aside .btn:not(.go, .no, #close) { background: #4a4354; } aside .btn:not(.go, .n
 #chat .did { color: var(--d-soft); } .did > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 24px; } .did .sum { min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: var(--c-hand, pointer); } .did .sum b { color: var(--d-text); font-weight: 400; } .did .sum::after { content: "›"; display: inline-block; margin-left: 8px; font-size: 17px; line-height: 14px; transition: transform .15s; } .did .sum[aria-expanded=true]::after { transform: rotate(90deg); } .did .sum:hover { color: var(--d-text); }
 .did .seen { flex: none; display: flex; gap: 5px; } #chat .did .pic { width: 34px; height: 24px; } .did ol { margin: 6px 0 0; padding: 2px 0 2px 14px; border-left: 1px solid var(--d-line); list-style: none; font-size: 13px; } .did ol li { padding: 2px 0; }
 #bg { padding: 14px var(--d-pad) 4px; font-size: 14px; color: var(--d-soft); } #bg[hidden] { display: none; }
-#foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 26px; padding: 8px 4px 0; color: var(--d-text); font-size: 13px; } #foot > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; } #foot svg { flex: none; } #f-folder { max-width: 45%; } #f-folder b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #foot b { font-weight: 400; } #f-runs { margin-left: auto; } #f-effort { color: var(--d-soft); }
-#f-used { flex: none; display: block; width: 24px; height: 9px; border: 1.5px solid #474747; border-radius: 9px; background: linear-gradient(90deg, #437ed8 var(--used, 0%), #474747 0); } #chat .doc > :first-child { margin-top: 0; } #chat .doc h4 { font-size: 15px; font-weight: 600; } #chat .doc li > i { color: inherit; } #chat .doc :is(td, th) { border-color: var(--d-line); }
+/* Claude's conversation copies the desktop app, so it has the usual cursors and a slim scroll bar in every setting. */
+#s-chat, #s-chat ~ *, #f-msg { --c-arrow: initial; --c-hand: initial; --c-press: initial; --c-text: initial; --c-side: initial; --c-up: initial; --c-down: initial; --c-no: initial; cursor: auto; } #msg { resize: none; }
+:is(#msg, #chat pre, #panel[data-mode=lead])::-webkit-scrollbar { width: 12px; height: 12px; } :is(#msg, #chat pre, #panel[data-mode=lead])::-webkit-scrollbar-track { background: transparent; } :is(#msg, #chat pre, #panel[data-mode=lead])::-webkit-scrollbar-thumb { min-height: 40px; border: 3px solid transparent; border-radius: 9px; background: #ffffff40 content-box; } :is(#msg, #chat pre, #panel[data-mode=lead])::-webkit-scrollbar-thumb:hover { border-color: transparent; background: #ffffff73 content-box; }
+#foot { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; min-height: 26px; padding: 6px 0 0; color: var(--d-text); font-size: 13px; } #foot svg { flex: none; } #foot b { font-weight: 400; } #f-effort { color: var(--d-soft); } #f-model-b { margin-left: auto; }
+#foot > button:not(#chat-app) { display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 26px; padding: 0 7px; border: 0; border-radius: 7px; background: none; color: inherit; font: inherit; cursor: pointer; } #foot > button[hidden] { display: none !important; } #foot > button:not(#chat-app):is(:hover, [aria-expanded=true]) { background: #ffffff17; } #foot > button:focus-visible, #pop button:focus-visible { outline: 2px solid var(--d-blue); outline-offset: 1px; } #foot .wait { color: var(--d-soft); font-style: italic; }
+#f-folder { max-width: 42%; } #f-folder b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meter { flex: none; display: block; width: 24px; height: 9px; border: 1.5px solid #474747; border-radius: 9px; background: linear-gradient(90deg, var(--full, #437ed8) var(--used, 0%), #474747 0); } .meter.warm { --full: #e0a13a; } .meter.hot { --full: #e0604c; }
+#pop { position: absolute; z-index: 6; bottom: calc(100% + 2px); width: max-content; min-width: 190px; max-width: min(320px, 100%); padding: 6px; border: 1px solid #ffffff26; border-radius: 12px; background: #2b2b2b; box-shadow: 0 8px 28px #000000a6; color: var(--d-text); font-size: 13px; line-height: 1.45; } #pop[hidden] { display: none; } #pop h5 { margin: 0; padding: 5px 9px; color: var(--d-soft); font-size: 12px; font-weight: 400; } #pop p { margin: 0; padding: 3px 9px 7px; } #pop p.soft { color: var(--d-soft); }
+#pop button { display: flex; align-items: center; justify-content: space-between; gap: 18px; width: 100%; padding: 6px 9px; border: 0; border-radius: 7px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } #pop button:hover { background: #ffffff17; } #pop button[aria-checked=true]::after { content: "✓"; }
+#pop .lim { display: grid; grid-template-columns: 1fr auto; gap: 4px 18px; padding: 5px 9px; } #pop .lim .meter { grid-column: 1 / -1; width: 100%; height: 7px; border: 0; }
+#chat .doc > :first-child { margin-top: 0; } #chat .doc h4 { font-size: 15px; font-weight: 600; } #chat .doc li > i { color: inherit; } #chat .doc :is(td, th) { border-color: var(--d-line); }
 #chat :is(code, pre) { background: #ffffff14; border-radius: 5px; font-family: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; } #chat pre { padding: 10px 12px; border-radius: 8px; } 
 #chat .fresh { display: flex; align-items: center; gap: 10px; color: #e58a6c; font-size: 12px; font-weight: 600; line-height: 16px; } #chat .fresh::before, #chat .fresh::after { content: ""; height: 6px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='6'%3E%3Cpath d='M0 3q3-4 6 0t6 0' fill='none' stroke='%23d97757' stroke-width='1.6'/%3E%3C/svg%3E") repeat-x left center; } #chat .fresh::before, #chat .fresh::after { flex: 1; }
 #chat :is(.there, .ref) { background: #257de01f; color: var(--d-blue); border-radius: 6px; box-shadow: none; } #chat button:is(.there, .ref):hover { background: #257de040; } #chat .there small { background: #ffffff1a; color: var(--d-text); border-radius: 4px; } #chat .pic { box-shadow: 0 0 0 1px var(--d-line); border-radius: 4px; }
@@ -409,7 +419,7 @@ details[open] > summary { box-shadow: 0 -14px var(--paper); } details[open] > su
     <div id="quick" class="no-hire"></div>
     <form id="f-msg" class="no-hire"><label for="msg" id="l-msg" class="sr">Send a message</label><div id="composer"><div id="tray" role="group" aria-label="Attached files"></div><button type="button" id="clip" title="Attach files. You can also paste or drop them here." aria-label="Attach files" hidden><svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true"><path d="M8 2.2v11.6M2.2 8h11.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><input type="file" id="pick" multiple hidden><textarea id="msg" rows="1" required maxlength="4000"></textarea>
       <div id="tools"><button type="button" id="use" hidden><kbd>Tab</kbd> <span id="use-say">fills in the gray suggestion</span></button> <button type="button" class="mic" aria-label="Talk" aria-pressed="false" title="Voice typing: Ctrl+D, or T when you are not in a text box"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8a2.2 2.2 0 0 0-2.2 2.2v4a2.2 2.2 0 0 0 4.4 0V4A2.2 2.2 0 0 0 8 1.8zM3.5 7.6a4.5 4.5 0 0 0 9 0M8 12.2v2.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>Talk</span> <kbd>Ctrl+D</kbd></button> <button id="send" title="Send (Enter). Shift+Enter starts a new line."><span id="send-say"></span><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 13.5v-11M3.2 7.2 8 2.4l4.8 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
-      <div id="foot"><span id="f-folder" title="The folder this chat works in"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M1.8 12V4.2c0-.6.4-1 1-1h3.4l1.6 1.7h5.4c.6 0 1 .4 1 1V12c0 .6-.4 1-1 1H2.800c-.6 0-1-.4-1-1z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><b id="f-where"></b></span><span title="Claude works on this computer"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.500 10V4.300c0-.6.4-1 1-1h7c.6 0 1 .4 1 1V10M1.800 10h12.400v1.700c0 .6-.4 1-1 1H2.800c-.6 0-1-.4-1-1z" fill="none" stroke="currentColor" stroke-width="1.300"/></svg><b>Local</b></span><button type="button" id="chat-app" class="l-only" title="Opens this chat in the Claude desktop app" hidden><span>Open this chat</span><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M4 2h6v6M10 2 2.5 9.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><span id="f-runs" title="Change these in the chat"><b id="f-model"></b><b id="f-effort"></b></span><i id="f-used" role="img" hidden></i></div></form>
+      <div id="foot"><button type="button" id="f-folder" title="Open the folder this chat works in"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M1.8 12V4.2c0-.6.4-1 1-1h3.4l1.6 1.7h5.4c.6 0 1 .4 1 1V12c0 .6-.4 1-1 1H2.800c-.6 0-1-.4-1-1z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><b id="f-where"></b></button><button type="button" id="f-local" aria-haspopup="dialog" aria-expanded="false" title="Where Claude works"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.500 10V4.300c0-.6.4-1 1-1h7c.6 0 1 .4 1 1V10M1.800 10h12.400v1.700c0 .6-.4 1-1 1H2.800c-.6 0-1-.4-1-1z" fill="none" stroke="currentColor" stroke-width="1.300"/></svg><b>Local</b></button><button type="button" id="chat-app" class="l-only" title="Opens this chat in the Claude desktop app" hidden><span>Open this chat</span><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M4 2h6v6M10 2 2.5 9.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><button type="button" id="f-model-b" aria-haspopup="menu" aria-expanded="false" title="Change the model"><b id="f-model"></b></button><button type="button" id="f-effort-b" aria-haspopup="menu" aria-expanded="false" title="Change the effort"><b id="f-effort"></b></button><button type="button" id="f-ctx" aria-haspopup="dialog" aria-expanded="false"><i id="f-used" class="meter"></i></button><div id="pop" hidden></div></div></form>
   </aside>
 </div>
 <dialog id="leave" class="win" aria-labelledby="l-title"><div class="v-top"><div><h2 id="l-title" class="v-name">Close this office?</h2></div><button type="button" class="btn v-close" id="l-close" aria-label="Keep the office open">×</button></div>
@@ -427,9 +437,10 @@ const flags = () => location.hash.slice(1).split('&').filter(Boolean), keyNow = 
 const DEMO = !!window.OFFICE_DEMO || flags().includes('demo'), KEY = keyNow(), pastNow = () => (flags().find(f => f.startsWith('past=')) || 'past=').slice(5), PAST = pastNow();
 if (PAST) document.body.classList.add('past');
 // Settings live in the office's own files, since every office is another address to the browser. The last known ones are kept here for the first moment of a visit.
-const PLAIN = { motion: true, talk: true, intro: true, suggest: true, others: true, battery: true, volume: 60, opens: true };
+const PLAIN = { motion: true, talk: true, intro: true, suggest: true, others: true, battery: true, pixels: false, volume: 60, opens: true };
 let prefs = { all: { ...PLAIN }, here: {} }; try { const kept = JSON.parse(localStorage.officePrefs); prefs = { all: { ...PLAIN, ...kept.all }, here: { ...kept.here } }; } catch {}
 const pref = name => prefs.here[name] ?? prefs.all[name], still = matchMedia('(prefers-reduced-motion: reduce)');
+const cursors = () => document.documentElement.classList.toggle('pixels', !!pref('pixels')); cursors();
 const calm = { get matches() { return still.matches || !pref('motion'); } };
 // Cursors: # outline, o fill, y gold. 16 x 16 dots shown at double size; the two numbers are the dot that points.
 const CURSORS = {
@@ -1409,7 +1420,7 @@ function enterHall() {
 $('all-top').onclick = () => { location.hash = (hall ? flags().filter(f => f !== 'all') : [...flags().filter(f => !f.startsWith('past=')), 'all']).join('&'); };
 
 /* ---------- Data ---------- */
-const VERB = { message: 'Message', stop: 'Stop', fire: 'Fire', reassign: 'Reassign', hire: 'Hire', ask: 'Message' }, STEP = { queued: 'waiting for Claude', seen: 'Claude is on it', done: 'done', failed: 'failed' };
+const VERB = { message: 'Message', stop: 'Stop', fire: 'Fire', reassign: 'Reassign', hire: 'Hire', ask: 'Message', switch: 'Switch' }, STEP = { queued: 'waiting for Claude', seen: 'Claude is on it', done: 'done', failed: 'failed' };
 const sign = p => p.sign && led(p.el, p.sign[0], p.sign[0] === 'done' && p.rest && p.rest.q ? (p === codexDesk ? 'Break · ' : 'Done · ') + (p.rest.nap ? 'napping' : p.rest.q.does) : p.sign[1]);
 const clockTime = t => new Date(t * 1000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 const dayOf = t => { const d = new Date(t * 1000), n = new Date(), days = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); return days < 1 ? 'Today' : days < 2 ? 'Yesterday' : d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', ...(d.getFullYear() !== n.getFullYear() && { year: 'numeric' }) }); };
@@ -1614,7 +1625,7 @@ let waiting = new Set();
 function openPanel(id, bell = waiting.has(id) || id === 'lead' && openId === id && !$('bang').hidden) {
   const p = people.get(id), el = deskOf(id); if (!el || !state || p && p.leave) return;
   if (openId !== id) {
-    if (openId) drafts[openId] = $('msg').value; $('msg').value = drafts[id] || ''; setTimeout(fillTray);
+    unpop(); if (openId) drafts[openId] = $('msg').value; $('msg').value = drafts[id] || ''; setTimeout(fillTray);
     $('f-re').reset(); $('log').replaceChildren(); steps = []; replies = []; talk = []; allTalk = false; lastSaid = 0; newFrom = null; flop = null; logKey = chatKey = ''; news = false; allSteps = false; $('more').hidden = true; report = job = ''; $('s-report').hidden = true; for (const d of folding()) d.open = (folds[deskKey(id)] || []).includes(SHUT[d.id] || d.id) !== (d.id in SHUT); sure(false);
     $('quick').replaceChildren(...(id === 'lead' ? ['How is the project going?', 'What is left to do?', 'What do you need from me?'] : ['Explain that more simply', 'What is left?', 'Wrap up now']).map(q => { const b = mk('button', q); b.type = 'button'; b.onclick = () => { $('msg').value = [$('msg').value.trim(), q].filter(Boolean).join('\n'); $('msg').focus(); showGuess(); }; return b; }));
   }
@@ -1773,7 +1784,7 @@ let storyKey = '';
 function fillStory() {
   const list = [...(state.session.opened || []).map(t => [t, 'The office opened'])];
   for (const a of state.agents) { list.push([a.started, `${a.name} started: ${a.role || a.type}`]); if (a.status === 'done' || a.status === 'stopped') list.push([a.last, `${a.name} ${a.status === 'done' ? 'finished' : 'was stopped'}`]); }
-  for (const r of state.requests) { const who = (state.agents.find(a => a.id === r.agent) || {}).name; list.push([r.at, { ask: 'You wrote to Claude', hire: 'You asked for a new agent', message: `You wrote to ${who}`, fire: `You fired ${who}`, stop: `You stopped ${who}`, reassign: `You reassigned ${who}` }[r.action] + (r.text ? `: “${r.text.length > 90 ? r.text.slice(0, 89) + '…' : r.text}”` : '')]); }
+  for (const r of state.requests) { const who = (state.agents.find(a => a.id === r.agent) || {}).name; list.push([r.at, { ask: 'You wrote to Claude', hire: 'You asked for a new agent', message: `You wrote to ${who}`, fire: `You fired ${who}`, stop: `You stopped ${who}`, reassign: `You reassigned ${who}`, switch: 'You switched this chat' }[r.action] + (r.text ? `: “${r.text.length > 90 ? r.text.slice(0, 89) + '…' : r.text}”` : '')]); }
   list.sort((x, y) => y[0] - x[0]); const key = JSON.stringify(list); if (key === storyKey) return; storyKey = key; let day = '';
   $('story').replaceChildren(...list.flatMap(([t, text]) => { const d = dayOf(t), head = d === day ? [] : [Object.assign(mk('li', d), { className: 'day' })]; day = d; return [...head, mk('li', mk('time', clockTime(t)), mk('span', text))]; }));
 }
@@ -1909,13 +1920,41 @@ function sure(on) { $('sure').hidden = !on; if (on) appear($('sure')); $('fire')
 $('f-msg').onsubmit = async e => { e.preventDefault(); const id = openId, text = $('msg').value.trim(), sent = [...(packed[id] || [])]; if (!text && !sent.length || $('send').disabled) return; if (await ask(id === 'lead' ? 'ask' : 'message', { text }, $('send'), sent)) { if (id === openId || (drafts[id] || '').trim() === text) drafts[id] = ''; packed[id] = (packed[id] || []).filter(c => !sent.includes(c)); for (const c of sent) if (c.url) URL.revokeObjectURL(c.url); fillTray(); if (id === openId && $('msg').value.trim() === text) $('msg').value = ''; } };
 // Files for the next message, for each desk: picked, pasted or dropped. They are saved on this computer when the message is sent.
 let packed = {}; const takes = () => !DEMO && !PAST && state && state.attach;
-const plan5 = () => ((state && state.usage && state.usage.limits) || []).find(l => /^5-hour/.test(l.name));
+const thousands = n => n >= 1e6 ? +(n / 1e6).toFixed(2) + 'M' : +(n / 1000).toFixed(1) + 'k', heat = (el, n) => { el.style.setProperty('--used', Math.min(100, n) + '%'); el.classList.toggle('warm', n >= 75 && n < 90); el.classList.toggle('hot', n >= 90); }, effortName = e => ({ xhigh: 'Extra high' })[e] || e[0].toUpperCase() + e.slice(1);
+const contextOf = a => a.window ? `Context: ${thousands(a.context)} / ${thousands(a.window)} (${Math.round(a.context / a.window * 100)}%)` : `Context: ${thousands(a.context)} used`;
+const footOf = () => openId === 'lead' ? state.lead : agentOf(openId) || {};
 function fillFoot() {
-  if (!state || !openId || openId === 'hire') return; const a = openId === 'lead' ? state.lead : agentOf(openId) || {}, used = plan5(), n = state.lead.tasks || 0, cap = s => s && s !== 'xhigh' ? s[0].toUpperCase() + s.slice(1) : s ? 'Extra high' : '';
-  put($('f-where'), state.session.project || ''); $('f-folder').hidden = !state.session.project; put($('f-model'), (openId === 'lead' ? a.model : a.runs || cap(a.model)) || ''); put($('f-effort'), cap(a.effort));
-  $('f-used').hidden = !used || !!PAST; if (used) { $('f-used').style.setProperty('--used', used.used + '%'); $('f-used').title = `5-hour limit: ${Math.round(used.used)}% used`; $('f-used').setAttribute('aria-label', $('f-used').title); }
-  $('bg').hidden = !n || !!PAST || openId !== 'lead'; put($('bg'), `${n} background command${n === 1 ? '' : 's'} running`);
+  if (!state || !openId || openId === 'hire') return; const a = footOf(), lead = openId === 'lead', n = state.lead.tasks || 0, set = lead && !PAST && !!state.switch, big = s => s ? s[0].toUpperCase() + s.slice(1) : '', to = key => { const q = lead && asksOf('lead').filter(r => r.action === 'switch' && r[key] && pending(r)).pop(); return q && q[key]; };
+  put($('f-where'), state.session.project || ''); $('f-folder').hidden = !state.session.project; $('f-folder').disabled = $('f-local').disabled = false;
+  const model = to('model'), effort = to('effort'), name = model ? (state.switch.models.find(m => m[0] === model) || [0, model])[1] + '…' : (lead ? a.model : a.runs || big(a.model)) || '', how = effort ? effortName(effort) + '…' : a.effort ? effortName(a.effort) : '';
+  put($('f-model'), name); put($('f-effort'), how); $('f-model').classList.toggle('wait', !!model); $('f-effort').classList.toggle('wait', !!effort); $('f-model-b').hidden = !name; $('f-effort-b').hidden = !how; $('f-model-b').disabled = $('f-effort-b').disabled = lead && !set;
+  $('f-ctx').hidden = !a.context; if (a.context) { heat($('f-used'), a.window ? a.context / a.window * 100 : 0); if ($('f-ctx').title !== contextOf(a)) { $('f-ctx').title = contextOf(a); $('f-ctx').setAttribute('aria-label', contextOf(a)); } }
+  $('bg').hidden = !n || !!PAST || !lead; put($('bg'), `${n} background command${n === 1 ? '' : 's'} running`);
 }
+// The small windows above that bar: menus for the model and the effort, and what the context meter means.
+let popped = null;
+function unpop(back) { if (!popped) return; popped.setAttribute('aria-expanded', 'false'); if (back) popped.focus(); popped = null; $('pop').hidden = true; }
+function pop(btn, role, label, ...kids) {
+  if (popped === btn) return unpop(); unpop(); const box = $('pop'), right = btn.offsetLeft > $('foot').clientWidth / 2; popped = btn; btn.setAttribute('aria-expanded', 'true'); box.setAttribute('role', role); box.setAttribute('aria-label', label); box.replaceChildren(...kids); box.hidden = false;
+  box.style.left = right ? 'auto' : Math.max(0, Math.min(btn.offsetLeft, $('foot').clientWidth - box.offsetWidth)) + 'px'; box.style.right = right ? Math.max(0, Math.min($('foot').clientWidth - btn.offsetLeft - btn.offsetWidth, $('foot').clientWidth - box.offsetWidth)) + 'px' : 'auto'; const first = box.querySelector('[aria-checked=true]') || box.querySelector('button'); if (first) first.focus();
+}
+const line = (text, soft) => { const p = mk('p', text); if (soft) p.className = 'soft'; return p; };
+function choose(btn, key, label, options, now) {
+  if (openId !== 'lead') { $('d-re').open = true; $('d-re').scrollIntoView({ block: 'center' }); return $(key === 'model' ? 're-model' : 're-effort').focus({ preventScroll: true }); } // a running agent cannot change, only be replaced
+  pop(btn, 'menu', label, mk('h5', label), ...options.map(([v, name]) => { const b = mk('button', name); b.type = 'button'; b.setAttribute('role', 'menuitemradio'); b.setAttribute('aria-checked', v === now); b.onclick = () => { unpop(true); if (v !== now) ask('switch', { [key]: v }, btn); }; return b; }), line('Claude switches this chat as soon as it reads the request.', true));
+}
+$('f-model-b').onclick = () => choose($('f-model-b'), 'model', 'Model for this chat', state.switch ? state.switch.models : [], state.lead.modelId); $('f-effort-b').onclick = () => choose($('f-effort-b'), 'effort', 'Effort for this chat', state.switch ? state.switch.efforts.map(e => [e, effortName(e)]) : [], state.lead.effort);
+$('f-local').onclick = () => pop($('f-local'), 'dialog', 'Where Claude works', line('Local: Claude works with the files on this computer, not in the cloud.'));
+$('f-ctx').onclick = () => {
+  const a = footOf(), limits = openId === 'lead' && !PAST && state.usage && state.usage.limits || [], row = (name, says, n) => { const m = mk('i'), d = mk('div', mk('span', name), mk('span', says), m); d.className = 'lim'; m.className = 'meter'; heat(m, n); return d; };
+  pop($('f-ctx'), 'dialog', 'Context', a.window ? row('Context', `${thousands(a.context)} / ${thousands(a.window)} (${Math.round(a.context / a.window * 100)}%)`, a.context / a.window * 100) : line(contextOf(a)), line('How much of the conversation is in memory. When it is nearly full, older parts are summed up.', true), ...(limits.length ? [mk('h5', 'Plan'), ...limits.map(l => row(l.name, Math.round(l.used) + '%', l.used))] : []));
+};
+$('f-folder').onclick = async () => { try { await api('/api/folder', PAST ? { past: PAST } : {}); put($('say'), 'The folder is open.'); } catch (e) { pop($('f-folder'), 'dialog', 'Folder', line(e.message)); } };
+addEventListener('pointerdown', e => { if (popped && !$('pop').contains(e.target) && !popped.contains(e.target)) unpop(); });
+addEventListener('keydown', e => {
+  if (!popped) return; if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); return unpop(true); } if (e.key === 'Tab') return unpop();
+  const all = [...$('pop').querySelectorAll('button')], step = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (step && all.length) { e.preventDefault(); all[(all.indexOf(document.activeElement) + step + all.length) % all.length].focus(); }
+}, true);
 function fillTray() {
   const mine = packed[openId] || []; $('clip').hidden = !takes(); $('msg').required = !mine.length;
   $('tray').replaceChildren(...mine.map(c => { const x = mk('button', '×'), b = mk('span', c.url ? Object.assign(mk('img'), { src: c.url, alt: '' }) : sheet(c.file), mk('b', c.file.name), x); b.className = 'clip-on'; b.title = `${c.file.name} (${bytes(c.file.size)})`; x.type = 'button'; x.setAttribute('aria-label', 'Remove ' + c.file.name); x.onclick = () => { if (c.url) URL.revokeObjectURL(c.url); packed[openId] = packed[openId].filter(o => o !== c); fillTray(); $('msg').focus(); }; return b; }));
@@ -2058,6 +2097,7 @@ const PREFS = [
   ['suggest', 'Suggested messages', 'A gray suggestion in the message box that Tab fills in.'],
   ['others', 'News from other offices', 'A sign and a sound when Claude finishes in another chat.'],
   ['battery', 'Plan battery', 'What is left of your Claude plan, in the top bar.'],
+  ['pixels', 'Pixel-art cursor', 'The hand-drawn mouse pointer. Claude’s conversation always has the usual one.'],
   ['opens', 'Open by itself', 'Claude shows the office when it brings in agents.'],
 ];
 let everywhere = false, saves = 0; const rows = {};
@@ -2068,7 +2108,7 @@ function useSettings(s) { // from the office: other offices can change the share
 }
 function settle() {
   try { localStorage.officePrefs = JSON.stringify(prefs); } catch {}
-  document.body.classList.toggle('still', !pref('motion')); const v = pref('volume'); vol = v || vol || 60; muted = !v; fillSound(); fillPrefs();
+  cursors(); document.body.classList.toggle('still', !pref('motion')); const v = pref('volume'); vol = v || vol || 60; muted = !v; fillSound(); fillPrefs();
   if (state) { fuelKey = ''; fillFuel(state.usage); } if (!pref('others')) showElsewhere([]); if (openId === 'lead') showGuess(); redraw();
 }
 async function setPref(name, value, all = false) { // no value: this office follows the shared setting again

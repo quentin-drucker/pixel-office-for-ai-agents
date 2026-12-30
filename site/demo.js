@@ -69,6 +69,7 @@ window.OFFICE_DEMO = (() => {
   function settle(now) { // Claude carries out what was asked, a few seconds later
     for (const r of asks) {
       const age = now - r.at; r.status = age < 2 ? 'queued' : age < 5 ? 'seen' : 'done'; if (r.status !== 'done' || r.told) continue;
+      if (r.action === 'switch') { r.told = true; r.closed = now; if (r.model) runs.model = r.model; if (r.effort) runs.effort = r.effort; continue; }
       r.told = true; r.closed = now; const c = change[r.agent] ||= {}, a = all().find(x => x.id === r.agent);
       if (r.action === 'stop') { c.stopped = true; r.note = 'Stopped. A message wakes them up again.'; }
       if (r.action === 'fire') { c.fired = true; r.note = 'The desk is cleared.'; }
@@ -90,11 +91,13 @@ window.OFFICE_DEMO = (() => {
   const files = t => ROOM ? [] : all().filter(a => a.from < t).flatMap(a => [['menu.html', 'changed', 34, 6], ['order-form.js', 'new', 88, 0], ['price list.xlsx', 'read', 0, 0]].map(([name, how, plus, minus], i) => ({ agent: a.id, key: String(i), name, how, plus: plus && plus + a.seed % 9, minus, path: 'C:\\Projects\\harbor-street-bakery\\' + name, calls: [], t: T0 - 60 * (i + 1) })));
   const plan = (texts, n, spent = 60) => ({ intro: '', items: texts.map((text, i) => ({ text, status: i < n ? 'completed' : i === n ? 'in_progress' : 'pending', ...(i <= n && { spent: i < n ? spent : spent / 3 }) })) });
   const clock = (s, t, over) => ({ t, on: 'tools', over, turn: [s * .4, s * .6], all: [s * .4, s * .6] }); // made up as well
-  const lead = (r, now) => ({ activity: r.act ? { kind: r.act[0], text: r.act[1] } : null, last: r.act ? now : now - 900, resting: !r.act, model: 'Opus 5.6', effort: 'high', tasks: r.act ? 1 : 0 });
+  const lead = (r, now) => ({ activity: r.act ? { kind: r.act[0], text: r.act[1] } : null, last: r.act ? now : now - 900, resting: !r.act, model: MODELS.find(m => m[0] === runs.model)[1], modelId: runs.model, effort: runs.effort, context: 148200 + Math.floor((now - T0) * 40), window: 400000, tasks: r.act ? 1 : 0 });
+  const MODELS = [['claude-opus-5-6', 'Opus 5.6'], ['claude-sonnet-5-6', 'Sonnet 5.6'], ['claude-haiku-5-5', 'Haiku 5.5'], ['claude-fable-5-2', 'Fable 5.2']], runs = { model: 'claude-opus-5-6', effort: 'high' };
 
   return (path, body) => {
     const now = Date.now() / 1000, t = now - T0; settle(now);
     if (path === '/api/file') throw new Error('This is a demo with made-up files. In a real office, this opens the file on your computer.');
+    if (path === '/api/folder') throw new Error('This is a demo with a made-up folder. In a real office, this opens it on your computer.');
     if (path === '/api/codex') return { url: 'codex.html#k=demo&chat=demo-0' };
     if (path === '/api/setting') { const to = body.all ? set.all : set.here; if (body.value === null) delete to[body.name]; else to[body.name] = body.value; return structuredClone(set); }
     if (body) { if (path !== '/api/request') return { ok: true }; const r = { id: 'r' + asks.length, note: '', text: '', status: 'queued', ...body, at: now }; const a = all().find(x => x.id === r.agent); if (r.action === 'message' && a) r.answer = answerFor(a, r.text); if (r.action === 'fire' && a && live(a, a.id, t, now).status === 'done') { (change[a.id] ||= {}).fired = true; r.status = 'done'; r.told = true; r.closed = now; r.at = now - 60; } asks.push(r); return { id: r.id }; }
@@ -103,7 +106,7 @@ window.OFFICE_DEMO = (() => {
     if (path === '/api/history') return { history: old };
     const past = PAST && old.find(e => e.id === PAST);
     if (path === '/api/state') return past ? { session: { id: past.id, project: past.project, title: past.title }, listening: false, now, past: true, lead: { activity: null, last: past.last, resting: true }, agents: past.agents, requests: [] }
-      : { session: { id: 'demo-' + ROOM, project: room.project, title: room.title }, codex: codex(now), listening: true, now, usage: { t: now - 20, limits: [{ name: '5-hour limit', used: 38, resets: T0 + 9400 }, { name: 'Weekly, all models', used: 21, resets: T0 + 300000 }] }, lead: { ...lead(room, now), clock: clock(260 + t, now) }, agents: all().filter(a => a.from < t).map(a => live(a, a.id, t, now)), requests: asks };
+      : { session: { id: 'demo-' + ROOM, project: room.project, title: room.title }, codex: codex(now), listening: true, switch: { models: MODELS, efforts: ['low', 'medium', 'high', 'xhigh', 'max'] }, now, usage: { t: now - 20, limits: [{ name: '5-hour limit', used: 38, resets: T0 + 9400 }, { name: 'Weekly, all models', used: 21, resets: T0 + 300000 }] }, lead: { ...lead(room, now), clock: clock(260 + t, now) }, agents: all().filter(a => a.from < t).map(a => live(a, a.id, t, now)), requests: asks };
     if (path === '/api/pictures') return { pictures: past ? [] : pictures(t), files: past ? [] : files(t) };
     if (path.startsWith('/api/changes')) return { more: 0, changes: [{ t: T0 - 90, how: '', parts: [{ old: 12, new: 12, lines: [' <section id="menu">', '-  <h2>Our Products</h2>', '+  <h2>Fresh today</h2>', '+  <p>Baked every morning from 5 o\'clock.</p>', '   <ul class="cakes">'] }] }] };
     if (path.startsWith('/api/picture?') || path.startsWith('/api/media?')) return { url: sketch(+path.match(/key=(\d+)/)[1]) };

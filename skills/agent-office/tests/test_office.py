@@ -459,6 +459,8 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) if sys.version_info
         check("a big file arrives whole", (kept / SID / ids[1] / "notes é.txt").stat().st_size == 3_000_000)
         check("a file that is too big is refused", send("/api/upload?name=a", b"x", **{"Content-Length": "100000001"})[0] == 400 and len(list((kept / SID).iterdir())) == 4)
         check("only files that were attached can be sent", all(send("/api/request", {"action": "ask", "text": "x", "files": f})[0] == 400 for f in (["../" + ids[0]], ["f" * 16], [5], "x", [ids[0]] * 11)))
+        refused = [send("/api/request", {"action": "switch", **b})[0] for b in ({}, {"model": "gpt"}, {"model": "opus"}, {"effort": "huge"}, {"effort": ["low"]})]
+        check("the chat can only be switched to a known model or effort", refused == [400] * 5, refused)
         check("a message can be only a file", send("/api/request", {"action": "ask", "files": ids[:2]})[0] == 200)
         ear = run("listen")
         line = json.loads(ear.communicate(timeout=20)[0].split("OFFICE REQUEST ")[1])
@@ -587,6 +589,9 @@ with tempfile.TemporaryDirectory() as tmp:  # the history and the shared convers
     check("an odd record does not hide a good one", [(x["call"], x.get("blocked", False)) for x in way.flow[-1]["steps"]] == [("", False), ("c6", True)], way.flow[-1])
     safe = [office.safe_name(n) for n in ("NUL .a.txt", "COM¹.txt", "conout$.txt", "🌍" * 100 + ".txt", "console.txt")]
     check("no attached file gets a name that a system keeps for itself", [n[0] for n in safe[:3]] == ["_"] * 3 and len(safe[3].encode()) < 200 and safe[3].endswith(".txt") and safe[4] == "console.txt", safe)
+    way.add(json.loads(rec("assistant", [{"type": "text", "text": "x"}], model="claude-opus-5-6", stop_reason="end_turn", usage={"input_tokens": 2, "cache_read_input_tokens": 292637, "cache_creation_input_tokens": 150, "output_tokens": 570})))
+    way.add(json.loads(rec("assistant", [{"type": "text", "text": "x"}], model="<synthetic>", stop_reason="end_turn", usage={"input_tokens": 0, "output_tokens": "odd"})))
+    check("the context meter counts what the last request held", (way.context, way.model_id) == (292789, "claude-opus-5-6"), (way.context, way.model_id))
     check("background commands are counted until they end", (running, way.tasks) == ({"b1": True, "b2": True}, {"b1": False, "b2": True}), way.tasks)
     (sent / "PROJECTS.md").write_text("x", encoding="utf-8")
     found = [office.as_shown(m) for m in office.linked("[a](PROJECTS.md:42) [b](https://x.example/a.md) [c](run.exe) [d](javascript:a.md)", (str(sent),))]
