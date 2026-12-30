@@ -247,7 +247,7 @@ aside .btn:not(.go, .no, #close) { background: #4a4354; } aside .btn:not(.go, .n
 .card[data-news] { background: #4a3f2a; } .card[data-news] .now::before { color: #2f2438; } #notice { background: #46385f; color: #f4efe6; }
 .pic { background: #1b191e; } ::-webkit-scrollbar-track { background: #1b191e; } ::-webkit-scrollbar-thumb { background: #6a5f76; border-color: #1b191e; } ::-webkit-scrollbar-thumb:hover { background: #8a7d98; }
 /* The conversation and its message box look like the Claude desktop app in dark mode. Its own typeface is not free to copy, so a computer without it shows Segoe UI or the system's. */
-#s-chat, #s-chat ~ :is(#s-plan, #live), #quick, #f-msg { --d-bg: #191919; --d-up: #1f1f1f; --d-text: #ffffffed; --d-soft: #ffffff91; --d-line: #ffffff1a; --d-wash: #ffffff0d; --d-blue: #84b9f3; margin: 0 -16px; background: var(--d-bg); color: var(--d-text); font: 14px/20px "Anthropic Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color-scheme: dark; }
+#s-chat, #s-chat ~ :is(#s-plan, #live), #bg, #quick, #f-msg { --d-bg: #191919; --d-up: #303030; --d-text: #efefef; --d-soft: #9c9c9c; --d-line: #ffffff1a; --d-wash: #ffffff0d; --d-blue: #7babeb; --d-pad: max(clamp(16px, 6.5%, 52px), calc(50% - 370px)); margin: 0 -16px; background: var(--d-bg); color: var(--d-text); font: 14px/20px "Anthropic Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color-scheme: dark; }
 #s-chat, #s-chat[hidden] ~ #s-plan, #s-chat[hidden] + #quick, #s-chat[hidden] ~ #s-plan[hidden] ~ #quick { margin-top: auto; } #panel > :is(.end, #d-story, #f-hire) { margin-bottom: 18px; }
 :is(#s-chat, #quick, #f-msg) :focus-visible { outline: 2px solid var(--d-blue); outline-offset: 2px; box-shadow: none; }
 #s-chat > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 12px 9px 16px; border: 0; border-bottom: 1px solid var(--d-line); background: var(--d-bg); color: var(--d-text); font-size: 14px; font-weight: 600; box-shadow: none; } #s-chat > summary:hover { background: var(--d-up); }
@@ -257,10 +257,18 @@ aside .btn:not(.go, .no, #close) { background: #4a4354; } aside .btn:not(.go, .n
 #s-chat:not([open]) > summary { padding: 12px 12px 12px 13px; border-left: 3px solid #d97757; background: #2a211d; } #s-chat:not([open]) > summary:hover { background: #35281f; } #s-chat:not([open]) > summary::after { content: "Open chat"; padding: 8px 16px 9px; border-color: transparent; background: #d97757; color: #1f1410; font-size: 14px; font-weight: 700; } #s-chat:not([open]) > summary:hover::after { background: #ec9273; color: #1f1410; }
 #s-chat[open] > summary::after { border-color: #d9775799; color: #f0a78d; } #s-chat[open] > summary:hover::after { border-color: #d97757; background: #d97757; color: #1f1410; }
 #s-chat > #older:not([hidden]) { display: block; margin: 14px auto 0; cursor: var(--c-hand, pointer); }
-#s-chat > #chat { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 14px 16px 18px; border: 0; list-style: none; }
+#s-chat > #chat { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 18px var(--d-pad) 22px; border: 0; list-style: none; }
 #chat > li { max-width: 100%; overflow-wrap: anywhere; } #chat .me { align-self: flex-end; max-width: 85%; padding: 8px 12px; border-radius: 12px; background: var(--d-wash); white-space: pre-wrap; }
 #chat time { display: block; margin-bottom: 2px; font-size: 12px; line-height: 16px; color: var(--d-soft); } #chat .sys { font-size: 13px; color: var(--d-soft); } #chat .wait { color: var(--d-soft); } #chat .wait::before { content: "✻"; margin-right: 8px; color: #d97757; }
-#chat .doc { line-height: 22px; } #chat .doc > :first-child { margin-top: 0; } #chat .doc h4 { font-size: 15px; font-weight: 600; } #chat .doc li > i { color: var(--d-soft); } #chat .doc :is(td, th) { border-color: var(--d-line); }
+#chat .doc { line-height: 22px; } #chat .doc > :is(p, ul, table, pre, blockquote) { margin-top: 12px; } #chat .doc > h4 { margin-top: 16px; } #chat .doc li { gap: 14px; padding-left: 12px; margin-top: 5px; }
+.doc blockquote { margin: 10px 0 0; padding: 1px 0 1px 14px; border-left: 4px solid #a79bb0; color: var(--soft); } .doc blockquote > :first-child { margin-top: 0; } #chat blockquote { border-color: #2f3030; color: var(--d-soft); }
+#chat :is(.web, .file) { color: var(--d-blue); text-decoration: none; border-bottom: 1px solid #40536d; } #chat :is(.web, .file):hover { border-color: currentColor; } #chat .web::after { content: none; }
+/* What Claude did between two messages: one gray line, with the pictures it looked at. */
+#chat .did { color: var(--d-soft); } .did > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 24px; } .did .sum { min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: var(--c-hand, pointer); } .did .sum b { color: var(--d-text); font-weight: 400; } .did .sum::after { content: "›"; display: inline-block; margin-left: 8px; font-size: 17px; line-height: 14px; transition: transform .15s; } .did .sum[aria-expanded=true]::after { transform: rotate(90deg); } .did .sum:hover { color: var(--d-text); }
+.did .seen { flex: none; display: flex; gap: 5px; } #chat .did .pic { width: 34px; height: 24px; } .did ol { margin: 6px 0 0; padding: 2px 0 2px 14px; border-left: 1px solid var(--d-line); list-style: none; font-size: 13px; } .did ol li { padding: 2px 0; }
+#bg { padding: 14px var(--d-pad) 4px; font-size: 14px; color: var(--d-soft); } #bg[hidden] { display: none; }
+#foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 26px; padding: 8px 4px 0; color: var(--d-text); font-size: 13px; } #foot > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; } #foot svg { flex: none; } #f-folder { max-width: 45%; } #f-folder b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #foot b { font-weight: 400; } #f-runs { margin-left: auto; } #f-effort { color: var(--d-soft); }
+#f-used { flex: none; display: block; width: 24px; height: 9px; border: 1.5px solid #474747; border-radius: 9px; background: linear-gradient(90deg, #437ed8 var(--used, 0%), #474747 0); } #chat .doc > :first-child { margin-top: 0; } #chat .doc h4 { font-size: 15px; font-weight: 600; } #chat .doc li > i { color: inherit; } #chat .doc :is(td, th) { border-color: var(--d-line); }
 #chat :is(code, pre) { background: #ffffff14; border-radius: 5px; font-family: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; } #chat pre { padding: 10px 12px; border-radius: 8px; } 
 #chat .fresh { display: flex; align-items: center; gap: 10px; color: #e58a6c; font-size: 12px; font-weight: 600; line-height: 16px; } #chat .fresh::before, #chat .fresh::after { content: ""; height: 6px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='6'%3E%3Cpath d='M0 3q3-4 6 0t6 0' fill='none' stroke='%23d97757' stroke-width='1.6'/%3E%3C/svg%3E") repeat-x left center; } #chat .fresh::before, #chat .fresh::after { flex: 1; }
 #chat :is(.there, .ref) { background: #257de01f; color: var(--d-blue); border-radius: 6px; box-shadow: none; } #chat button:is(.there, .ref):hover { background: #257de040; } #chat .there small { background: #ffffff1a; color: var(--d-text); border-radius: 4px; } #chat .pic { box-shadow: 0 0 0 1px var(--d-line); border-radius: 4px; }
@@ -269,24 +277,26 @@ aside .btn:not(.go, .no, #close) { background: #4a4354; } aside .btn:not(.go, .n
 .clip { display: block; width: 100%; } .clip.video video { display: block; width: 100%; height: 240px; background: #000; border-radius: 8px; } .clip audio { display: block; width: 100%; height: 40px; } .clip small { display: block; margin-top: 3px; color: var(--d-soft); font-size: 12px; }
 .sent-file { display: flex; align-items: center; gap: 10px; max-width: 100%; padding: 8px 12px 8px 8px; border: 1px solid var(--d-line); border-radius: 8px; background: var(--d-wash); color: var(--d-text); text-align: left; } button.sent-file { cursor: var(--c-hand, pointer); } button.sent-file:hover { border-color: var(--d-blue); } .sent-file > span:last-child { min-width: 0; } .sent-file :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sent-file b { font-size: 13px; font-weight: 600; } .sent-file small { color: var(--d-soft); font-size: 12px; }
 /* Claude's checklist and current step, under the latest message. */
-#s-chat ~ #s-plan { padding: 10px 16px 0; } #s-chat ~ #s-plan > summary { position: static; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px 8px 14px; border: 1px solid var(--d-line); border-radius: 12px; background: var(--d-up); color: var(--d-text); font-size: 13px; font-weight: 600; box-shadow: none; } #s-chat ~ #s-plan[open] > summary { border-bottom-color: transparent; border-radius: 12px 12px 0 0; } #s-chat ~ #s-plan > summary:hover { background: #262626; }
+#s-chat ~ #s-plan { padding: 10px var(--d-pad) 0; } #s-chat ~ #s-plan > summary { position: static; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px 8px 14px; border: 1px solid var(--d-line); border-radius: 12px; background: #1f1f1f; color: var(--d-text); font-size: 13px; font-weight: 600; box-shadow: none; } #s-chat ~ #s-plan[open] > summary { border-bottom-color: transparent; border-radius: 12px 12px 0 0; } #s-chat ~ #s-plan > summary:hover { background: #262626; }
 #s-chat ~ #s-plan > summary::after { flex: none; margin: 0; padding: 1px 8px 2px; border-radius: 6px; background: none; color: var(--d-soft); font-size: 12px; font-weight: 500; } #s-chat ~ #s-plan > summary:hover::after { background: var(--d-wash); color: var(--d-text); }
-#s-chat ~ #s-plan > #plan { padding: 0 14px 8px; border: 1px solid var(--d-line); border-top: 0; border-radius: 0 0 12px 12px; background: var(--d-up); } #s-chat ~ #s-plan #plan-list li { padding: 4px 0; color: var(--d-soft); } #s-chat ~ #s-plan #plan-list .in_progress { color: var(--d-text); font-weight: 600; } #s-chat ~ #s-plan #plan-list li::before { border-radius: 5px; box-shadow: inset 0 0 0 1.5px #ffffff4d; } #s-chat ~ #s-plan #plan-list .completed::before { box-shadow: none; } #s-chat ~ #s-plan #plan-list .in_progress::before { background: #d97757; box-shadow: inset 0 0 0 1.5px #d97757, inset 0 0 0 5px var(--d-up); } #s-chat ~ #s-plan time { color: var(--d-soft); font-size: 12px; }
-#s-chat ~ #live { align-items: center; padding: 10px 18px 2px; color: var(--d-soft); font-size: 13px; } #s-chat ~ #live i { width: auto; height: auto; background: none; animation: none; color: #d97757; font-style: normal; } #s-chat ~ #live i::before { content: "✻"; } #s-chat ~ #live time { color: var(--d-soft); } #s-chat[open]:has(.wait) ~ #live { display: none; } /* the conversation already says it */
-#quick { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 16px 4px; } #quick:empty { display: none; } #quick button { border: 1px solid var(--d-line); border-radius: 999px; padding: 4px 12px 5px; background: none; color: var(--d-soft); font-size: 13px; cursor: var(--c-hand, pointer); } #quick button:hover { background: var(--d-wash); color: var(--d-text); }
-#f-msg { container-type: inline-size; position: sticky; bottom: 0; z-index: 2; padding: 8px 12px 12px; }
-#composer { border: 1px solid var(--d-line); border-radius: 14px; background: var(--d-up); } #composer:focus-within { border-color: #ffffff40; }
-#msg { min-height: 42px; padding: 11px 14px 4px; border: 0; background: none; color: var(--d-text); } #msg:not([style*=height]) { max-height: min(30vh, 260px); } #msg:focus-visible { outline: none; } #msg::placeholder { color: #ffffff91; opacity: 1; }
-#tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 4px 8px 8px; } #go { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-#f-msg :is(.mic, #use, #chat-app) { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 9px; border: 0; border-radius: 8px; background: none; color: var(--d-soft); font-size: 13px; font-weight: 500; line-height: 1; white-space: nowrap; box-shadow: none; cursor: var(--c-hand, pointer); } #f-msg :is(.mic, #use):hover { background: var(--d-wash); color: var(--d-text); }
-#f-msg #tools .mic[aria-pressed=true] { background: #d977572e; color: #f0a78d; } #f-msg .mic svg { width: 13px; height: 16px; } #f-msg kbd { margin: 0; padding: 0 5px; border-radius: 4px; background: #ffffff14; color: inherit; font-size: 11px; line-height: 18px; box-shadow: none; }
-#f-msg #chat-app { background: #257de01f; color: var(--d-blue); } #f-msg #chat-app:hover { background: #257de040; } #f-msg [hidden] { display: none !important; }
+#s-chat ~ #s-plan > #plan { padding: 0 14px 8px; border: 1px solid var(--d-line); border-top: 0; border-radius: 0 0 12px 12px; background: #1f1f1f; } #s-chat ~ #s-plan #plan-list li { padding: 4px 0; color: var(--d-soft); } #s-chat ~ #s-plan #plan-list .in_progress { color: var(--d-text); font-weight: 600; } #s-chat ~ #s-plan #plan-list li::before { border-radius: 5px; box-shadow: inset 0 0 0 1.5px #ffffff4d; } #s-chat ~ #s-plan #plan-list .completed::before { box-shadow: none; } #s-chat ~ #s-plan #plan-list .in_progress::before { background: #d97757; box-shadow: inset 0 0 0 1.5px #d97757, inset 0 0 0 5px #1f1f1f; } #s-chat ~ #s-plan time { color: var(--d-soft); font-size: 12px; }
+#s-chat ~ #live { align-items: center; padding: 10px var(--d-pad) 2px; color: var(--d-soft); font-size: 13px; } #s-chat ~ #live i { width: auto; height: auto; background: none; animation: none; color: #d97757; font-style: normal; } #s-chat ~ #live i::before { content: "✻"; } #s-chat ~ #live time { color: var(--d-soft); } #s-chat[open]:has(.wait) ~ #live { display: none; } /* the conversation already says it */
+#quick { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px var(--d-pad) 4px; } #quick:empty { display: none; } #quick button { border: 1px solid var(--d-line); border-radius: 999px; padding: 4px 12px 5px; background: none; color: var(--d-soft); font-size: 13px; cursor: var(--c-hand, pointer); } #quick button:hover { background: var(--d-wash); color: var(--d-text); }
+#f-msg { container-type: inline-size; position: sticky; bottom: 0; z-index: 2; padding: 8px max(12px, calc(var(--d-pad) - 12px)) 10px; }
+#composer { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 2px; padding: 4px 6px; border: 1px solid #3d3d3d; border-radius: 12px; background: var(--d-up); } #composer:focus-within { border-color: #ffffff40; }
+#tray { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 4px; } #tray:empty { display: none; } #tray .clip-on { position: relative; display: flex; align-items: center; gap: 8px; height: 56px; max-width: 100%; padding: 0 30px 0 8px; border: 1px solid var(--d-line); border-radius: 8px; background: var(--d-wash); color: var(--d-text); font-size: 13px; overflow: hidden; } #tray img { width: 56px; height: 54px; margin-left: -8px; object-fit: cover; } #tray b { min-width: 0; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+#tray button { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: #000000a6; color: #fff; font-size: 15px; line-height: 20px; cursor: var(--c-hand, pointer); } #tray button:hover { background: var(--stop); } #composer.over { border-color: var(--d-blue); background: #257de01f; }
+#msg { flex: 1 1 0; min-width: 0; min-height: 38px; padding: 8px 6px; line-height: 22px; border: 0; background: none; color: var(--d-text); } #msg:not([style*=height]) { max-height: min(30vh, 260px); } #msg:focus-visible { outline: none; } #msg::placeholder { color: #a3a3a3; opacity: 1; }
+#tools { display: contents; } #composer :is(.mic, #clip, #use, #send) { margin-bottom: 3px; } #f-msg .mic span { display: none; } #f-msg .mic[aria-pressed=true] span { display: inline; } #f-msg .mic kbd { display: none; } #f-msg :is(#clip, .mic) { color: var(--d-text); } #f-msg #use-say { display: none; }
+#f-msg :is(.mic, #use, #chat-app, #clip) { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 9px; border: 0; border-radius: 8px; background: none; color: var(--d-soft); font-size: 13px; font-weight: 500; line-height: 1; white-space: nowrap; box-shadow: none; cursor: var(--c-hand, pointer); } #f-msg :is(.mic, #use, #clip):hover { background: var(--d-wash); color: var(--d-text); }
+#f-msg #tools .mic[aria-pressed=true] { background: #d977572e; color: #f0a78d; } #f-msg .mic svg { width: 17px; height: 17px; } #f-msg kbd { margin: 0; padding: 0 5px; border-radius: 4px; background: #ffffff14; color: inherit; font-size: 11px; line-height: 18px; box-shadow: none; }
+#f-msg #chat-app { height: 24px; background: #257de01f; color: var(--d-blue); } #f-msg #chat-app:hover { background: #257de040; } #f-msg [hidden] { display: none !important; }
 #send { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; height: 32px; padding: 0 7px; border: 0; border-radius: 8px; background: #d97757; color: #191919; font-size: 13px; font-weight: 600; cursor: var(--c-hand, pointer); } #send:hover { background: #e58a6c; } #send:disabled { opacity: .5; } #send-say:empty { display: none; }
 #voice { display: flex; width: fit-content; margin: 7px 0 5px; padding: 2px; background: #00000059; border-radius: 8px; } #voice button { border: 0; padding: 4px 11px; border-radius: 6px; background: none; color: #ffffffa8; font: inherit; font-weight: 600; cursor: var(--c-hand, pointer); } #voice button:hover:not(:disabled) { color: #fff; } #voice button[aria-pressed=true] { background: #ffffff26; color: #fff; } #voice button:disabled { opacity: .45; cursor: var(--c-no, not-allowed); } #heard small { display: block; font-size: 12.5px; line-height: 1.4; color: #ffffffa8; }
 #f-msg #heard { order: 9; flex: 1 0 100%; margin: 4px 0 0; background: #ffffff0d; color: var(--d-text); border-left: 0; border-radius: 8px; font-size: 13px; }
 #panel { display: flex; flex-direction: column; padding-bottom: 0; scroll-padding: 118px 0 calc(var(--dock, 0px) + 12px); } #panel > * { flex: none; } #panel[data-mode=hire]::after, .past #panel::after { content: ""; flex: none; height: 22px; }
 #panel:not([data-mode=lead]) #chat-app { display: none; }
-@container (max-width: 540px) { #f-msg #tools :is(#use, .mic kbd) { display: none; } }
+@container (max-width: 420px) { #f-msg #use { display: none; } }
 aside:not([data-mode=agent]) .a-only, aside[data-mode=hire] .no-hire, aside:not([data-mode=hire]) .h-only { display: none !important; }
 .glance { margin-top: 14px; padding: 11px 14px 13px; background: #fff; border-left: 6px solid #6b7fa8; }
 .glance.done { border-color: #4f8a63; } .glance.stopped { border-color: #8d8093; }
@@ -370,6 +380,7 @@ details[open] > summary { box-shadow: 0 -14px var(--paper); } details[open] > su
     <div class="glance no-hire" id="glance"><b id="p-head"></b><p id="p-now"></p><p class="job" id="p-job"></p><p id="p-time"></p></div>
     <details id="s-plan" class="no-hire" hidden><summary id="h-plan">Checklist</summary><div id="plan"><p id="plan-intro"></p><ul id="plan-list"></ul></div></details>
     <div id="live" class="no-hire" hidden><i></i><span id="live-text"></span><time id="live-time"></time></div>
+    <p id="bg" class="l-only" hidden></p>
     <details id="s-report" hidden><summary id="h-report">Read the full report</summary><div class="doc" id="p-report"></div></details>
     <details id="s-log" class="no-hire" hidden><summary id="h-log">Latest steps</summary><button type="button" id="more" hidden></button><ol id="log" aria-labelledby="h-log"></ol></details>
     <form id="f-hire" class="h-only"><label for="hi-text">What should they do?</label><textarea id="hi-text" rows="4" required maxlength="4000" placeholder="For example: check every link in the README and list the broken ones."></textarea>
@@ -396,9 +407,9 @@ details[open] > summary { box-shadow: 0 -14px var(--paper); } details[open] > su
     </div>
     <details id="s-chat" hidden><summary id="h-chat"><span><b id="h-said">Conversation</b><small id="h-last"></small></span></summary><button type="button" id="older" hidden></button><ol id="chat" aria-labelledby="h-said" aria-live="polite"></ol></details>
     <div id="quick" class="no-hire"></div>
-    <form id="f-msg" class="no-hire"><label for="msg" id="l-msg" class="sr">Send a message</label><div id="composer"><textarea id="msg" rows="1" required maxlength="4000"></textarea>
-      <div id="tools"><button type="button" class="mic" aria-pressed="false" title="Voice typing: Ctrl+D, or T when you are not in a text box"><svg viewBox="0 0 11 14" width="17" height="21" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h3v1h1v6h-1v1h-3v-1h-1v-6h1zM1 5h1v4h1v1h5v-1h1v-4h1v5h-1v1h-3v2h2v1h-5v-1h2v-2h-3v-1h-1z"/></svg><span>Talk</span> <kbd>Ctrl+D</kbd></button> <button type="button" id="use" hidden><kbd>Tab</kbd> <span id="use-say">fills in the gray suggestion</span></button>
-      <span id="go"><button type="button" id="chat-app" class="l-only" title="Opens this chat in the Claude desktop app" hidden><span>Open this chat</span><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M4 2h6v6M10 2 2.5 9.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><button id="send" title="Send (Enter). Shift+Enter starts a new line."><span id="send-say"></span><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 13.5v-11M3.2 7.2 8 2.4l4.8 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></div></div></form>
+    <form id="f-msg" class="no-hire"><label for="msg" id="l-msg" class="sr">Send a message</label><div id="composer"><div id="tray" role="group" aria-label="Attached files"></div><button type="button" id="clip" title="Attach files. You can also paste or drop them here." aria-label="Attach files" hidden><svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true"><path d="M8 2.2v11.6M2.2 8h11.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><input type="file" id="pick" multiple hidden><textarea id="msg" rows="1" required maxlength="4000"></textarea>
+      <div id="tools"><button type="button" id="use" hidden><kbd>Tab</kbd> <span id="use-say">fills in the gray suggestion</span></button> <button type="button" class="mic" aria-label="Talk" aria-pressed="false" title="Voice typing: Ctrl+D, or T when you are not in a text box"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8a2.2 2.2 0 0 0-2.2 2.2v4a2.2 2.2 0 0 0 4.4 0V4A2.2 2.2 0 0 0 8 1.8zM3.5 7.6a4.5 4.5 0 0 0 9 0M8 12.2v2.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>Talk</span> <kbd>Ctrl+D</kbd></button> <button id="send" title="Send (Enter). Shift+Enter starts a new line."><span id="send-say"></span><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 13.5v-11M3.2 7.2 8 2.4l4.8 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
+      <div id="foot"><span id="f-folder" title="The folder this chat works in"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M1.8 12V4.2c0-.6.4-1 1-1h3.4l1.6 1.7h5.4c.6 0 1 .4 1 1V12c0 .6-.4 1-1 1H2.800c-.6 0-1-.4-1-1z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><b id="f-where"></b></span><span title="Claude works on this computer"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.500 10V4.300c0-.6.4-1 1-1h7c.6 0 1 .4 1 1V10M1.800 10h12.400v1.700c0 .6-.4 1-1 1H2.800c-.6 0-1-.4-1-1z" fill="none" stroke="currentColor" stroke-width="1.300"/></svg><b>Local</b></span><button type="button" id="chat-app" class="l-only" title="Opens this chat in the Claude desktop app" hidden><span>Open this chat</span><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M4 2h6v6M10 2 2.5 9.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><span id="f-runs" title="Change these in the chat"><b id="f-model"></b><b id="f-effort"></b></span><i id="f-used" role="img" hidden></i></div></form>
   </aside>
 </div>
 <dialog id="leave" class="win" aria-labelledby="l-title"><div class="v-top"><div><h2 id="l-title" class="v-name">Close this office?</h2></div><button type="button" class="btn v-close" id="l-close" aria-label="Keep the office open">×</button></div>
@@ -1438,7 +1449,7 @@ async function api(path, body) {
   if (DEMO) return (window.OFFICE_DEMO || demo)(path, body); // a site can bring its own made-up office
   if (PAST && !body && /state|agent|picture|media/.test(path)) path += (path.includes('?') ? '&' : '?') + 'past=' + encodeURIComponent(PAST);
   await prove();
-  const r = await fetch(path, { method: body ? 'POST' : 'GET', cache: 'no-store', signal: AbortSignal.timeout({ '/api/usage': 40000, '/api/codex': 30000, '/api/media': 60000 }[path.split('?')[0]] || 8000), headers: { 'X-Office-Key': KEY, ...(body && { 'Content-Type': 'application/json' }) }, body: body && JSON.stringify(body) });
+  const raw = body instanceof Blob, r = await fetch(path, { method: body ? 'POST' : 'GET', cache: 'no-store', signal: AbortSignal.timeout({ '/api/upload': 120000, '/api/usage': 40000, '/api/codex': 30000, '/api/media': 60000 }[path.split('?')[0]] || 8000), headers: { 'X-Office-Key': KEY, ...(body && { 'Content-Type': raw ? 'application/octet-stream' : 'application/json' }) }, body: raw ? body : body && JSON.stringify(body) });
   if (r.ok && /^(image|video|audio)/.test(r.headers.get('Content-Type'))) return { url: URL.createObjectURL(await r.blob()) }; const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'The office could not take that request.'); return j;
 }
 const pending = r => r.status === 'queued' || r.status === 'seen';
@@ -1456,7 +1467,7 @@ function addDesk(a, walkIn) {
   const look = lookOf(a.seed), tag = mk('div', 'out', mk('span', 'talk'), mk('b')); tag.hidden = true; tag.setAttribute('aria-hidden', 'true'); tag.onclick = el.onclick = () => openPanel(a.id); el.style.setProperty('--shirt', look.cloth[1]); $('room').append(el, tag);
   people.set(a.id, { a, el, tag, look, says: '', seated: !walkIn, enter: walkIn ? Date.now() / 1000 : 0, leave: 0 }); dirty = true;
 }
-const drafting = () => ear || $('msg').value || $('re-text').value || $('hi-text').value || Object.values(drafts).some(Boolean);
+const drafting = () => ear || $('msg').value || $('re-text').value || $('hi-text').value || Object.values(drafts).some(Boolean) || Object.values(packed).some(c => c.length);
 function show(s) {
   if (state && s.page !== state.page && !drafting() && !moved()) return location.reload(); // the page was updated
   const first = !state; state = s; clockSkew = s.now - Date.now() / 1000; fillFuel(s.usage); closed = false; showWork(s);
@@ -1548,24 +1559,27 @@ function chatOnly(text, why) { // works only where the chat runs: say so, and go
 }
 const only = (to, text) => /^#terminal\//.test(to) ? chatOnly(text, 'This opens a terminal tab.') : /^#local_/.test(to) ? chatOnly(text, 'This opens another chat.') : /^#|^(?![a-z]:[\\/])[a-z][\w+.-]*:/i.test(to) ? null : chatOnly(text, 'This file can be opened from the chat: ' + undo(to) + '.');
 const undo = s => { try { return decodeURIComponent(s); } catch { return s; } };
-function inline(s) {
-  const out = []; let at = 0;
+function inline(s, within = false) {
+  const mine = telling && telling.who === 'me', say = (x, more) => tint(mine ? x : curl(x, within || more)); const out = []; let at = 0;
   for (const m of s.matchAll(INLINE)) {
-    out.push(...tint(s.slice(at, m.index))); at = m.index + m[0].length;
+    out.push(...say(s.slice(at, m.index), at > 0)); at = m.index + m[0].length;
     if (m[6]) out.push(picRef(m[6]) || m[6]);
     else if (m[1]) out.push(mk('strong', ...inline(m[1])));
     else if (m[4]) { const says = m[3] || shorten(undo(m[4])), f = webLink(m[4], tint(says)) || mediaRef(m[4], tint(says), m[0][0] === '!') || fileRef(undo(m[4])) || fileRef(says) || only(m[4], tint(says)); out.push(...(f ? [f] : tint(says))); }
     else if (/^http/i.test(m[5])) { const full = m[5].replace(/[.;:!?'"*]+$/, ''); out.push(webLink(full, shorten(full)) || shorten(full), m[5].slice(full.length)); }
     else { const full = m[2] || m[5], ref = picRef(shorten(full)); if (ref) { out.push(ref); continue; } const f = fileRef(full), e = mk(m[2] ? 'code' : 'span', ...(f ? [f] : tint(shorten(full)))); if (e.textContent !== full) e.title = full; out.push(e); }
   }
-  return [...out, ...tint(s.slice(at))];
+  return [...out, ...say(s.slice(at), at > 0)];
 }
+// Curly quotation marks and apostrophes, as in the app. Code keeps its own.
+const curl = (s, inside) => s.replace(/(^|[\s([{—–“‘/])(["'])|(["'])/g, (all, before, open, shut, at) => open && !(inside && !before && !at) ? before + (open === '"' ? '“' : /^\d0s/.test(s.slice(at + all.length)) ? '’' : '‘') : (before || '') + ((open || shut) === '"' ? '”' : '’'));
 const isTable = l => /^\s*\|.*\|\s*$/.test(l), ITEM = /^(\s*)([-*•]|\d+[.)])\s+(.*)$/;
-function doc(text) {
+function doc(text, depth = 0) {
   const out = [], lines = text.split(/\r?\n/); let list = null, para = null;
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i], item = l.match(ITEM), head = l.match(/^\s*#{1,6}\s+(.*)$/) || l.match(/^\s*\*\*([^*]+)\*\*:?\s*$/);
     if (/^\s*```/.test(l)) { const code = []; while (++i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i]); out.push(mk('pre', ...tint(code.join('\n')))); if (/^\s*```\s*(powershell|pwsh|ps1|bash|sh|shell|cmd|console)\b/i.test(l)) { const go = chatOnly('Run this command', 'Commands run from the chat, not from the office.'); if (go) out.push(mk('p', go)); } list = para = null; }
+    else if (/^\s*>/.test(l)) { const said = [], bare = x => x.replace(depth > 4 ? /^[\s>]+/ : /^\s*> ?/, ''); while (i < lines.length && /^\s*>/.test(lines[i])) said.push(bare(lines[i++])); i--; out.push(mk('blockquote', ...doc(said.join('\n'), depth + 1))); list = para = null; }
     else if (isTable(l)) {
       const rows = [l]; while (i + 1 < lines.length && isTable(lines[i + 1])) rows.push(lines[++i]);
       out.push(mk('table', ...rows.filter(r => !/^[\s|:-]+$/.test(r)).map((r, n) => mk('tr', ...r.trim().slice(1, -1).split('|').map(c => mk(n ? 'td' : 'th', ...inline(c.trim()))))))); list = para = null;
@@ -1591,7 +1605,7 @@ function gist(text, max) {
   return out.length > max * 1.4 ? out.slice(0, max).replace(/\s+\S*$/, '') + '…' : out;
 }
 
-let openedAt = 0, drafts = {}, chatKey = '', replies = [], steps = [], logKey = '', allSteps = false, report = '', job = '';
+let openedAt = 0, drafts = {}, chatKey = '', replies = [], flow = [], steps = [], logKey = '', allSteps = false, report = '', job = '';
 const deskOf = id => id === 'lead' || id === 'hire' ? $(id) : (people.get(id) || {}).el;
 const appear = (el, y = 6) => { if (!calm.matches) el.animate([{ opacity: 0, transform: `translateY(${y}px)` }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'ease-out' }); };
 let rang = 0, bangT = 0, newest = null, jump = false; // jump: go to the answer once the conversation is there
@@ -1600,12 +1614,12 @@ let waiting = new Set();
 function openPanel(id, bell = waiting.has(id) || id === 'lead' && openId === id && !$('bang').hidden) {
   const p = people.get(id), el = deskOf(id); if (!el || !state || p && p.leave) return;
   if (openId !== id) {
-    if (openId) drafts[openId] = $('msg').value; $('msg').value = drafts[id] || '';
+    if (openId) drafts[openId] = $('msg').value; $('msg').value = drafts[id] || ''; setTimeout(fillTray);
     $('f-re').reset(); $('log').replaceChildren(); steps = []; replies = []; talk = []; allTalk = false; lastSaid = 0; newFrom = null; flop = null; logKey = chatKey = ''; news = false; allSteps = false; $('more').hidden = true; report = job = ''; $('s-report').hidden = true; for (const d of folding()) d.open = (folds[deskKey(id)] || []).includes(SHUT[d.id] || d.id) !== (d.id in SHUT); sure(false);
     $('quick').replaceChildren(...(id === 'lead' ? ['How is the project going?', 'What is left to do?', 'What do you need from me?'] : ['Explain that more simply', 'What is left?', 'Wrap up now']).map(q => { const b = mk('button', q); b.type = 'button'; b.onclick = () => { $('msg').value = [$('msg').value.trim(), q].filter(Boolean).join('\n'); $('msg').focus(); showGuess(); }; return b; }));
   }
   const wasOpen = !!openId, other = openId !== id; if (other) { openedAt = Date.now(); play('open'); }
-  openId = id; $('panel').dataset.mode = p ? 'agent' : id; if (id === 'lead') $('s-chat').after($('s-plan'), $('live')); else $('s-report').before($('s-plan'), $('live')); // Claude's checklist belongs to the conversation, as in the app
+  openId = id; $('panel').dataset.mode = p ? 'agent' : id; if (id === 'lead') $('s-chat').after($('s-plan'), $('live'), $('bg')); else $('s-report').before($('s-plan'), $('live')); // Claude's checklist belongs to the conversation, as in the app
   g = $('face').getContext('2d'); g.clearRect(0, 0, 24, 24); $('face').hidden = id === 'hire'; const look = p ? p.look : CLAUDE; torso(look, 4, 18, 8); head(look, 4, 7);
   if (bell) { $('s-chat').open = true; jump = true; }
   if (state) show(state); detail();
@@ -1654,7 +1668,7 @@ function showGuess() { next = pref('suggest') ? guess() : ''; put($('use-say'), 
 function useGuess() { if (inChat()) return $('open-app').hidden || $('open-app').click(); $('msg').value = next; $('msg').focus(); $('use').hidden = true; }
 $('mail').onclick = () => { if (newest) openPanel(newest.id, true); };
 function toAnswer() { // to the end of the conversation, or to the start of what is new if both don't fit
-  const l = [...$('chat').children].filter(x => x.offsetParent).pop(); if (!jump || !l) return; jump = false; const last = [$('quick'), $('live'), $('s-plan')].find(x => x.offsetParent) || l, start = $('chat').querySelector('.fresh') || l; last.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
+  const l = [...$('chat').children].filter(x => x.offsetParent).pop(); if (!jump || !l) return; jump = false; const last = [$('quick'), $('bg'), $('live'), $('s-plan')].find(x => x.offsetParent) || l, start = $('chat').querySelector('.fresh') || l; last.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
   const top = start.getBoundingClientRect().top; if (last.getBoundingClientRect().bottom - top > $('panel').clientHeight - 126 - $('f-msg').offsetHeight) $('panel').scrollTop += top - $('panel').getBoundingClientRect().top - 126;
 }
 new ResizeObserver(() => $('panel').style.setProperty('--dock', $('f-msg').offsetHeight + 'px')).observe($('f-msg')); // what scrolls into view stops above the message box
@@ -1679,6 +1693,7 @@ function fillTimes(a) {
   put($('p-time'), think + tools + more >= 1 ? `${openId === 'lead' && !active(a) ? 'Last time: ' : ''}${span(think + (on ? 0 : more))} thinking and writing, ${span(tools + (on ? more : 0))} running tools` : '');
 }
 function fillLive() {
+  fillFoot();
   if (!openId || openId === 'hire') return; fillTimes(openId === 'lead' ? state.lead : agentOf(openId)); const last = steps[steps.length - 1], a = openId === 'lead' ? state.lead : agentOf(openId), now = a && a.activity; $('live').hidden = !!PAST || resting() || !now; if ($('live').hidden) return;
   put($('live-text'), now.text); put($('live-time'), last ? span(Math.max(0, serverNow() - last.t)) : '');
 }
@@ -1702,34 +1717,44 @@ $('panel').addEventListener('click', e => {
 });
 $('s-chat').ontoggle = () => { const o = $('s-chat').open; if (o) news = false; else if (allTalk) { allTalk = false; chatKey = ''; } chatTitle(); };
 let allTalk = false, lastSaid = 0, flop = null, talk = []; // flop: why the latest request could not be sent; // what was said in the chat itself
-let chatRows = new Map(); const rowKey = i => i.who + i.t + i.text + (i.from ? sentPics(i).length + JSON.stringify(i.media || []) : '');
+let chatRows = new Map(); const rowKey = i => i.steps ? 'did' + i.t + i.steps[0].call + i.steps.at(-1).call + i.steps.length + i.steps.filter(s => s.blocked).length + 'p' + seenIn(i).length : i.who + i.t + i.text + (i.from ? sentPics(i).length : '') + JSON.stringify(i.media || []);
+const seenIn = i => { const calls = new Set(i.steps.map(s => s.call)); return pics.filter(p => p.agent === 'lead' && p.call && calls.has(p.call)); }, between = i => i.who === 'did' || i.who === 'mid', unfolded = new Set();
+const SUM = { run: ['ran a command', n => `ran ${n} commands`], read: ['read', n => `read ${n} files`], edit: ['edited', n => `edited ${n} files`], write: ['created', n => `created ${n} files`], search: ['searched the files', n => `searched the files ${n} times`], web: ['searched the web', n => `searched the web ${n} times`], page: ['read a web page', n => `read ${n} web pages`], agent: ['started an agent', n => `started ${n} agents`], skill: ['used a skill', n => `used ${n} skills`], tools: ['loaded tools', () => 'loaded tools'], browser: ['used the browser', n => `used the browser ${n} times`], other: ['used a tool', n => `used ${n} tools`] };
+function didRow(i) { // "Ran 2 commands, read plan.png", which opens into the steps
+  const kinds = new Map(), li = mk('li'), line = mk('button'), out = [], id = i.t + i.steps[0].call; for (const s of i.steps) kinds.has(s.sum) ? kinds.get(s.sum).push(s) : kinds.set(s.sum, [s]);
+  for (const [k, all] of kinds) { const names = new Set(all.map(s => s.name)), no = all.filter(s => s.blocked).length, one = ['read', 'edit', 'write'].includes(k) && names.size === 1 && all[0].name, n = ['read', 'edit', 'write'].includes(k) ? names.size : all.length; let say = one || n === 1 ? SUM[k][0] : SUM[k][1](n); if (!out.length) say = say[0].toUpperCase() + say.slice(1); out.push((out.length ? ', ' : '') + say + (one ? ' ' : ''), ...(one ? [mk('b', one)] : []), no ? ` (${no} blocked)` : ''); }
+  line.append(...out); line.type = 'button'; line.className = 'sum'; const list = mk('ol', ...i.steps.map(s => mk('li', s.text + (s.blocked ? ' (blocked)' : '')))), set = on => { line.setAttribute('aria-expanded', on); list.hidden = !on; }; set(unfolded.has(id)); line.onclick = () => { unfolded.has(id) ? unfolded.delete(id) : unfolded.add(id); set(unfolded.has(id)); };
+  const seen = mk('span', ...seenIn(i).slice(-4).map(p => thumb(p))); seen.className = 'seen'; li.className = 'did'; li.append(mk('div', line, seen), list); return li;
+}
 let faced = {}, newFrom = null; try { faced = JSON.parse(localStorage.officeShown || '{}'); } catch {} // the newest answer you have had in front of you, for each desk
 function fillChat(a) {
   const items = [], wait = waitingFor(a);
   for (const r of asksOf(openId)) {
-    if (['message', 'ask', 'hire'].includes(r.action)) items.push({ t: r.at, who: 'me', text: (r.role ? r.role + '\n' : '') + r.text });
+    if (['message', 'ask', 'hire'].includes(r.action)) items.push({ t: r.at, who: 'me', text: (r.role ? r.role + '\n' : '') + (r.text || ''), media: r.files });
     else items.push({ t: r.at, who: 'sys', text: `${VERB[r.action]}: ${STEP[r.status]}${r.text ? ' · “' + r.text + '”' : ''}` });
     if (r.status === 'failed' || r.note && r.action !== 'message' && !talk.some(c => c.text.includes(r.note.trim()))) items.push({ t: r.closed || r.at, who: r.action === 'ask' && r.status === 'done' ? 'them' : 'sys', text: (r.status === 'failed' ? 'That did not work. ' : '') + (r.note || '') });
   }
   for (const r of replies) items.push({ t: r.t, who: 'them', text: r.text });
   for (const c of talk) items.push({ ...c, from: c.who === 'me' ? 'You, in the chat' : 'Claude, in the chat' });
+  if (openId === 'lead') for (const f of flow) items.push({ ...f, text: f.text || '' });
   if (flop) items.push({ t: flop.t, who: 'sys', text: flop.text });
   items.sort((x, y) => x.t - y.t); if (wait) items.push({ who: 'wait', text: wait });
-  $('s-chat').hidden = !items.length; said = items.filter(i => i.who !== 'wait').length; busy = (wait || '').split('. ')[0]; chatTitle();
+  $('s-chat').hidden = !items.length; said = items.filter(i => i.who !== 'wait' && !between(i)).length; busy = (wait || '').split('. ')[0]; chatTitle();
   const end = items.filter(i => i.who === 'me' || i.who === 'them').pop(); put($('h-last'), end ? (end.who === 'me' ? 'You: ' : (openId === 'lead' || openId === 'hire' ? 'Claude' : a.name) + ': ') + (end.text || (end.media || []).map(m => m.name).join(', ') || 'A picture').slice(0, 400).replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*`#]+/g, '').replace(/\s+/g, ' ').trim() : '');
   const at = deskKey(openId), told = Math.max(0, ...items.filter(i => i.who === 'them').map(i => i.t)), mine = Math.max(0, ...items.filter(i => i.who === 'me').map(i => i.t));
   if ($('s-chat').open && !document.hidden && !PAST && told > (faced[at] || 0)) { newFrom = faced[at] || null; faced[at] = told; try { localStorage.officeShown = JSON.stringify(Object.fromEntries(Object.entries(faced).slice(-200))); } catch {} }
   if (newFrom && mine > told) newFrom = null; // you wrote back, so you have read it
   const key = newFrom + '|' + new Date().toDateString() + '|' + items.map(i => i.who === 'wait' ? 'wait' : rowKey(i)).join('|') + shownIn(items.map(i => i.text).join(' ')); if (key === chatKey) { if (wait) put($('chat').lastElementChild.firstChild, wait); return; } // only the progress changed: leave the list and the scrolling alone
-  const long = items.length > 6; $('older').hidden = !long; put($('older'), allTalk ? 'Show only the latest messages' : `Show ${Math.min(items.length, 30) - 4} earlier messages`);
-  const newest = Math.max(0, ...items.map(i => i.t || 0)), more = newest > lastSaid; lastSaid = newest; const settled = Date.now() - openedAt > 2500; chatKey = key; // a panel that just opened stays at its summary
+  const talks = items.filter(i => !between(i)), few = talks.length > 6 ? items.indexOf(talks.at(-4)) : 0, from0 = allTalk ? Math.max(0, items.indexOf(talks.at(-30))) : Math.max(few, items.length - 60), hides = talks.filter(i => items.indexOf(i) < from0).length, long = allTalk || from0 > 0; $('older').hidden = !long; put($('older'), allTalk ? 'Show only the latest messages' : hides ? `Show ${Math.min(hides, 26)} earlier message${hides > 1 ? 's' : ''}` : 'Show the earlier steps');
+  const newest = Math.max(0, ...talks.map(i => i.t || 0)), more = newest > lastSaid; lastSaid = newest; const settled = Date.now() - openedAt > 2500; chatKey = key; // a panel that just opened stays at its summary
   const row = i => { telling = i; try { return row1(i); } finally { telling = null; } }, row1 = i => {
-    const li = mk('li'), head = from => [from, i.t && stamp(i.t)].filter(Boolean).join(' · '); li.className = i.who; if (i.who === 'wait') { const b = mk('span', i.text); b.className = 'busy'; li.append(b); return li; }
-    if (i.who === 'them') { const d = mk('div', ...doc(i.text)); d.className = 'doc'; li.append(mk('time', head(i.from || a.name)), d, ...(i.from ? embeds(i) : [])); } else li.append(...(i.from || i.t ? [mk('time', head(i.from))] : []), ...(i.from ? embeds(i) : []), ...inline(i.text)); return li;
+    const li = mk('li'), head = from => [from, i.t && stamp(i.t)].filter(Boolean).join(' · '); li.className = i.who; if (i.who === 'wait') { const b = mk('span', i.text); b.className = 'busy'; li.append(b); return li; } if (i.who === 'did') return didRow(i);
+    if (i.who === 'mid') { const d = mk('div', ...doc(i.text)); d.className = 'doc'; li.append(d, ...embeds(i)); return li; }
+    if (i.who === 'them') { const d = mk('div', ...doc(i.text)); d.className = 'doc'; li.append(mk('time', head(i.from || a.name)), d, ...(i.from ? embeds(i) : [])); } else li.append(...(i.from || i.t ? [mk('time', head(i.from))] : []), ...(i.from || i.media ? embeds(i) : []), ...inline(i.text)); return li;
   };
   let from = newFrom; // the first answer after it gets the line above it
   const kept = new Map(), keep = i => { if (i.who === 'wait') return row(i); const k = openId + new Date().toDateString() + rowKey(i) + shownIn(i.text), li = !kept.has(k) && chatRows.get(k) || row(i); kept.set(kept.has(k) ? k + kept.size : k, li); return li; };
-  const want = items.slice(long && !allTalk ? -4 : -30).flatMap(i => {
+  const want = items.slice(from0).flatMap(i => {
     if (!from || i.who !== 'them' || i.t <= from) return [keep(i)];
     from = null; return [Object.assign(mk('li', 'New'), { className: 'fresh' }), keep(i)];
   }), chat = $('chat'); chatRows = kept;
@@ -1741,7 +1766,7 @@ function fillChat(a) {
 }
 async function detail() {
   const id = openId; if (id === 'hire') return fillPanel(); let d; try { [d] = await Promise.all([api('/api/agent?id=' + encodeURIComponent(id)), loadPics()]); } catch { return; } if (id !== openId || hall) return;
-  replies = d.replies || []; talk = d.chat || []; hint = d.suggest && typeof d.suggest.text === 'string' ? d.suggest : null; report = d.report || ''; job = gist(d.brief, 150); putDoc($('p-brief'), d.brief || 'No instructions recorded.'); putDoc($('p-report'), report); $('s-report').hidden = !report || id === 'lead'; fillPanel();
+  replies = d.replies || []; talk = d.chat || []; flow = d.flow || []; hint = d.suggest && typeof d.suggest.text === 'string' ? d.suggest : null; report = d.report || ''; job = gist(d.brief, 150); putDoc($('p-brief'), d.brief || 'No instructions recorded.'); putDoc($('p-report'), report); $('s-report').hidden = !report || id === 'lead'; fillPanel();
   steps = d.events; $('s-log').hidden = !steps.length; plan = d.plan || null; worked = d.clock || null; fillPlan(); fillPics(); fillFiles(); fillLog(); if (id === 'lead') fillStory(); toAnswer();
 }
 let storyKey = '';
@@ -1825,7 +1850,7 @@ function fillPics() {
 const asPic = (m, c) => ({ agent: 'lead', key: 'sent ' + m.key + ' ' + m.v, media: m.key, name: m.name, t: c.t, call: c.who === 'me' ? '' : 'sent' });
 const asFile = (m, c) => ({ agent: 'lead', key: m.key, name: m.name, path: m.path, how: 'sent', t: c.t, plus: 0, minus: 0, calls: [] });
 const bytes = n => n < 1e3 ? n + ' B' : n < 1e6 ? Math.round(n / 1e3) + ' KB' : (n / 1e6).toFixed(1) + ' MB';
-const sentPics = c => c.who === 'me' ? pics.filter(p => p.agent === 'lead' && !p.call && p.t === c.t) : [];
+const sentPics = c => c.who === 'me' && c.from ? pics.filter(p => p.agent === 'lead' && !p.call && p.t === c.t) : [];
 const inPlace = (m, text) => !!m.ref && /!\[[^[\]]*$/.test(text.split('](' + m.ref + ')')[0]) && text.includes('](' + m.ref + ')');
 function mediaCard(m, c) {
   if (m.kind === 'widget') return chatOnly('Interactive visual: ' + m.name, 'Claude drew this in the chat, where it can be used.');
@@ -1838,7 +1863,7 @@ function mediaOf(m, c) {
   const v = mk(m.kind), box = mk('span', v, mk('small', m.name)); v.controls = true; v.preload = 'metadata'; v.playsInline = true; v.setAttribute('aria-label', m.name); v.pic = asPic(m, c); v.lost = () => box.replaceWith(mediaCard({ ...m, kind: 'file' }, c)); nearby.observe(v); box.className = 'clip ' + m.kind; return box;
 }
 function embeds(c) { // everything that is not already inside the text
-  const all = [...sentPics(c).map(p => shot(p)), ...(c.media || []).filter(m => !m.again && !(m.ref && m.kind === 'gone') && !inPlace(m, c.text)).map(m => mediaOf(m, c))]; if (!all.length) return [];
+  const all = [...sentPics(c).map(p => shot(p)), ...(c.media || []).filter(m => !m.again && !(m.ref && (m.kind === 'gone' || m.kind === 'file')) && !inPlace(m, c.text)).map(m => mediaOf(m, c))]; if (!all.length) return [];
   const box = mk('div', ...all); box.className = 'embeds'; return [box];
 }
 let telling = null; // the message whose text is being built, for the links in it
@@ -1846,7 +1871,7 @@ function mediaRef(to, text, show) { // a link to a picture or video that was sen
   const m = !plain && telling && (telling.media || []).find(m => m.ref === to && m.kind !== 'gone'); if (!m) return null; const c = telling; if (show) return mediaOf(m, c);
   const b = mk('button', ...[].concat(text)); b.type = 'button'; b.className = 'file'; b.title = m.path; b.onclick = () => m.kind === 'image' ? look(asPic(m, c)) : showFile(asFile(m, c)); return b;
 }
-const album = () => view.media ? talk.flatMap(c => (c.media || []).filter(m => m.kind === 'image' && !m.again).map(m => asPic(m, c))) : wide1 ? pics : pics.filter(p => p.agent === view.agent);
+const album = () => view.media ? [...talk, ...(openId === 'lead' ? flow : []), ...asksOf(openId).map(r => ({ t: r.at, who: 'me', media: r.files }))].sort((a, b) => a.t - b.t).flatMap(c => (c.media || []).filter(m => m.kind === 'image' && !m.again).map(m => asPic(m, c))) : wide1 ? pics : pics.filter(p => p.agent === view.agent);
 function look(p) { const fresh = !$('viewer').open; view = p; if (fresh) { play('picture'); wide1 = false; $('viewer').showModal(); appear($('viewer')); } fillViewer(); if (fresh) $('v-next').disabled ? $('v-prev').focus() : $('v-next').focus(); }
 function fillViewer() {
   const list = album(), n = list.findIndex(p => idOfPic(p) === idOfPic(view)), p = view; if (n < 0) return;
@@ -1874,14 +1899,38 @@ $('older').onclick = () => {
   if (!allTalk) { jump = true; return toAnswer(); }
   const same = $('chat').children[$('chat').children.length - end]; if (same) $('panel').scrollTop += same.getBoundingClientRect().top - was - 130; appear($('chat')); // 130: a glimpse of what is above
 };
-async function ask(action, more, btn) {
+async function ask(action, more, btn, sent = []) {
   const id = openId; btn.disabled = true; $('s-chat').open = true; // so the reply is seen coming
-  play('send'); try { await api('/api/request', { agent: id, action, ...more }); flop = null; put($('say'), VERB[action] + ' sent.'); await poll(); return true; }
+  play('send'); try { const files = []; for (const c of sent) files.push(c.id ||= (await api('/api/upload?name=' + encodeURIComponent(c.file.name), c.file)).id); await api('/api/request', { agent: id, action, ...more, ...(files.length && { files }) }); flop = null; put($('say'), VERB[action] + ' sent.'); await poll(); return true; }
   catch (e) { if (openId === id) { flop = { t: serverNow(), text: 'Not sent. ' + (e instanceof TypeError || e.name === 'TimeoutError' ? 'The office is closed.' : e.message) }; put($('say'), flop.text); $('s-chat').open = true; } }
   finally { btn.disabled = false; if (state) fillPanel(); if (flop && $('chat').lastElementChild) $('chat').lastElementChild.scrollIntoView({ block: 'nearest' }); }
 }
 function sure(on) { $('sure').hidden = !on; if (on) appear($('sure')); $('fire').hidden = $('fire-hint').hidden = on; if (on) { put($('sure-q'), `Fire ${people.get(openId).a.name}?`); $('keep').focus(); } }
-$('f-msg').onsubmit = async e => { e.preventDefault(); const id = openId, text = $('msg').value.trim(); if (!text || $('send').disabled) return; if (await ask(id === 'lead' ? 'ask' : 'message', { text }, $('send'))) { drafts[id] = ''; if (id === openId && $('msg').value.trim() === text) $('msg').value = ''; } };
+$('f-msg').onsubmit = async e => { e.preventDefault(); const id = openId, text = $('msg').value.trim(), sent = [...(packed[id] || [])]; if (!text && !sent.length || $('send').disabled) return; if (await ask(id === 'lead' ? 'ask' : 'message', { text }, $('send'), sent)) { if (id === openId || (drafts[id] || '').trim() === text) drafts[id] = ''; packed[id] = (packed[id] || []).filter(c => !sent.includes(c)); for (const c of sent) if (c.url) URL.revokeObjectURL(c.url); fillTray(); if (id === openId && $('msg').value.trim() === text) $('msg').value = ''; } };
+// Files for the next message, for each desk: picked, pasted or dropped. They are saved on this computer when the message is sent.
+let packed = {}; const takes = () => !DEMO && !PAST && state && state.attach;
+const plan5 = () => ((state && state.usage && state.usage.limits) || []).find(l => /^5-hour/.test(l.name));
+function fillFoot() {
+  if (!state || !openId || openId === 'hire') return; const a = openId === 'lead' ? state.lead : agentOf(openId) || {}, used = plan5(), n = state.lead.tasks || 0, cap = s => s && s !== 'xhigh' ? s[0].toUpperCase() + s.slice(1) : s ? 'Extra high' : '';
+  put($('f-where'), state.session.project || ''); $('f-folder').hidden = !state.session.project; put($('f-model'), (openId === 'lead' ? a.model : a.runs || cap(a.model)) || ''); put($('f-effort'), cap(a.effort));
+  $('f-used').hidden = !used || !!PAST; if (used) { $('f-used').style.setProperty('--used', used.used + '%'); $('f-used').title = `5-hour limit: ${Math.round(used.used)}% used`; $('f-used').setAttribute('aria-label', $('f-used').title); }
+  $('bg').hidden = !n || !!PAST || openId !== 'lead'; put($('bg'), `${n} background command${n === 1 ? '' : 's'} running`);
+}
+function fillTray() {
+  const mine = packed[openId] || []; $('clip').hidden = !takes(); $('msg').required = !mine.length;
+  $('tray').replaceChildren(...mine.map(c => { const x = mk('button', '×'), b = mk('span', c.url ? Object.assign(mk('img'), { src: c.url, alt: '' }) : sheet(c.file), mk('b', c.file.name), x); b.className = 'clip-on'; b.title = `${c.file.name} (${bytes(c.file.size)})`; x.type = 'button'; x.setAttribute('aria-label', 'Remove ' + c.file.name); x.onclick = () => { if (c.url) URL.revokeObjectURL(c.url); packed[openId] = packed[openId].filter(o => o !== c); fillTray(); $('msg').focus(); }; return b; }));
+}
+function attach(list) {
+  const can = takes(); if (!can || !openId || openId === 'hire' || !list.length) return; const mine = packed[openId] ||= []; let no = '';
+  for (const file of list) { if (file.size > can.size) no = `${file.name} is too big (at most ${bytes(can.size)}).`; else if (mine.length >= can.files) no = `A message can have up to ${can.files} files.`; else mine.push({ file, url: /^image\/(png|jpeg|gif|webp)$/.test(file.type) ? URL.createObjectURL(file) : '' }); }
+  flop = no ? { t: serverNow(), text: no } : null; if (no) $('s-chat').open = true; put($('say'), no || 'Attached.'); fillTray(); fillPanel(); $('msg').focus({ preventScroll: true });
+}
+$('clip').onclick = () => $('pick').click(); $('pick').onchange = () => { attach([...$('pick').files]); $('pick').value = ''; };
+$('msg').addEventListener('paste', e => { const got = [...e.clipboardData.files]; if (!takes() || !got.length || e.clipboardData.getData('text/plain')) return; e.preventDefault(); attach(got); }); // a copied table is text and a picture of it: the text wins
+const carries = e => e.dataTransfer && e.dataTransfer.types.includes('Files');
+addEventListener('dragover', e => { if (!carries(e)) return; e.preventDefault(); const ok = takes() && openId !== 'hire'; e.dataTransfer.dropEffect = ok ? 'copy' : 'none'; $('composer').classList.toggle('over', !!ok); }); // everywhere, or the browser would leave the office to show the file
+addEventListener('dragleave', e => { if (!e.relatedTarget) $('composer').classList.remove('over'); });
+addEventListener('drop', e => { if (!carries(e)) return; e.preventDefault(); $('composer').classList.remove('over'); if (!takes()) return; const got = [...e.dataTransfer.items].filter(i => i.kind === 'file' && !(i.webkitGetAsEntry && (i.webkitGetAsEntry() || {}).isDirectory)).map(i => i.getAsFile()).filter(Boolean); if (!openId) openPanel('lead'); attach(got); });
 $('f-hire').onsubmit = async e => { e.preventDefault(); const more = {}; for (const k of ['text', 'role', 'effort', 'model']) { const v = $('hi-' + k).value.trim(); if (v) more[k] = v; } if (more.text && await ask('hire', more, e.submitter || $('f-hire').querySelector('.btn')) && $('hi-text').value.trim() === more.text) $('f-hire').reset(); };
 // A text box you sized yourself keeps that size until you send, open another desk, or type again three minutes later.
 let sized = 0; const autoSize = () => { for (const t of document.querySelectorAll('textarea')) t.style.height = ''; };
@@ -2052,7 +2101,7 @@ $('shut').onclick = () => { put($('l-now'), state ? workOf(state).text + '.' : '
 $('l-close').onclick = $('l-no').onclick = () => $('leave').close(); $('leave').onclick = e => { if (e.target === $('leave')) $('leave').close(); };
 $('l-yes').onclick = async () => {
   if (DEMO) return put($('l-say'), 'This is only a demo, so the office stays open.');
-  try { await api('/api/close', {}); } catch (e) { return put($('l-say'), 'The office could not be closed. ' + e.message); }
+  try { await api('/api/close', {}); } catch (e) { return put($('l-say'), e.message === 'Not found.' ? 'This office was opened before its last update, so it cannot close from here. Ask Claude in its chat to close it, or to open it again.' : 'The office could not be closed. ' + e.message); }
   $('leave').close(); closed = true; stored = true; turn++; clearTimeout(timer); timer = setTimeout(poll, 5000); notice(); // it comes back by itself if the office is opened again
 };
 $('p-reset').onclick = () => { // which sections were open at each desk of this chat, and the panel's width

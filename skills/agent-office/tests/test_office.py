@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Self-test: a made-up session in a temp folder, the real server, real HTTP."""
-import json, os, re, shutil, subprocess, sys, tempfile, threading, time, types, urllib.error, urllib.request
+import json, os, re, shutil, subprocess, sys, tempfile, threading, time, types, urllib.error, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -425,6 +425,79 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) if sys.version_info
         p.wait()
     check("three starts at once give one office", len(found) == 1 and "#k=" in found.pop())
 
+with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) if sys.version_info >= (3, 10) else tempfile.TemporaryDirectory() as tmp:
+    # files attached on the page, and an office that is updated while it is open
+    Path(tmp, "projects", "p").mkdir(parents=True)
+    Path(tmp, "projects", "p", SID + ".jsonl").write_text(rec("user", "Hello"), encoding="utf-8")
+    copy = Path(shutil.copytree(HERE, Path(tmp, "copy"))) / "scripts" / "office.py"
+    env, kept = dict(os.environ, CLAUDE_CONFIG_DIR=tmp, CODEX_HOME=tmp), Path(tmp, "state", "agent-office", "files")
+    old = kept / "chat-old-0001" / "0123456789abcdef"
+    other = old.parent / "not from the office"
+    for d in (old, other):
+        d.mkdir(parents=True)
+        (d / "a.txt").write_text("x", encoding="utf-8")
+        os.utime(d, (1e9, 1e9))
+    run = lambda c: subprocess.Popen([sys.executable, str(copy), c, "--session", SID], env=env, stdout=subprocess.PIPE, text=True, encoding="utf-8")
+    server, ear = run("serve"), None
+    try:
+        url = server.stdout.readline().strip()
+        base, key = url.split("/#k=")
+
+        def send(path, body=None, key=key, **headers):
+            data = body if body is None or isinstance(body, bytes) else json.dumps(body).encode()
+            try:
+                with urllib.request.urlopen(urllib.request.Request(base + path, data, {"X-Office-Key": key, **headers}), timeout=10) as r:
+                    return r.status, r.read()
+            except urllib.error.HTTPError as e:
+                return e.code, e.read()
+
+        put = lambda name, data=b"\x89PNG picture": json.loads(send("/api/upload?name=" + urllib.parse.quote(name), data)[1])["id"]
+        check("attaching needs the key", send("/api/upload?name=a.png", b"x", key="wrong")[0] == 403 and not (kept / SID).exists())
+        ids = [put("../../..\\C:\\evil.png"), put("notes é.txt", b"x" * 3_000_000), put("NUL"), put("")]
+        names = {i: [f.name for f in (kept / SID / i).iterdir()] for i in ids}
+        check("an attached file stays in its own folder, whatever its name", all(len(n) == 1 for n in names.values()) and len(list(Path(tmp).rglob("*evil.png"))) == 1 and names[ids[1]] == ["notes é.txt"] and names[ids[2]] == ["_NUL"], names)
+        check("a big file arrives whole", (kept / SID / ids[1] / "notes é.txt").stat().st_size == 3_000_000)
+        check("a file that is too big is refused", send("/api/upload?name=a", b"x", **{"Content-Length": "100000001"})[0] == 400 and len(list((kept / SID).iterdir())) == 4)
+        check("only files that were attached can be sent", all(send("/api/request", {"action": "ask", "text": "x", "files": f})[0] == 400 for f in (["../" + ids[0]], ["f" * 16], [5], "x", [ids[0]] * 11)))
+        check("a message can be only a file", send("/api/request", {"action": "ask", "files": ids[:2]})[0] == 200)
+        ear = run("listen")
+        line = json.loads(ear.communicate(timeout=20)[0].split("OFFICE REQUEST ")[1])
+        check("Claude gets the paths of the files", [Path(f).read_bytes()[:3] for f in line["files"]] == [b"\x89PN", b"xxx"], line)
+        shown = json.loads(send("/api/state")[1])["requests"][0]["files"]
+        check("the page shows what was attached", [f["kind"] for f in shown] == ["image", "file"] and send("/api/media?key=" + shown[0]["key"]) == (200, b"\x89PNG picture"), shown)
+        check("old attachments are cleared away, and nothing else", not old.exists() and (other / "a.txt").exists() and (kept / SID / ids[0]).exists())
+        copy.write_text(copy.read_text(encoding="utf-8") + "\ndef half(", encoding="utf-8")
+        time.sleep(7)
+        fine = send("/api/state")[0] == 200
+        text = copy.read_text(encoding="utf-8").replace("\ndef half(", "")
+        for broken in ("pass\n", text.replace("\nif __name__ ==", "\n1 / 0\nif __name__ ==")):
+            copy.write_text(broken, encoding="utf-8")
+            time.sleep(8)
+            fine = fine and send("/api/state")[0] == 200
+        check("a half-written or broken update changes nothing", fine)
+        for n in (1, 2):
+            copy.write_text(text.replace('"page": int(', f'"updated": {n}, "page": int('), encoding="utf-8")
+            for _ in range(50):
+                time.sleep(0.5)
+                try:
+                    now = json.loads(send("/api/state")[1])
+                except OSError:
+                    continue
+                if now.get("updated") == n:
+                    break
+            check(f"an updated office restarts itself at the same address, time {n}", now.get("updated") == n and server.poll() is None and [r["id"] for r in now["requests"]] == ["r1"], now)
+        send("/api/close", {})
+        check("and it can still be closed", server.wait(15) == 0)
+    finally:
+        try:
+            send("/api/close", {})
+        except OSError:
+            pass
+        for p in (server, ear):
+            if p:
+                p.kill()
+                p.wait()
+
 with tempfile.TemporaryDirectory() as tmp:  # the history and the shared conversation, without a server
     office.CLAUDE, office.STATE = Path(tmp), Path(tmp, "state")
     office.STATE.mkdir()
@@ -491,6 +564,33 @@ with tempfile.TemporaryDirectory() as tmp:  # the history and the shared convers
     one.add(json.loads(said([pasted], **human)))
     check("a picture alone wakes Claude too", (ended, one.end) == ("done", None), (ended, one.end))
     one.add(json.loads(said(f'@"{sent / "a.png"}" and @"//server/share/x.png" and @"notes.txt"', **human)))
+    # what Claude did between its messages, as the app sums it up
+    use = lambda n, i, **g: {"type": "tool_use", "id": i, "name": n, "input": g}
+    way, back = office.Transcript(sent / "none"), lambda i, **more: json.loads(rec("user", [{"type": "tool_result", "tool_use_id": i, "content": "x"}])[:-2] + "".join(f', "{k}": {json.dumps(v)}' for k, v in more.items()) + "}")
+    turn = lambda blocks, stop="tool_use", mid="m1": way.add(json.loads(rec("assistant", blocks, stop_reason=stop, id=mid, model="claude-opus-5-6")[:-2] + ', "effort": "high"}'))
+    turn([use("Bash", "c1", command="ls"), use("Read", "c2", file_path="C:\\a\\plan.png"), use("mcp__ccd_turn__update_plan", "c3")])
+    way.add(back("c1", toolDenialKind="hook"))
+    turn([{"type": "thinking", "thinking": "A short remark."}], mid="m2")
+    turn([{"type": "thinking", "thinking": "Said twice"}], mid="m3")
+    turn([{"type": "text", "text": "Said out loud"}], mid="m3")
+    turn([{"type": "thinking", "thinking": "long " * 200}, use("Bash", "c4", command="ls")], mid="m4")
+    way.add(back("c4", toolUseResult={"backgroundTaskId": "b1"}))
+    turn([{"type": "text", "text": "Done"}], "end_turn", "m5")
+    got = [[(x["sum"], x.get("name"), x.get("blocked", False)) for x in f["steps"]] if f["who"] == "did" else f["text"] for f in way.flow]
+    check("the steps between two messages are summed up", got == [[("run", None, True), ("read", "plan.png", False)], "A short remark.", "Said out loud", [("run", None, False)]], got)
+    check("the model and the effort are known", (way.model, way.effort, office.model_name("claude-opus-4-1-20250805"), office.model_name("claude-sonnet-4-20250514"), office.model_name("<synthetic>")) == ("Opus 5.6", "high", "Opus 4.1", "Sonnet 4", ""), (way.model, way.effort))
+    way.add(back("c5", toolUseResult={"backgroundTaskId": "b2"}))
+    running = dict(way.tasks)
+    way.add(json.loads(rec("user", "<task-notification><task-id>b1</task-id> <task-id>b2</task-id></task-notification>")[:-2] + ', "origin": {"kind": "task-notification"}}'))
+    turn([use("Bash", ["odd"], command="ls"), use("Bash", "c6", command="ls")], mid="m6")
+    way.add(back("c6", toolDenialKind="hook"))
+    check("an odd record does not hide a good one", [(x["call"], x.get("blocked", False)) for x in way.flow[-1]["steps"]] == [("", False), ("c6", True)], way.flow[-1])
+    safe = [office.safe_name(n) for n in ("NUL .a.txt", "COM¹.txt", "conout$.txt", "🌍" * 100 + ".txt", "console.txt")]
+    check("no attached file gets a name that a system keeps for itself", [n[0] for n in safe[:3]] == ["_"] * 3 and len(safe[3].encode()) < 200 and safe[3].endswith(".txt") and safe[4] == "console.txt", safe)
+    check("background commands are counted until they end", (running, way.tasks) == ({"b1": True, "b2": True}, {"b1": False, "b2": True}), way.tasks)
+    (sent / "PROJECTS.md").write_text("x", encoding="utf-8")
+    found = [office.as_shown(m) for m in office.linked("[a](PROJECTS.md:42) [b](https://x.example/a.md) [c](run.exe) [d](javascript:a.md)", (str(sent),))]
+    check("a link to a file and line is known", [(f["ref"], f["kind"], f["name"]) for f in found] == [("PROJECTS.md:42", "file", "PROJECTS.md")], found)
     check("only what became an attachment leaves the text", (one.chat[-1]["text"], len(one.chat[-1]["media"])) == ('and @"//server/share/x.png" and @"notes.txt"', 1), one.chat[-1])
     one.add({**json.loads(rec("user", [{"type": "tool_result", "content": "x"}])), "toolUseResult": {"attachments": [{"path": str(sent / "a.png"), "pathValidated": "false"}, 5]}})
     check("a file that was not really sent is left out", len(one.chat) == 3, one.chat)

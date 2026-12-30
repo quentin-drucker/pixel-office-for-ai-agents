@@ -29,6 +29,7 @@ PAGE = Path(__file__).resolve().parent.parent / "page" / "index.html"
 CODEX = next(iter(sorted(Path(__file__).resolve().parents[2].glob("*/scripts/delegate.py"))), None)  # a neighboring skill that hands jobs to Codex; optional
 JOBS = Path(os.environ.get("DELEGATION_STATE_DIR") or Path.home() / ".claude" / "state" / "delegation")
 QUIET, IDLE_EXIT, MAX_TEXT = 120, 3600, 4000
+MAX_FILES, KEEP_FILES = 10, 30 * 86400  # with one message; and how long what you attached on the page is kept
 ACTIONS, MODELS, EFFORTS = {"message", "stop", "fire", "reassign", "hire", "ask"}, {"opus", "sonnet", "haiku", "fable"}, {"medium", "high", "xhigh", "max"}
 NAMES = """Juniper Biscuit Pixel Mango Olive Rocket Waffles Clover Ziggy Pepper Marble Noodle Hazel Turbo Poppy Gizmo
 Maple Dumpling Comet Basil Sprout Bingo Willow Pickle Cosmo Ginger Domino Peaches Orbit Figgy Tango Mochi Banjo
@@ -160,12 +161,46 @@ def sent_file(path, **more):
     return {"key": hashlib.sha256(os.path.normcase(path).encode("utf-8", "replace")).hexdigest()[:16], "path": path, "name": os.path.basename(path), **more}
 
 
+LINKS = DOCUMENTS | CODE | set(MEDIA)
+
+
+def model_name(m):
+    """claude-opus-4-1-20250805 -> Opus 4.1"""
+    found = re.match(r"claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?![\d])", str(m or ""))
+    return f"{found[1].title()} {found[2]}" + (f".{found[3]}" if found[3] else "") if found else ""
+
+
+# How the desktop app sums up what Claude did between two messages. Steps that show up elsewhere in the conversation are left out.
+SUMS = {"Bash": "run", "PowerShell": "run", "Read": "read", "Edit": "edit", "NotebookEdit": "edit", "Write": "write", "Grep": "search", "Glob": "search", "WebSearch": "web", "WebFetch": "page",
+        "Agent": "agent", "Task": "agent", "Skill": "skill", "ToolSearch": "tools"}
+UNSEEN = re.compile(r"(^|__)(update_plan|TodoWrite|Task(Create|Update|List|Get)|SendUserFile|show_widget)$")
+TASK_ENDED = re.compile(r"<task-id>([\w-]+)</task-id>")
+
+
+def safe_name(name):
+    """A file name from the page as one that is safe on every system, and only ever a name, never a path."""
+    name = re.sub(r'[\x00-\x1f\x7f<>:"/\\|?*\u200e\u200f\u202a-\u202e\u2066-\u2069]', "_", str(name))
+    stem, ext = os.path.splitext(name.strip(" ."))
+    stem = stem[:100].encode("utf-8", "ignore")[:180].decode("utf-8", "ignore").rstrip(" .") or "file"  # some systems count bytes
+    ext = ext[:20].encode("utf-8", "ignore")[:40].decode("utf-8", "ignore").rstrip(" .")
+    return ("_" if re.fullmatch(r"(?i)(con|prn|aux|nul|conin\$|conout\$|(com|lpt)[\d¹²³])", stem.split(".")[0].strip()) else "") + stem + ext
+
+
+def attachment(folder):
+    """The one file in the folder of an attachment, or None if it is anything else than what `upload` made."""
+    if not re.fullmatch(r"[0-9a-f]{16}", folder.name) or any(is_link(p) for p in (folder.parent.parent, folder.parent, folder)) or not folder.is_dir():
+        return None
+    inside = list(folder.iterdir())
+    return inside[0] if len(inside) == 1 and not is_link(inside[0]) and inside[0].is_file() else None
+
+
 def linked(text, folders):
-    """The pictures, videos and sounds on this computer that an answer links to. `ref` is the link as written."""
+    """The files on this computer that an answer links to. `ref` is the link as written."""
     out = {}
     for ref in LINKED.findall(text):
-        if len(out) < 20 and ref not in out and os.path.splitext(ref)[1].lower() in MEDIA and not re.match(r"[a-zA-Z][\w+.-]+:", ref):
-            paths = [p for p in (local(unquote(ref), f) for f in folders) if p]
+        file = re.sub(r":\d+(-\d+)?$", "", ref)  # a link can name a line
+        if len(out) < 20 and ref not in out and os.path.splitext(file)[1].lower() in LINKS and not re.match(r"[a-zA-Z][\w+.-]+:", file):
+            paths = [p for p in (local(unquote(file), f) for f in folders) if p]
             if paths:
                 out[ref] = {"ref": ref, "paths": paths}  # which one it is, is looked up when the message is shown
     return list(out.values())
@@ -436,6 +471,9 @@ class Transcript:
         self.brief = self.report = self.cwd = self.started = self.last = None
         self.got, self.replies, self.idle = [], [], 0  # messages after the brief, reports handed in, seconds asleep in between
         self.chat = []  # what the user typed in the chat, Claude's closing answers, and the files either of them sent
+        self.flow, self.group = [], None  # what Claude said and did between those messages; the steps since it last said something
+        self.tasks, self.fresh = {}, False  # commands in the background, and whether each still runs; fresh: Claude Code started again, which ended the earlier ones
+        self.model, self.effort, self.denied = "", "", set()
         self.home = None  # the first folder: links in the chat start there
         self.title = ""  # the chat's name, from the latest record that has one
         self.end = None  # "done" or "stopped" when the last record says so; anything newer clears it
@@ -460,6 +498,7 @@ class Transcript:
                     except ODD:
                         continue  # half a line (after a tail jump) or a record of an unknown shape
                     self.events, self.got, self.replies, self.chat = self.events[-80:], self.got[-60:], self.replies[-60:], self.chat[-24:]
+                    self.flow = self.flow[-200:]
         except OSError:
             pass
         return self
@@ -469,10 +508,17 @@ class Transcript:
             self.title = str(e.get("customTitle") or "") or self.title
             return
         t = epoch(e.get("timestamp")) or self.last or time.time()
+        said = e.get("message") if isinstance(e.get("message"), dict) else {}
+        for b in [said, *(said["content"] if isinstance(said.get("content"), list) else [])]:
+            for k in ("id", "tool_use_id") if isinstance(b, dict) else ():
+                if not isinstance(b.get(k, ""), str):
+                    b[k] = ""
         mine = typed(e)
         origin = (e.get("attachment") if e.get("type") == "attachment" else e).get("origin")
         pictured = not e.get("isMeta") and isinstance(origin, dict) and origin.get("kind") == "human" and any(not call for call, _ in images(e))
+        self.background(e)
         if mine or pictured:
+            self.group = None
             files = [sent_file(p) for p in (local(p) for p in MENTIONED.findall(mine)) if p]
             self.chat.append({"t": t, "who": "me", "text": MENTIONED.sub(lambda m: "" if local(m[1]) else m[0], mine).strip(), "media": files})
         asleep, before = self.end, self.report
@@ -482,6 +528,7 @@ class Transcript:
         if isinstance(sent, dict) and isinstance(sent.get("attachments"), list):  # SendUserFile
             files = [sent_file(p) for p in (local(a.get("path")) for a in sent["attachments"] if isinstance(a, dict) and a.get("pathValidated") is True) if p]
             if files:
+                self.group = None
                 self.chat.append({"t": t, "who": "them", "text": str(sent.get("caption") or ""), "media": files})
         content = (e.get("message") or {}).get("content")
         if e.get("type") == "user" and content:
@@ -497,12 +544,15 @@ class Transcript:
                 self.end, self.work = None, self.work + 1
         elif e.get("type") == "assistant" and isinstance(content, list):
             self.work += 1
+            self.model, self.effort = model_name(e["message"].get("model")) or self.model, str(e.get("effort") or "") or self.effort
             handed_in, self.end = self.end == "done" and bool(self.report), None
             said = "\n\n".join(b["text"] for b in content if b.get("type") == "text" and b.get("text", "").strip())
             if e["message"].get("stop_reason") == "end_turn":
                 if said:
+                    self.group = None
                     self.chat.append({"t": t, "who": "them", "text": said, "media": linked(said, (self.home, self.cwd))})
                 self.report, self.end = self.report if handed_in else said or self.report, "done"
+            self.between(e["message"], content, t)
             for b in content:
                 if b.get("type") == "tool_use":
                     given = b.get("input") if isinstance(b.get("input"), dict) else {}
@@ -530,9 +580,57 @@ class Transcript:
             self.idle += max(0, t - self.last)
         self.started, self.last = self.started or t, t
 
+    def between(self, m, content, t):
+        """Keeps what Claude said and did on the way to its answer."""
+        for b in content:
+            kind = b.get("type")
+            text = b.get("text" if kind == "text" else "thinking") if kind in ("text", "thinking") else None
+            if kind == "tool_use" and not UNSEEN.search(str(b.get("name"))):
+                name, given = str(b.get("name")), b.get("input") if isinstance(b.get("input"), dict) else {}
+                if self.group is None or len(self.group["steps"]) >= 200:
+                    self.group = {"t": t, "who": "did", "steps": []}
+                    self.flow.append(self.group)
+                path = given.get("file_path") or given.get("notebook_path")
+                self.group["steps"].append({"call": b.get("id") or "", "sum": SUMS.get(name) or ("browser" if "browser" in name.lower() or "-in-chrome" in name else "other"), "text": describe(name, given)[1],
+                                            **({"name": re.split(r"[\\/]", path)[-1][:120]} if isinstance(path, str) else {})})
+            elif isinstance(text, str) and text.strip() and m.get("stop_reason") != "end_turn" and (kind == "text" or len(text) <= 500):  # a short thought is a remark that the app shows; a long one is not
+                if self.flow and self.flow[-1].get("thought") and self.flow[-1]["thought"] == m.get("id"):
+                    if kind == "text":  # said out loud after all
+                        self.flow.pop()
+                self.group = None
+                self.flow.append({"t": t, "who": "mid", "text": text, "media": linked(text, (self.home, self.cwd)), **({"thought": m.get("id")} if kind == "thinking" else {})})
+
+    def background(self, e):
+        """Which commands run in the background, and which steps were blocked."""
+        a = e["attachment"] if isinstance(e.get("attachment"), dict) else {}
+        result, content = e.get("toolUseResult"), (e.get("message") or {}).get("content")
+        if str(a.get("hookName")).startswith(("SessionStart:startup", "SessionStart:resume")):
+            self.tasks, self.fresh = {}, True
+        elif a.get("type") == "task_status" and a.get("taskType") == "local_bash" and isinstance(a.get("taskId"), str):
+            self.tasks[a["taskId"]] = a.get("status") == "running"
+        elif isinstance(e.get("origin") or a.get("origin"), dict) and (e.get("origin") or a["origin"]).get("kind") == "task-notification":
+            note = a.get("prompt") if a else content
+            for ended in TASK_ENDED.findall(note if isinstance(note, str) else "")[:1]:
+                self.tasks[ended] = False
+        elif e.get("type") == "user" and isinstance(result, dict):
+            if isinstance(result.get("backgroundTaskId"), str):
+                self.tasks[result["backgroundTaskId"]] = True
+            if isinstance(result.get("task_id"), str) and "task_type" in result:
+                self.tasks[result["task_id"]] = False
+        if e.get("toolDenialKind") and isinstance(content, list):
+            self.denied |= {b.get("tool_use_id") for b in content if isinstance(b, dict)} - {"", None}
+            self.block(self.flow)
+
+    def block(self, flow):
+        for step in (s for g in flow for s in g.get("steps", ()) if s["call"] in self.denied):
+            step["blocked"] = True
+
     def activity(self):
         e = self.events[-1] if self.events else {"kind": "think", "text": "Getting started"}
         return {"kind": "think" if e["kind"] == "say" else e["kind"], "text": short(e["text"])}
+
+
+UPDATED = 75  # how a restarted office on Windows asks for the next restart
 
 
 class Office:
@@ -546,15 +644,19 @@ class Office:
         self.file = STATE / f"{session}.requests.json"
         self.requests = json.loads(self.file.read_text(encoding="utf-8")) if self.file.exists() else []
         self.heard, self.noticed = 0.0, time.time()  # noticed: up to when Claude's answers were on screen here
-        self.skipped, self.before = self.lead.pos, None
+        self.skipped, self.before, self.earlier = self.lead.pos, None, {}
+        self.led = []  # like `earlier` (its background commands), from the part before the tail: what Claude did between its messages
         with open(self.main, "rb") as f:
             first = re.search(rb'"cwd": ?("(?:[^"\\]|\\.)*")', f.read(300_000))
         self.lead.home = self.home = json.loads(first[1].decode("utf-8", "replace")) if first else None
         self.named, self.title = None, ""
         self.albums = {}
+        self.over = self.closed = False  # over: another process has the requests now; closed: with the Close button
 
     def save(self, requests):
         """On disk first, so a failed write changes nothing."""
+        if self.over:
+            raise ValueError("The office is restarting. Send it again in a moment.")
         tmp = self.file.with_suffix(".tmp")
         tmp.write_text(json.dumps(requests), encoding="utf-8")
         os.replace(tmp, self.file)
@@ -587,7 +689,7 @@ class Office:
             out.append({"id": aid, "leaving": leaving, "mail": mail, "reply": reply, "idle": t.idle, "name": names[n % len(names)] + (f" {n // len(names) + 1}" if n >= len(names) else ""),
                         "seed": int(hashlib.sha256(aid.encode()).hexdigest()[:8], 16),
                         "role": meta.get("description") or "Helper", "type": meta.get("agentType") or "",
-                        "model": meta.get("model") or "", "effort": meta.get("effort") or "", "status": status,
+                        "model": meta.get("model") or "", "effort": meta.get("effort") or t.effort, "runs": t.model, "status": status,
                         "fired": halted and ended[-1]["action"] in ("fire", "reassign") or leaving and status in ("done", "stopped"),
                         "started": t.started, "last": t.last, "steps": t.steps, "activity": t.activity()})
         return out
@@ -663,15 +765,17 @@ class Office:
             self.lead.update()
             return {"session": {"id": self.session, "project": Path(self.lead.cwd or "").name, "title": self.chat_name(), "opened": opened(saved(self.session)), "app": bool(app_link(self.session))},
                     "codex": codex_jobs(self.session), "listening": time.time() - self.heard < 5, "now": time.time(), "usage": read_json(STATE / "usage.json", None), "page": int(PAGE.stat().st_mtime),
-                    "lead": {"activity": self.lead.activity(), "last": self.lead.last, "resting": self.lead.end is not None, "said": self.said(), "news": self.news(), "clock": self.album("lead", self.main).clock},
-                    "agents": self.people(), "requests": [r for n, r in enumerate(self.requests, 1)
+                    "lead": {"activity": self.lead.activity(), "last": self.lead.last, "resting": self.lead.end is not None, "said": self.said(), "news": self.news(), "clock": self.album("lead", self.main).clock,
+                             "model": self.lead.model, "effort": self.lead.effort, "tasks": self.running()},
+                    "attach": {"files": MAX_FILES, "size": MAX_MEDIA},  # what this office takes; an older one takes nothing
+                    "agents": self.people(), "requests": [{**r, "files": [as_shown(f) for f in r["files"]]} if r.get("files") else r for n, r in enumerate(self.requests, 1)
                                                           if r["status"] in ("queued", "seen") or n > len(self.requests) - 40]}
 
     def agent(self, aid):
         with self.lock:
             if aid == "lead":
                 t = self.lead.update()
-                return {"id": aid, "brief": "", "report": t.report, "replies": [], "chat": self.talked(), "events": t.events,
+                return {"id": aid, "brief": "", "report": t.report, "replies": [], **self.conversation(), "events": t.events,
                         "plan": self.album(aid, self.main).plan, "clock": self.album(aid, self.main).clock, "suggest": read_json(STATE / f"{self.session}.suggest.json", None)}
             t = dict(self.look()).get(aid)
             if not t:
@@ -725,7 +829,8 @@ class Office:
         """A file from the conversation, by its number."""
         with self.lock:
             self.lead.update()
-            return next((m for c in self.talked() for m in c["media"] if key and m.get("key") == key), None)
+            mine = next((f for r in self.requests for f in r.get("files", ()) if key and f["key"] == key), None)
+            return as_shown(mine) if mine else next((m for part in self.conversation().values() for c in part for m in c.get("media") or () if key and m.get("key") == key), None)
 
     def media(self, key):
         """(kind, bytes) of a picture, video or sound that the conversation shows. Only files named there can be asked for."""
@@ -738,11 +843,23 @@ class Office:
         except OSError:
             return None
 
+    def running(self):
+        """How many commands Claude has in the background."""
+        self.talked()  # reads the part before the tail once
+        return sum({**({} if self.lead.fresh else self.earlier), **self.lead.tasks}.values())
+
+    def conversation(self):
+        """The messages, and what Claude said and did between them."""
+        chat = self.talked()
+        since = chat[0]["t"] if chat else 0
+        self.lead.block(self.led)  # a step before the tail can be blocked in it
+        return {"chat": chat, "flow": [{**f, "media": [as_shown(m) for m in f["media"]]} if f.get("media") else f for f in (self.led + self.lead.flow)[-200:] if f["t"] >= since]}
+
     def talked(self):
         """The conversation in the chat. One screenshot can fill the part of the file that the lead's transcript starts with,
         so what came before is searched once, reading only the lines that can hold a message."""
         if self.lead.pos < self.skipped:  # the file was replaced by a shorter one, which the lead's transcript has read from its start
-            self.skipped, self.before = 0, []
+            self.skipped, self.before, self.earlier, self.led = 0, [], {}, []
         if self.before is None:
             old, at = Transcript(self.main), 0
             old.home = self.home
@@ -752,21 +869,55 @@ class Office:
                         if at >= self.skipped:
                             break
                         at += len(line)
-                        if b'"end_turn"' in line or b'"human"' in line or b'"pathValidated"' in line or b"__show_widget" in line:
+                        if b'"end_turn"' in line or b'"human"' in line or b'"pathValidated"' in line or b"__show_widget" in line or b'"backgroundTaskId"' in line or b"<task-id>" in line or b'"task_id"' in line or b'"task_status"' in line or b'"SessionStart:' in line \
+                                or not line.startswith(b'{"type":"api-') and (b'"stop_reason"' in line or b'"toolDenialKind"' in line):  # those are Claude Code's own copies of everything
                             try:
                                 old.add(json.loads(line))
                             except ODD:
                                 continue
-                            old.chat, old.events, old.got, old.replies = old.chat[-24:], [], [], []
+                            old.chat, old.events, old.got, old.replies, old.flow = old.chat[-24:], [], [], [], old.flow[-200:]
             except OSError:
                 pass
-            self.before = old.chat
+            self.before, self.earlier, self.led = old.chat, old.tasks, old.flow
         out, seen = [], set()
         for c in (self.before + self.lead.chat)[-24:]:
             seen = set() if c["who"] == "me" else seen
             files = [{**m, "again": m.get("key") in seen} if "ref" in m else m for m in map(as_shown, c.get("media", ()))]  # an answer often links to what was just sent
             seen |= {m.get("key") for m in files}
             out.append({**c, "media": files})
+        return out
+
+    def upload(self, name, size, source):
+        """Keeps a file that was attached on the page, in a folder of its own. The page gets its number, and picks no path."""
+        if not 0 <= size <= MAX_MEDIA:
+            raise ValueError(f"That file is too big (at most {MAX_MEDIA // 1_000_000} MB).")
+        folder = STATE / "files" / self.session / secrets.token_hex(8)
+        if any(is_link(p) for p in (folder.parent.parent, folder.parent) if p.exists()):
+            raise ValueError("The folder for attachments leads somewhere else.")
+        folder.mkdir(parents=True)
+        try:
+            with open(folder / safe_name(name), "xb") as f:
+                while size:
+                    part = source.read(min(size, 1 << 20))
+                    if not part:
+                        raise ValueError("The file did not arrive in full.")
+                    f.write(part)
+                    size -= len(part)
+        except (OSError, ValueError):
+            shutil.rmtree(folder, ignore_errors=True)
+            raise
+        return {"id": folder.name}
+
+    def attached(self, ids):
+        """The attached files with these numbers."""
+        if not isinstance(ids, list) or len(ids) > MAX_FILES:
+            raise ValueError(f"A message can have up to {MAX_FILES} files.")
+        out = []
+        for i in ids:
+            found = attachment(STATE / "files" / self.session / i) if isinstance(i, str) and re.fullmatch(r"[0-9a-f]{16}", i) else None
+            if not found:
+                raise ValueError("An attached file is no longer there. Attach it again.")
+            out.append(sent_file(str(found)))
         return out
 
     def ask(self, body):
@@ -786,7 +937,11 @@ class Office:
                 if not isinstance(value, str) or len(value) > MAX_TEXT or (allowed and value not in allowed):
                     raise ValueError(f"That {key} is not valid (text can be up to {MAX_TEXT} characters).")
                 r[key] = value
-            if r["action"] in ("message", "ask", "hire") and not r.get("text", "").strip():
+            if body.get("files") and r["action"] in ("message", "ask"):
+                r["files"] = self.attached(body["files"])
+                if r["action"] == "message" and not r.get("text", "").strip():
+                    r["text"] = "Look at what I attached."  # an agent's answer is matched to the words it got
+            if r["action"] in ("message", "ask", "hire") and not r.get("text", "").strip() and not r.get("files"):
                 raise ValueError("Write a message first.")
             if r["action"] == "fire" and person["leaving"]:
                 raise ValueError(f"{person['name']} is already leaving.")
@@ -887,12 +1042,16 @@ def handler(office, key, used):
                 return
             try:
                 size = int(self.headers.get("Content-Length") or 0)
+                path, _, query = self.path.partition("?")
+                if path == "/api/upload":
+                    return self.reply(200, office.upload(parse_qs(query).get("name", [""])[0], size, self.rfile))
                 if not 0 <= size <= 65536:
                     raise ValueError("Too long.")
                 body = json.loads(self.rfile.read(size) or b"{}")
                 if not isinstance(body, dict):
                     raise ValueError("Not a request.")
                 if self.path == "/api/close":
+                    office.closed = True
                     self.reply(200, {"ok": True})
                     return threading.Thread(target=self.server.shutdown).start()  # from a thread: it waits for the server's loop to end
                 act = {"/api/request": office.ask, "/api/take": lambda b: office.take(),
@@ -1362,14 +1521,25 @@ def serve(session):
     file.write_text(json.dumps(info), encoding="utf-8")
     print(address(info), flush=True)
 
-    def close_when_unused():
-        while time.time() - used[0] < IDLE_EXIT:
-            time.sleep(5)
+    code, updated, before = Path(__file__).read_bytes(), [], [b""]
+
+    def close_when_unused():  # or when this program was updated: the page comes from the disk, so an old server would not know its new buttons
+        while time.time() - used[0] < IDLE_EXIT and not updated:
+            time.sleep(3)
+            try:
+                now = Path(__file__).read_bytes()
+                if now != code and now == before[0] and b'\nif __name__ == "__main__":' in now:  # not while it is half written
+                    trial = subprocess.run([sys.executable, os.path.abspath(__file__), "--help"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+                    if trial.returncode == 0:  # a version that cannot even start would leave no office at all
+                        updated.append(True)
+                before[0] = now
+            except (OSError, subprocess.SubprocessError):
+                pass
         server.shutdown()
     threading.Thread(target=close_when_unused, daemon=True).start()
 
     def watch_usage():  # only while someone has the page open
-        while True:
+        while not updated:
             wait_for_next = 15
             if time.time() - used[0] < 60:
                 try:
@@ -1379,7 +1549,35 @@ def serve(session):
             time.sleep(wait_for_next)
     threading.Thread(target=watch_usage, daemon=True).start()
     threading.Thread(target=history, daemon=True).start()  # so the summary is kept even if nobody looks at the history
+    threading.Thread(target=clear_files, daemon=True).start()
     server.serve_forever()
+    if updated and not office.closed:  # the new version takes over the address, under this process, so whatever started it still holds it
+        with office.lock:  # what is being saved right now gets saved, and nothing after it
+            office.over = True
+        server.server_close()
+        lock.close()
+        again = [sys.executable, os.path.abspath(__file__), "serve", "--session", session]
+        if os.name != "nt":
+            os.execv(sys.executable, again)
+        if os.environ.get("AGENT_OFFICE_CHILD"):
+            sys.exit(UPDATED)  # the first process starts the next one, so they do not pile up
+        end = UPDATED
+        while end == UPDATED:
+            end = subprocess.call(again, env={**os.environ, "AGENT_OFFICE_CHILD": "1"})
+        sys.exit(end)
+
+
+def clear_files():
+    """What was attached on the page is a copy, so it goes after a while."""
+    for session in (STATE / "files").glob("*"):
+        try:
+            for folder in [] if is_link(session.parent) or is_link(session) or not session.is_dir() else list(session.iterdir()):
+                file = attachment(folder)  # anything else was not put there by the office, so it stays
+                if file and time.time() - folder.stat().st_mtime > KEEP_FILES:
+                    file.unlink()
+                    folder.rmdir()
+        except OSError:
+            pass
 
 
 def listen(session):
@@ -1393,6 +1591,8 @@ def listen(session):
                 line["text"] = text[:300]
                 if len(text) > 300:
                     line["more"] = f"office.py request {r['id']}"
+                if r.get("files"):
+                    line["files"] = [f["path"] for f in r["files"]]
                 if r["id"] not in told:
                     print("OFFICE REQUEST " + json.dumps(line), flush=True)  # JSON keeps it on one line, whatever was typed
                 told.add(r["id"])
