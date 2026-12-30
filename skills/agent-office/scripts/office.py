@@ -783,7 +783,7 @@ class Office:
             return {"session": {"id": self.session, "project": Path(self.lead.cwd or "").name, "title": self.chat_name(), "opened": opened(saved(self.session)), "app": bool(app_link(self.session))},
                     "codex": codex_jobs(self.session), "listening": time.time() - self.heard < 5, "now": time.time(), "usage": read_json(STATE / "usage.json", None), "page": int(PAGE.stat().st_mtime),
                     "lead": {"activity": self.lead.activity(), "last": self.lead.last, "resting": self.lead.end is not None, "said": self.said(), "news": self.news(), "clock": self.album("lead", self.main).clock,
-                             "model": self.lead.model, "effort": self.lead.effort, "tasks": self.running(), "context": self.lead.context, "window": window(self.lead.model_id), "modelId": self.lead.model_id},
+                             "model": self.lead.model, "effort": self.lead.effort, "tasks": self.running(), "context": self.lead.context, "window": window(self.lead.model_id), "modelId": self.lead.model_id, **self.switched()},
                     "switch": {"models": [[m, model_name(m)] for m in CHAT_MODELS], "efforts": CHAT_EFFORTS},
                     "attach": {"files": MAX_FILES, "size": MAX_MEDIA},  # what this office takes; an older one takes nothing
                     "agents": self.people(), "requests": [{**r, "files": [as_shown(f) for f in r["files"]]} if r.get("files") else r for n, r in enumerate(self.requests, 1)
@@ -860,6 +860,14 @@ class Office:
                 return MEDIA[os.path.splitext(m["path"])[1].lower()], f.read(MAX_MEDIA)
         except OSError:
             return None
+
+    def switched(self):
+        """What the chat was just switched to: the transcript names the old model and effort until the next turn."""
+        since, out = max((c["t"] for c in self.lead.chat if c["who"] == "me"), default=0), {}
+        for r in self.requests:
+            if r["action"] == "switch" and r["status"] == "done" and r.get("closed", 0) > since:
+                out.update({"model": model_name(r["model"]), "modelId": r["model"]} if r.get("model") else {}, **({"effort": r["effort"]} if r.get("effort") else {}))
+        return out
 
     def running(self):
         """How many commands Claude has in the background."""

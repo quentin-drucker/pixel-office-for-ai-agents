@@ -488,6 +488,11 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) if sys.version_info
                 if now.get("updated") == n:
                     break
             check(f"an updated office restarts itself at the same address, time {n}", now.get("updated") == n and server.poll() is None and [r["id"] for r in now["requests"]] == ["r1"], now)
+        send("/api/request", {"action": "switch", "effort": "low"})
+        lead = lambda: json.loads(send("/api/state")[1])["lead"]
+        waits = lead()["effort"]
+        send("/api/done", {"id": "r2", "note": "ok"})
+        check("a switched chat shows the new effort at once, but not before it is done", (waits, lead()["effort"]) == ("", "low"), (waits, lead()["effort"]))
         send("/api/close", {})
         check("and it can still be closed", server.wait(15) == 0)
     finally:
