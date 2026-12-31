@@ -305,7 +305,9 @@ aside .btn:not(.go, .no, #close) { background: #4a4354; } aside .btn:not(.go, .n
 #send { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; height: 32px; padding: 0 7px; border: 0; border-radius: 8px; background: #d97757; color: #191919; font-size: 13px; font-weight: 600; cursor: var(--c-hand, pointer); } #send:hover { background: #e58a6c; } #send:disabled { opacity: .5; } #send-say:empty { display: none; }
 #voice { display: flex; width: fit-content; margin: 7px 0 5px; padding: 2px; background: #00000059; border-radius: 8px; } #voice button { border: 0; padding: 4px 11px; border-radius: 6px; background: none; color: #ffffffa8; font: inherit; font-weight: 600; cursor: var(--c-hand, pointer); } #voice button:hover:not(:disabled) { color: #fff; } #voice button[aria-pressed=true] { background: #ffffff26; color: #fff; } #voice button:disabled { opacity: .45; cursor: var(--c-no, not-allowed); } #heard small { display: block; font-size: 12.5px; line-height: 1.4; color: #ffffffa8; }
 #f-msg #heard { order: 9; flex: 1 0 100%; margin: 4px 0 0; background: #ffffff0d; color: var(--d-text); border-left: 0; border-radius: 8px; font-size: 13px; }
-#panel { display: flex; flex-direction: column; padding-bottom: 0; scroll-padding: 118px 0 calc(var(--dock, 0px) + 12px); } #panel > * { flex: none; } #panel[data-mode=hire]::after, .past #panel::after { content: ""; flex: none; height: 22px; }
+#panel { display: flex; flex-direction: column; padding-bottom: 0; scroll-padding: 118px 0 calc(var(--dock, 0px) + 12px); }
+#panel:has(#msg:focus) { scroll-padding-bottom: 0; } #panel:has(#msg:focus) :is(#chat > li, #s-plan, #live, #bg, #quick) { scroll-margin-bottom: calc(var(--dock, 0px) + 12px); } /* the message box lies in that padding, so every key would scroll the panel to show it */
+ #panel > * { flex: none; } #panel[data-mode=hire]::after, .past #panel::after { content: ""; flex: none; height: 22px; }
 #panel:not([data-mode=lead]) #chat-app { display: none; }
 @container (max-width: 420px) { #f-msg #use { display: none; } }
 aside:not([data-mode=agent]) .a-only, aside[data-mode=hire] .no-hire, aside:not([data-mode=hire]) .h-only { display: none !important; }
@@ -397,7 +399,7 @@ details[open] > summary { box-shadow: 0 -14px var(--paper); } details[open] > su
     <form id="f-hire" class="h-only"><label for="hi-text">What should they do?</label><textarea id="hi-text" rows="4" required maxlength="4000" placeholder="For example: check every link in the README and list the broken ones."></textarea>
       <label for="hi-role">Job title (optional)</label><input id="hi-role" autocomplete="off" maxlength="60" placeholder="Link checker">
       <label for="hi-effort">Effort</label><select id="hi-effort"><option value="medium">Medium (usual)</option><option value="high">High (slower, uses more)</option></select>
-      <label for="hi-model">Model</label><select id="hi-model"><option value="opus">Opus (usual)</option><option value="sonnet">Sonnet</option><option value="haiku">Haiku</option></select>
+      <label for="hi-model">Model</label><select id="hi-model"><option value="">Claude chooses</option><option value="opus">Opus</option><option value="sonnet">Sonnet</option><option value="haiku">Haiku</option></select><p class="hint" id="hi-dial"></p>
       <button class="btn go">Hire</button> <button type="button" class="mic" aria-pressed="false" title="Voice typing: Ctrl+D, or T when you are not in a text box"><svg viewBox="0 0 11 14" width="17" height="21" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h3v1h1v6h-1v1h-3v-1h-1v-6h1zM1 5h1v4h1v1h5v-1h1v-4h1v5h-1v1h-3v2h2v1h-5v-1h2v-2h-3v-1h-1z"/></svg><span>Talk</span> <kbd>Ctrl+D</kbd></button><p class="hint" style="margin-top:9px">Claude adds the project background they need, then they walk in and start.</p></form>
     <details id="s-pics" class="no-hire" hidden><summary id="h-pics">Pictures</summary><div id="pics"></div></details>
     <details id="s-files" class="no-hire" hidden><summary id="h-files">Files</summary><ul id="files"></ul></details>
@@ -1646,7 +1648,7 @@ function closePanel() {
 }
 function fillPanel() {
   const a = agentOf(openId); if (!a) return; put($('p-name'), a.name); put($('p-role'), a.role || ''); fillChat(a);
-  if (openId === 'hire') return chatTitle();
+  if (openId === 'hire') { put($('hi-dial'), dialText(state.dial)); return chatTitle(); }
   chatTitle(); put($('l-msg'), 'Message ' + a.name);
   showGuess();
   if (openId === 'lead') {
@@ -1718,6 +1720,7 @@ function waitingFor(a) { // what is happening to the latest request, in words
 }
 let said = 0, busy = '', news = false; // for the title of a conversation that is folded up
 function sendSays(more) { put($('send-say'), more); $('send').setAttribute('aria-label', more ? 'Send and wake up' : 'Send'); }
+const dialText = d => !d ? 'If Claude chooses, it is usually Opus.' : `If Claude chooses: Sonnet for ${d.level === 'generous' ? 'only the most routine jobs, and Opus for the rest' : 'simple jobs, Opus for jobs that need judgment'}. Your usage dial is on ${d.saved}${d.level === d.saved ? '' : `, but works as ${d.level} for now because ${Math.round(d.used)}% of your weekly limit is used`}. Someone you hire here comes at any level. The dial never changes the effort: that is medium unless you pick high.`;
 function chatTitle() { put($('h-said'), (openId === 'hire' ? 'Your hires' : 'Conversation') + ` (${said})` + ($('s-chat').open ? '' : busy ? ' · ' + busy : news ? ' · New reply' : '')); }
 // Every section starts folded, except those in SHUT (they note that it was folded). What you open or fold at a desk stays that way for that desk in this chat; what the office opens to show you something does not count.
 const SHUT = { 's-plan': 'list-shut', 's-log': 'log-shut' };
@@ -1758,7 +1761,7 @@ function fillChat(a) {
   if (newFrom && mine > told) newFrom = null; // you wrote back, so you have read it
   const key = newFrom + '|' + new Date().toDateString() + '|' + items.map(i => i.who === 'wait' ? 'wait' : rowKey(i)).join('|') + shownIn(items.map(i => i.text).join(' ')); if (key === chatKey) { if (wait) put($('chat').lastElementChild.firstChild, wait); return; } // only the progress changed: leave the list and the scrolling alone
   const talks = items.filter(i => !between(i)), few = talks.length > 6 ? items.indexOf(talks.at(-4)) : 0, from0 = allTalk ? Math.max(0, items.indexOf(talks.at(-30))) : Math.max(few, items.length - 60), hides = talks.filter(i => items.indexOf(i) < from0).length, long = allTalk || from0 > 0; $('older').hidden = !long; put($('older'), allTalk ? 'Show only the latest messages' : hides ? `Show ${Math.min(hides, 26)} earlier message${hides > 1 ? 's' : ''}` : 'Show the earlier steps');
-  const newest = Math.max(0, ...talks.map(i => i.t || 0)), more = newest > lastSaid; lastSaid = newest; const settled = Date.now() - openedAt > 2500; chatKey = key; // a panel that just opened stays at its summary
+  const newest = Math.max(0, ...talks.map(i => i.t || 0)), more = newest > lastSaid, P = $('panel'), follow = P.scrollHeight - P.scrollTop - P.clientHeight < 150 || talks.some(i => i.t === newest && i.who === 'me'); lastSaid = newest; const settled = Date.now() - openedAt > 2500; chatKey = key; // a panel that just opened stays at its summary
   const row = i => { telling = i; try { return row1(i); } finally { telling = null; } }, row1 = i => {
     const li = mk('li'), head = from => [from, i.t && stamp(i.t)].filter(Boolean).join(' · '); li.className = i.who; if (i.who === 'wait') { const b = mk('span', i.text); b.className = 'busy'; li.append(b); return li; } if (i.who === 'did') return didRow(i);
     if (i.who === 'mid') { const d = mk('div', ...doc(i.text)); d.className = 'doc'; li.append(d, ...embeds(i)); return li; }
@@ -1774,7 +1777,7 @@ function fillChat(a) {
   want.forEach((li, n) => { if (chat.children[n] !== li) chat.insertBefore(li, chat.children[n] || null); });
   if (!items.length) return;
   if (settled && !$('s-chat').open) { news = items[items.length - 1].who === 'them'; return chatTitle(); }
-  if (settled && more) { appear($('chat').lastElementChild); jump = true; toAnswer(); }
+  if (settled && more) { appear($('chat').lastElementChild); if (follow) { jump = true; toAnswer(); } } // someone reading further up stays there
 }
 async function detail() {
   const id = openId; if (id === 'hire') return fillPanel(); let d; try { [d] = await Promise.all([api('/api/agent?id=' + encodeURIComponent(id)), loadPics()]); } catch { return; } if (id !== openId || hall) return;

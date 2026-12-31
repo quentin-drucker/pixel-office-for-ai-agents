@@ -46,6 +46,21 @@ def read_json(path, default):
         return default
 
 
+def dial():
+    """The usage dial of a neighboring orchestrate skill, for the hire form: the saved level and the one in effect. None without that skill."""
+    if not (Path(__file__).resolve().parents[2] / "orchestrate" / "MODELS.md").is_file():
+        return None
+    levels = ["off", "lean", "balanced", "generous"]
+    try:
+        saved = (CLAUDE / "state" / "orchestrate.usage").read_text(encoding="utf-8").strip()
+    except (OSError, ValueError):
+        saved = ""
+    saved = saved if saved in levels else "balanced"
+    used = max([0] + [x["used"] for x in (read_json(STATE / "usage.json", None) or {}).get("limits", []) if x["name"].startswith("Weekly") and x["resets"] > time.time()])
+    cap = 0 if used >= 90 else 1 if used >= 70 else 3  # as in orchestrate.sh usage check
+    return {"saved": saved, "level": levels[min(levels.index(saved), cap)], "used": used}
+
+
 def epoch(stamp):
     try:
         return datetime.fromisoformat(stamp.replace("Z", "+00:00")).timestamp()
@@ -785,7 +800,7 @@ class Office:
         with self.lock:
             self.lead.update()
             return {"session": {"id": self.session, "project": Path(self.lead.cwd or "").name, "title": self.chat_name(), "opened": opened(saved(self.session)), "app": bool(app_link(self.session))},
-                    "codex": codex_jobs(self.session), "listening": time.time() - self.heard < 5, "now": time.time(), "usage": read_json(STATE / "usage.json", None), "page": int(PAGE.stat().st_mtime),
+                    "codex": codex_jobs(self.session), "listening": time.time() - self.heard < 5, "now": time.time(), "usage": read_json(STATE / "usage.json", None), "dial": dial(), "page": int(PAGE.stat().st_mtime),
                     "lead": {"activity": self.lead.activity(), "last": self.lead.last, "resting": self.lead.end is not None, "said": self.said(), "news": self.news(), "clock": self.album("lead", self.main).clock,
                              "model": self.lead.model, "effort": self.lead.effort, "tasks": self.running(), "context": self.lead.context, "window": window(self.lead.model_id), "modelId": self.lead.model_id, **self.switched()},
                     "switch": {"models": [[m, model_name(m)] for m in CHAT_MODELS], "efforts": CHAT_EFFORTS},

@@ -136,6 +136,12 @@ with tempfile.TemporaryDirectory() as tmp:
         a, d = state()["agents"][0], json.loads(http("/api/agent?id=" + AID)[1])
         check("answer shown, main report kept", (a["mail"], a["reply"]["text"], d["report"], [r["text"] for r in d["replies"]]) == (None, "3 folders", "7 files", ["3 folders"]), (a, d))
         check("hire needs a job", http("/api/request", {"action": "hire", "text": " "})[0] == 400)
+        dials = []
+        for level, used in (("balanced", 10), ("balanced", 87), ("generous", 95), ("lean", 75), ("nonsense", 0)):
+            (Path(tmp) / "state" / "orchestrate.usage").write_text(level + "\n", encoding="utf-8")
+            (Path(tmp) / "state" / "agent-office" / "usage.json").write_text(json.dumps({"t": time.time(), "limits": [{"name": "Weekly, all models", "used": used, "resets": time.time() + 900}]}), encoding="utf-8")
+            dials.append((json.loads(http("/api/state")[1])["dial"] or {}).get("level"))
+        check("the hire form knows the usage dial, if there is one", dials == (["balanced", "lean", "off", "lean", "balanced"] if (OFFICE.parents[2] / "orchestrate" / "MODELS.md").is_file() else [None] * 5))
         hired = json.loads(http("/api/request", {"action": "hire", "text": "Check links", "role": "Link checker", "effort": "medium"})[1])["id"]
         check("hire reaches Claude", json.loads(cli("request", hired)[1])["role"] == "Link checker")
         asked = json.loads(http("/api/request", {"action": "ask", "text": "How is it going?"})[1])["id"]

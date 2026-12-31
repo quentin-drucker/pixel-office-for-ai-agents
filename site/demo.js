@@ -78,7 +78,7 @@ window.OFFICE_DEMO = (() => {
       if (r.action === 'ask') { r.note = leadSays(r.text); if (!ROOM && /codex|second opinion/i.test(r.text)) try { sessionStorage.demoCodex = now; } catch {} }
       if (r.action === 'hire') {
         const i = hired.length, role = r.role || r.text.split(/[.!?\n]/)[0].slice(0, 40), t = now - T0;
-        hired.push({ id: 'new-' + i, name: NEW[i % NEW.length] + (i < NEW.length ? '' : ' ' + (1 + Math.floor(i / NEW.length))), role, seed: 131 + i * 97, from: t, done: t + 45, model: r.model, effort: r.effort, brief: r.text, acts: [['read', 'Getting to know the project'], ['think', 'Thinking about the job'], ['write', 'Working on it'], ['report', 'Writing the report']],
+        hired.push({ id: 'new-' + i, name: NEW[i % NEW.length] + (i < NEW.length ? '' : ' ' + (1 + Math.floor(i / NEW.length))), role, seed: 131 + i * 97, from: t, done: t + 45, model: r.model || 'opus', effort: r.effort, brief: r.text, acts: [['read', 'Getting to know the project'], ['think', 'Thinking about the job'], ['write', 'Working on it'], ['report', 'Writing the report']],
           simple: 'You just hired me: ' + role + '.', left: 'Everything, I only just sat down.', report: 'This is where the real answer would be. **In the demo I only pretend to work.** In your own office, Claude gives the new agent your job and the background it needs, and you read its report here.' });
         r.note = NEW[i % NEW.length] + ' is on the way in.';
       }
